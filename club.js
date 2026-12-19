@@ -39,7 +39,7 @@ function controls(cmd,u,id,c){
  return [];
 }
 const modes=['resenha','sério','gamer'];
-const help='**BOAS-VINDAS AO SHEREX**\nUse / ou ponto, como /quiz e .quiz. Para perguntar, use /sherex.\n💬 .papo · .fim · .participar servidor · .sairresenha · .traduzir idioma texto · .status\n🎲 .jogos · .dica · .quiz · .forca · .letra · .stop · .batalha · .expor · .imitar\n🪙 .diario · .missao · .coins · .loja · .comprar · .equipar · .retrospectiva\n🎧 .voz · .velocidade · .volume · .parar · .soundboard\n🎙️ .call · .funk · .israel · .play música/link/MP3 · .fila · .pular · .buscarplay · .ouvir · .fala texto · .meme · .mi tema · .addmeme (fundador) · .efeitos · .susto · .sair\n💚 .casar @amigo · .divorciar · .ship @A @B · .qi @A · .verdade · .desafio · .frase · .conselho · .desculpa · .piada\n⭐ .favoritar · .favoritos · .rankcall · .conquistas · .personalidade · .modo padrão\n🏆 .perfil · .bio texto · .ranking xp/mensagens/voz · .medalhas · .times 2 @A @B (ou sua call)\n🎂 .aniversario DD/MM ou apagar · .preferencia texto · .amigo @pessoa · .amigos · .modo resenha/sério/gamer\n🔴 .twitch link · .kick link\n🛡️ .limpar · .expulsar @pessoa motivo · .mute @pessoa 10m · .unmute @pessoa\n🛠️ .gestao · .ticket · .denunciar · .sala @amigo · .configurar (dono do servidor)\n🧠 .imagem + foto · .resumo · sherex ajuda · .painel (fundador)\nSons e créditos de .meme em <https://sherex-rgk.apps.bot-hosting.cloud>.\nO serviço de IA recebe o que você pedir pra analisar. Pode perguntar no chat público sem prefixo e até sem ponto de interrogação. Mande “pq”, “e depois” ou “explica melhor” pra seguir o assunto. Resumo e resenha usam só falas de quem usar .participar neste canal. .sairresenha revoga. O ranking do site mostra seu @ do Discord e sua pontuação. .privado apaga seus dados sociais e pausa contagem. .publico reativa. Evite dados pessoais.';
+const help='**BOAS-VINDAS AO SHEREX**\nUse / ou ponto, como /quiz e .quiz. Para perguntar, use /sherex.\n💬 .papo · .fim · .participar servidor · .sairresenha · .traduzir idioma texto · .status\n🎲 .jogos · .dica · .quiz · .forca · .letra · .stop · .batalha · .expor · .imitar\n🪙 .diario · .missao · .coins · .loja · .comprar · .equipar · .retrospectiva\n🎧 .voz · .velocidade · .volume · .parar · .soundboard\n🎙️ .call · .funk · .israel · .play música/link/MP3 · .fila · .pular · .pausar · .continuar · .removerfila · .buscarplay · .ouvir · .fala texto · .meme · .mi tema · .addmeme (fundador) · .efeitos · .susto · .sair\n💚 .casar @amigo · .divorciar · .ship @A @B · .qi @A · .verdade · .desafio · .frase · .conselho · .desculpa · .piada\n⭐ .favoritar · .favoritos · .rankcall · .conquistas · .personalidade · .modo padrão\n🏆 .perfil · .bio texto · .ranking xp/mensagens/voz · .medalhas · .times 2 @A @B (ou sua call)\n🎂 .aniversario DD/MM ou apagar · .preferencia texto · .amigo @pessoa · .amigos · .modo resenha/sério/gamer\n🔴 .aovivo · .enquete · .twitch link · .kick link\n🛡️ .limpar · .expulsar @pessoa motivo · .mute @pessoa 10m · .unmute @pessoa\n🛠️ .gestao · .ticket · .denunciar · .sala @amigo · .configurar (dono do servidor)\n🧠 .imagem + foto · .resumo · sherex ajuda · .painel (fundador)\nSons e créditos de .meme em <https://sherex-rgk.apps.bot-hosting.cloud>.\nO serviço de IA recebe o que você pedir pra analisar. Pode perguntar no chat público sem prefixo e até sem ponto de interrogação. Mande “pq”, “e depois” ou “explica melhor” pra seguir o assunto. Resumo e resenha usam só falas de quem usar .participar neste canal. .sairresenha revoga. O ranking do site mostra seu @ do Discord e sua pontuação. .privado apaga seus dados sociais e pausa contagem. .publico reativa. Evite dados pessoais.';
 const when=()=>new Date().toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
 const safe=s=>s.replace(/https?:\/\/\S+|<[^>]+>|@|\d{7,}|\*|_|~|[|\x60]/gi,'').trim();
 export function club(client,env,bot){
@@ -291,7 +291,25 @@ export function club(client,env,bot){
  if(cmd==='twitch'||cmd==='kick')return liveAlerts.command(m,cmd,arg.trim());
  if(cmd==='limpar')return cleanup(m,arg);
  if(!cmd&&!f.talk&&m.member?.voice?.channelId&&/^(?:sherex[, ]+)?(?:que (?:m[uú]sica|som) (?:[ée] ess[ae]|t[aá] tocando|est[aá] tocando)|qual (?:a )?(?:pr[oó]xima m[uú]sica|m[uú]sica (?:t[aá]|est[aá]) tocando)|o que tem na fila)[?! .]*$/i.test(raw))return call(m,'fila');
- if(cmd==='fila'||cmd==='pular')return (await call(m,cmd))||'⏭️ Música pulada.';
+ if(cmd==='aovivo'){
+  const rows=liveAlerts.rows(g,c).filter(x=>x.enabled);
+  if(!rows.length)return 'Não há alertas ativos neste canal. Quem gerencia pode usar .twitch ou .kick para cadastrar.';
+  const active=rows.filter(x=>x.live);
+  if(!active.length)return 'Nenhuma live detectada na última consulta deste canal. Verifico a cada 90 segundos.';
+  return '🔴 **Ao vivo • última consulta deste canal**\n'+active.map(x=>'<https://'+(x.site==='kick'?'kick.com/':'twitch.tv/')+x.name+'>').join('\n');
+ }
+ if(cmd==='enquete'){
+  if(f.fun)return 'Jogos pausados.';
+  const allowed=who=>m.channel.permissionsFor(who)?.has('SendPolls');
+  if(!allowed(m.member)||!allowed(m.guild.members.me))return 'Você e o Sherex precisam da permissão de criar enquetes neste canal.';
+  const [question,...answers]=arg.split('|').map(x=>x.trim());
+  if(!question||question.length>300||answers.length<2||answers.length>10||answers.some(x=>!x||x.length>55)||new Set(answers.map(x=>x.toLowerCase())).size!==answers.length)
+   return 'Use .enquete Qual jogo? | Valorant | Minecraft • 2 a 10 opções diferentes, até 55 caracteres cada.';
+  const payload={poll:{question:{text:question},answers:answers.map(text=>({text})),duration:24,allowMultiselect:false},allowedMentions:{parse:[]}};
+  if(!m.slash)return payload;
+  try{await m.channel.send(payload);return 'Enquete aberta por 24 horas.'}catch{return 'Não consegui abrir a enquete neste canal.'}
+ }
+ if(['fila','pular','removerfila','pausar','continuar'].includes(cmd))return (await call(m,cmd,arg.trim()))||'⏭️ Música pulada.';
  if(cmd==='buscarplay')return musicSearch(arg,undefined,env);
  if(!cmd&&!u.hidden&&!f.pause&&!f.fun&&!m.attachments?.size&&(!m.reference||replyToBot)){
   const guess=quizGuess(u,c,raw);

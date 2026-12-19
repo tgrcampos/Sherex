@@ -1,4 +1,4 @@
-# Sherex · 90 comandos de barra
+# Sherex · 95 comandos de barra
 
 Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com ponto no [guia do site](https://sherex-rgk.apps.bot-hosting.cloud/#guia).
 
@@ -9,6 +9,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/amigo <pessoa>` | Adicione um amigo |
 | `/amigos` | Veja seus amigos |
 | `/aniversario <data>` | Cadastre DD/MM para parabéns públicos ou use apagar |
+| `/aovivo` | Veja as lives detectadas neste canal |
 | `/batalha [jogada]` | Dispute uma melhor de três contra o Sherex |
 | `/bio <texto>` | Edite sua bio |
 | `/buscarplay <titulo_ou_link>` | Busque músicas sem entrar na call |
@@ -20,6 +21,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/configurar [opcoes]` | Configure os módulos do servidor |
 | `/conquistas [numero] [pessoa]` | Mostre um card de conquista |
 | `/conselho` | Receba um conselho |
+| `/continuar` | Retome a música pausada |
 | `/denunciar [motivo]` | Abra um atendimento privado |
 | `/desafio` | Sorteie um desafio |
 | `/desculpa` | Invente uma desculpa |
@@ -27,13 +29,14 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/dica` | Receba uma pista no quiz ou na forca |
 | `/divorciar` | Desfaça a dupla |
 | `/efeitos` | Veja as opções de efeitos |
+| `/enquete <pergunta_e_opcoes>` | Crie uma votação de 24 horas com até dez opções |
 | `/equipar <numero>` | Equipe um título ou use zero para tirar |
 | `/expor` | Invente uma fofoca de brincadeira |
 | `/expulsar <pessoa> <motivo>` | Expulse um membro com motivo |
 | `/fala <texto>` | Fale com a voz do Sherex na call |
 | `/favoritar` | Salve seu último som |
 | `/favoritos [numero_ou_acao]` | Liste, toque ou remova favoritos |
-| `/fila` | Veja a música atual e a fila da call |
+| `/fila [numero]` | Veja a música atual e a fila da call |
 | `/fim` | Encerre a conversa |
 | `/forca` | Comece uma forca |
 | `/frase` | Receba uma frase |
@@ -59,6 +62,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/papo [opcao]` | Ative a conversa contínua |
 | `/parar` | Interrompa o áudio |
 | `/participar [escopo]` | Autorize o contexto coletivo neste canal ou servidor |
+| `/pausar` | Pause a música por até dois minutos |
 | `/perfil [pessoa]` | Veja um perfil |
 | `/personalidade [estilo]` | Consulte ou altere o estilo do servidor |
 | `/piada` | Ouça uma piada do Sherex no chat |
@@ -71,6 +75,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/quiz` | Comece um quiz |
 | `/rankcall` | Veja o ranking de tempo em call |
 | `/ranking [categoria]` | Veja a classificação do servidor |
+| `/removerfila <numero>` | Retire o seu pedido pelo número da fila |
 | `/removermeme <codigo>` | Retire um efeito pelo código |
 | `/resposta <palpite>` | Envie seu palpite no quiz |
 | `/resumo` | Resuma o papo dos participantes |

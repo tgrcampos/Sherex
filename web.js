@@ -567,6 +567,10 @@ const $ = s => document.querySelector(s);
         ['.call', 'Toque a apresentação'],
         ['.play Blinding Lights', 'Na call, toque uma versão disponível por nome, link ou MP3 anexado.'],
         ['.fila','Veja as próximas músicas'],
+        ['.fila 2','Consulte a segunda página da fila'],
+        ['.removerfila 2','Retire seu pedido pela posição na fila'],
+        ['.pausar','Pause sua música por até dois minutos'],
+        ['.continuar','Retome a faixa pausada'],
         ['.pular','Avance para a próxima música'],
         ['.buscarplay música','Busque no Spotify e YouTube por nome ou link. Abra a faixa no app ou navegador.'],
         ['.buscarplay spotify Mds Kawe', 'Procure a faixa no Spotify'],
@@ -629,6 +633,8 @@ const $ = s => document.querySelector(s);
         ['.aniversario 20/10', 'Agende parabéns públicos']
       ],
       'Servidor': [
+        ['.aovivo','Veja as lives detectadas neste canal'],
+        ['.enquete Qual jogo? | Valorant | Minecraft','Abra uma votação de 24 horas com 2 a 10 opções'],
         ['.comandos','Consulte o menu no Discord'],
         ['.help','Consulte o menu no Discord'],
         ['.restaurar','Fundador • confira como restaurar a configuração anterior'],

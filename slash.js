@@ -1,13 +1,13 @@
 const moderation={expulsar:'Expulse um membro com motivo',mute:'Aplique timeout de texto e voz por 10 minutos ou duração escolhida',unmute:'Remova o timeout de um membro'};
-const catalog={...moderation,fila:'Veja a música atual e a fila da call',pular:'Pule a música na sua call',buscarplay:'Busque músicas sem entrar na call',twitch:'Cadastre, liste ou remova alertas de live da Twitch neste canal',kick:'Cadastre, liste ou remova alertas de live da Kick neste canal',limpar:'Apague mensagens anteriores neste canal após confirmar. Preserva as fixadas',jogos:'Veja os jogos e como jogar',dica:'Receba uma pista no quiz ou na forca',piada:'Ouça uma piada do Sherex no chat',
+const catalog={...moderation,pausar:'Pause a música por até dois minutos',continuar:'Retome a música pausada',removerfila:'Retire o seu pedido pelo número da fila',aovivo:'Veja as lives detectadas neste canal',enquete:'Crie uma votação de 24 horas com até dez opções',fila:'Veja a música atual e a fila da call',pular:'Pule a música na sua call',buscarplay:'Busque músicas sem entrar na call',twitch:'Cadastre, liste ou remova alertas de live da Twitch neste canal',kick:'Cadastre, liste ou remova alertas de live da Kick neste canal',limpar:'Apague mensagens anteriores neste canal após confirmar. Preserva as fixadas',jogos:'Veja os jogos e como jogar',dica:'Receba uma pista no quiz ou na forca',piada:'Ouça uma piada do Sherex no chat',
  ajuda:'Veja os comandos do Sherex',sherex:'Faça uma pergunta',clima:'Confira a previsão para uma cidade brasileira',web:'Pesquise na internet',traduzir:'Traduza um texto',papo:'Ative a conversa contínua',fim:'Encerre a conversa',participar:'Autorize o contexto coletivo neste canal ou servidor',sairresenha:'Saia das conversas coletivas',resumo:'Resuma o papo dos participantes',imagem:'Pergunte sobre uma imagem enviada ao serviço de IA',status:'Veja o estado do bot',
  fala:'Fale com a voz do Sherex na call',voz:'Consulte a voz ou revogue a autorização com off',velocidade:'Ajuste a fala de 75 a 125% (padrão 75%)',volume:'Ajuste o volume da fala',ouvir:'Inicie a escuta do seu microfone por até 5 minutos. Use /parar para encerrar',call:'Chame o Sherex para a call',sair:'Desconecte o bot da sua call',parar:'Interrompa o áudio',funk:'Toque Sherex Funk',israel:'Toque Hava Nagila',play:'Toque uma versão disponível na call usando nome, link ou anexo de áudio',meme:'Toque um meme aleatório',mi:'Procure um meme por tema ou link',susto:'Toque um efeito de susto',soundboard:'Abra os botões de som',efeitos:'Veja as opções de efeitos',favoritar:'Salve seu último som',favoritos:'Liste, toque ou remova favoritos',
  quiz:'Comece um quiz',resposta:'Envie seu palpite no quiz',forca:'Comece uma forca',letra:'Tente uma letra ou a palavra inteira',stop:'Comece o Stop ou envie a ordem dos cinco números',batalha:'Dispute uma melhor de três contra o Sherex',expor:'Invente uma fofoca de brincadeira',imitar:'Imite uma frase',diario:'Resgate as moedas de hoje',missao:'Veja a missão diária',coins:'Consulte seu saldo',loja:'Veja os títulos',comprar:'Compre um título pelo número',equipar:'Equipe um título ou use zero para tirar',retrospectiva:'Confira seu histórico',ship:'Combine duas pessoas',qi:'Sorteie um QI de brincadeira',times:'Divida sua call em equipes',verdade:'Sorteie uma pergunta',desafio:'Sorteie um desafio',frase:'Receba uma frase',conselho:'Receba um conselho',desculpa:'Invente uma desculpa',
  perfil:'Veja um perfil',bio:'Edite sua bio',medalhas:'Veja as medalhas',conquistas:'Mostre um card de conquista',ranking:'Veja a classificação do servidor',rankcall:'Veja o ranking de tempo em call',modo:'Escolha seu estilo de conversa',personalidade:'Consulte ou altere o estilo do servidor',privado:'Apague seus dados sociais e pause o perfil',publico:'Reative o perfil',aniversario:'Cadastre DD/MM para parabéns públicos ou use apagar',preferencia:'Salve uma preferência',amigo:'Adicione um amigo',amigos:'Veja seus amigos',casar:'Convide alguém para uma dupla',divorciar:'Desfaça a dupla',painel:'Abra o painel do fundador',gestao:'Abra os controles do servidor',ticket:'Abra um atendimento',denunciar:'Abra um atendimento privado',sala:'Crie uma sala temporária',configurar:'Configure os módulos do servidor',addmeme:'Adicione um áudio autorizado',meusmemes:'Liste os efeitos enviados',removermeme:'Retire um efeito pelo código'
 };
-const texts={sherex:'pergunta',clima:'cidade',web:'busca',traduzir:'idioma_e_texto',fala:'texto',buscarplay:'titulo_ou_link',mi:'tema',resposta:'palpite',letra:'letra',imitar:'texto',bio:'texto',modo:'estilo',aniversario:'data',preferencia:'texto',removermeme:'codigo'};
+const texts={enquete:'pergunta_e_opcoes',sherex:'pergunta',clima:'cidade',web:'busca',traduzir:'idioma_e_texto',fala:'texto',buscarplay:'titulo_ou_link',mi:'tema',resposta:'palpite',letra:'letra',imitar:'texto',bio:'texto',modo:'estilo',aniversario:'data',preferencia:'texto',removermeme:'codigo'};
 const optional={play:'titulo_ou_link',twitch:'link_ou_acao',kick:'link_ou_acao',limpar:'quantidade_ou_tudo',batalha:'jogada',stop:'ordem',imagem:'pergunta',voz:'opcao',papo:'opcao',participar:'escopo',favoritos:'numero_ou_acao',ranking:'categoria',personalidade:'estilo',configurar:'opcoes',ticket:'assunto',denunciar:'motivo'};
-const numbers={velocidade:[75,125],volume:[10,100],comprar:[1,4],equipar:[0,4],times:[2,8],conquistas:[1,8]};
+const numbers={fila:[1,5],removerfila:[1,50],velocidade:[75,125],volume:[10,100],comprar:[1,4],equipar:[0,4],times:[2,8],conquistas:[1,8]};
 export const definitions=Object.entries(catalog).map(([name,description])=>{
  const options=[];
  const add=(type,key,required=false,extra={})=>options.push({type,name:key,description:key.replaceAll('_',' '),required,...extra});
@@ -21,8 +21,9 @@ export const definitions=Object.entries(catalog).map(([name,description])=>{
  if(texts[name]||optional[name])add(3,texts[name]||optional[name],!!texts[name],{max_length:1900});
  if(name==='batalha')options[0].choices=['pedra','papel','tesoura'].map(value=>({name:value,value}));
  if(numbers[name]){
-  const [minValue,maxValue]=numbers[name];add(4,'numero',!['times','conquistas'].includes(name),{minValue,maxValue});
+  const [minValue,maxValue]=numbers[name];add(4,'numero',!['times','conquistas','fila'].includes(name),{minValue,maxValue});
  }
+ if(name==='enquete')options[0].description='Exemplo: Qual jogo? | Valorant | Minecraft';
  if(name==='play')add(11,'audio');
  if(name==='ship'){add(6,'primeiro',true);add(6,'segundo',true)}
  if('amigo casar sala perfil qi medalhas conquistas'.split(' ').includes(name))add(6,'pessoa',['amigo','casar'].includes(name));
@@ -37,7 +38,7 @@ export async function register(client,guild){
  else for(const d of commands){
   const old=before.find(c=>c.type===1&&c.name===d.name);
   if(!old)await manager.create(d);
-  else if(manager.edit&&['fala','letra','batalha','stop','ouvir','play'].includes(d.name)&&(old.description!==d.description||old.options?.[0]?.name!==d.options[0]?.name))await manager.edit(old.id,{description:d.description,options:d.options});
+  else if(manager.edit&&['fala','letra','batalha','stop','ouvir','play','fila'].includes(d.name)&&(old.description!==d.description||old.options?.[0]?.name!==d.options[0]?.name))await manager.edit(old.id,{description:d.description,options:d.options});
  }
  const live=await manager.fetch();
  console.log('Descrição de /fala atualizada '+live.some(c=>c.name==='fala'&&c.description===catalog.fala));
@@ -69,7 +70,7 @@ export function install(client,env,dispatch,Collection){
   if(!i.isChatInputCommand()||!i.inCachedGuild()||!Object.hasOwn(catalog,i.commandName)||env.GUILD_ID&&i.guildId!==env.GUILD_ID)return;
   let timer;
   try{
-   const privateReply=Object.hasOwn(moderation,i.commandName)||['painel','gestao','privado','publico','denunciar','ticket','configurar','voz','velocidade','volume'].includes(i.commandName);
+   const privateReply=Object.hasOwn(moderation,i.commandName)||['enquete','painel','gestao','privado','publico','denunciar','ticket','configurar','voz','velocidade','volume'].includes(i.commandName);
    await i.deferReply(privateReply?{flags:64}:{});
    const m=asMessage(i,Collection);
    if(['fala','play','call','mi','meme','israel','susto','funk','favoritos'].includes(i.commandName)){

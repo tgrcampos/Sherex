@@ -293,6 +293,12 @@ Interrompa uma limpeza em andamento|Stop a cleanup in progress|Detén una limpie
 Pedra, papel ou tesoura. Vence quem fizer dois pontos|Rock, paper, scissors. First to two wins|Piedra, papel o tijera. Gana quien llegue a dos puntos
 Ordene os cinco números com .stop 35124 em até 60 segundos|Sort five numbers using .stop 35124 in 60 seconds|Ordena cinco números con .stop 35124 en 60 segundos
 Ordene os números por nome, cidade, fruta, jogo e animal. Envie .stop e os cinco números.|Sort by name, city, fruit, game and animal. Send .stop and the five numbers.|Ordena por nombre, ciudad, fruta, juego y animal. Envía .stop y los cinco números.
+Consulte a segunda página da fila|Show page two of the queue|Muestra la segunda página de la cola
+Retire seu pedido pela posição na fila|Remove your request by queue position|Quita tu pedido por su posición en la cola
+Pause sua música por até dois minutos|Pause your song for up to two minutes|Pausa tu canción hasta dos minutos
+Retome a faixa pausada|Resume the paused track|Reanuda la pista pausada
+Veja as lives detectadas neste canal|See streams detected in this channel|Consulta los directos detectados en este canal
+Abra uma votação de 24 horas com 2 a 10 opções|Start a 24-hour poll with 2 to 10 options|Crea una encuesta de 24 horas con 2 a 10 opciones
 Verifique os serviços do bot|Check bot services|Comprueba los servicios del bot`.split('\n').map(line=>{const row=line.split('|');return [row[0],row]}));
 function t(text){return lexicon.has(text)?choose(...lexicon.get(text)):text}
 const labels=[];

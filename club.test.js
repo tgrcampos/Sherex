@@ -216,3 +216,13 @@ test('palpite não rouba comando, outro canal, pergunta ou conversa após expira
 });
 
 test('voz única e revogação',async()=>{for(const option of ['natural','mel','francisca','thalita'])assert.match(await cmd('.voz '+option,'909'),/Voz do Sherex/);assert.match(await cmd('.voz off','909'),/removida/)});
+
+test('enquete valida opções e permissões e lives respeitam o canal',async()=>{
+ assert.match(await cmd('.aovivo'),/Não há alertas/);
+ assert.match(await cmd('.enquete jogo | A | B'),/permissão/);
+ const ask=content=>bot.handle({content,guildId:'333',channelId:'444',author:user('777'),member:{},mentions:{users:new Map()},channel:{permissionsFor:()=>({has:p=>p==='SendPolls'})},guild:{members:{me:{}}}});
+ assert.match(await ask('.enquete jogo | A | a'),/diferentes/);
+ const result=await ask('.enquete Qual jogo? | Valorant | Minecraft');
+ assert.equal(result.poll.duration,24);
+ assert.deepEqual(result.poll.answers,[{text:'Valorant'},{text:'Minecraft'}]);
+});

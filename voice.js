@@ -69,6 +69,7 @@ export function initializeMemes(client){
 async function disconnect(s){
  if(s.closing)return s.closing;
  const active=s.player?.state?.status===A.Playing;
+ if(s.paused)s.player.stop(true);
  s.stop=true;s.skip=true;s.queue.length=0;
  s.closing=(async()=>{
   if(active){
@@ -96,15 +97,44 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  if(isMi&&!room)return choices.length&&arg.startsWith('https:')?'Entre na call pra tocar o link.':searchLink(arg);
  if(!room||room.type!==ChannelType.GuildVoice)return 'Entra numa call de voz normal primeiro.';
  const id=m.guildId,running=sessions.get(id);
+ if(['pausar','continuar','removerfila'].includes(cmd)){
+  if(!running||running.room!==room.id||running.stop)return 'Não estou tocando nessa call.';
+  const allowed=item=>item?.member?.id===m.member.id||room.permissionsFor(m.member)?.has('ManageChannels');
+  if(cmd==='removerfila'){
+   const list=running.queue.filter(x=>x.cmd==='play');
+   const item=list[Number(arg)-1];
+   if(!/^[1-9]\d?$/.test(arg)||!item)return 'Veja a posição em .fila e use .removerfila 2, por exemplo.';
+   if(!allowed(item))return 'Só quem pediu a faixa ou gerencia a call pode removê-la.';
+   running.queue.splice(running.queue.indexOf(item),1);
+   return 'Removi da fila • '+item.label;
+  }
+  if(!running.music||!running.song||running.skip)return 'Não tem música tocando agora.';
+  if(!allowed(running.song)&&room.members.some(x=>x.id===running.song.member.id))return 'Só quem pediu a faixa ou gerencia a call pode pausar e retomar.';
+  if(cmd==='pausar'){
+   if(running.paused||!running.player.pause())return 'A faixa já está pausada ou ainda está carregando.';
+   running.paused=true;
+   running.resumeTimer=setTimeout(()=>{
+    if(running.paused&&running.song&&!running.stop){running.player.unpause();running.paused=false}
+   },120000);
+   running.resumeTimer.unref();
+   return '⏸️ '+running.now+' • Use .continuar para retomar. Volta automaticamente em 2 minutos.';
+  }
+  if(!running.paused||!running.player.unpause())return 'Nenhuma música pausada.';
+  clearTimeout(running.resumeTimer);running.paused=false;
+  return '▶️ Tocando de novo • '+running.now;
+ }
  if(cmd==='fila'){
   if(!running||running.room!==room.id)return 'Nenhuma música nesta call.';
   const list=running.queue.filter(x=>x.cmd==='play');
-  return ['🎧 '+(running.now||'Nenhuma música tocando'),...list.slice(0,12).map((x,i)=>(i+1)+'. '+x.label),list.length>12?'Mais '+(list.length-12)+' músicas.':list.length?'':'Fila vazia.'].filter(Boolean).join('\n');
+  const pages=Math.max(1,Math.ceil(list.length/12)),page=arg?Number(arg):1;
+  if(!Number.isInteger(page)||page<1||page>pages)return 'Escolha uma página entre 1 e '+pages+'.';
+  const start=(page-1)*12;
+  return [(running.paused?'⏸️ ':'🎧 ')+(running.now||'Nenhuma música tocando'),...list.slice(start,start+12).map((x,i)=>(start+i+1)+'. '+x.label),list.length?'Página '+page+'/'+pages+' · '+list.length+' na fila'+(page<pages?' · .fila '+(page+1):''):'Fila vazia.'].join('\n');
  }
  if(cmd==='pular'&&(!running||running.room!==room.id||!running.music))return 'Não tem música tocando agora.';
  if(cmd==='parar'||cmd==='pular'){
   if(!running||running.room!==room.id||running.wake)return 'Nada tocando aqui.';
-  running.skip=true;running.music?.abort();running.capture?.abort();running.player?.stop(false);return;
+  running.skip=true;running.music?.abort();running.capture?.abort();running.player?.stop(!!running.paused);return;
  }
  if(cmd==='sair'){
   if(!running||running.room!==room.id)return 'Não tô nessa sala.';
@@ -179,20 +209,22 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      const track=options.saved?.track||options.attachment||await playable(arg,AbortSignal.any([ctrl.signal,AbortSignal.timeout(22000)]));
      if(s.skip||s.stop)continue;
      if(!track){await notify('Não achei uma versão disponível para tocar. Tenta .play com o nome e o artista ou anexa um MP3.');continue}
-     const source=track.file?fileURLToPath(new URL('./'+track.file,import.meta.url)):await trackStream(track,AbortSignal.any([ctrl.signal,AbortSignal.timeout(630000)]));
+     const source=track.file?fileURLToPath(new URL('./'+track.file,import.meta.url)):await trackStream(track,AbortSignal.any([ctrl.signal,AbortSignal.timeout(930000)]));
      if(s.skip||s.stop)continue;
      player.play(createAudioResource(source,{inputType:StreamType.OggOpus}));
      await entersState(player,A.Playing,14000);
      if(s.skip||s.stop){player.stop(true);continue}
      if(!track.attachment)options.remember?.({cmd,arg,track});
+     s.song=current;
      s.now=track.name.split('\n')[0].slice(0,125);
      if(m.client.rest?.put&&!s.skip&&!s.stop)status=setNote(('🎵 '+s.now).slice(0,120)).then(()=>true,()=>{void notify('Sem acesso para definir o status da call.').catch(()=>{});return false});
      void notify('🎵 Tocando '+track.name).catch(()=>{});
-     await entersState(player,A.Idle,620000);
+     await entersState(player,A.Idle,920000);
     }catch{
      if(!s.skip&&!s.stop)await notify('Não consegui tocar essa faixa. Tenta outro título ou artista.').catch(()=>{});
      player.stop(true);
     }finally{
+     clearTimeout(s.resumeTimer);s.paused=false;s.song=null;
      ctrl.abort();s.music=null;s.now=null;
      if(status&&await status)await setNote(null).catch(()=>{});
     }

@@ -19,7 +19,9 @@ Entre na call e mande `.play Blinding Lights`. Enquanto a música toca, abra um 
 | --- | --- |
 | Conversar sem repetir o nome do bot | `.papo` e depois `.fim` |
 | Fazer uma pergunta por voz | `.ouvir` e depois `.parar` |
-| Escolher a trilha da call | `.play` com o título, `.fila` e `.pular` |
+| Escolher a trilha da call | `.play` com o título, `.fila 2`, `.removerfila 3`, `.pausar`, `.continuar` e `.pular` |
+| Votar por 24 horas | `.enquete Qual jogo? \| Valorant \| Minecraft` |
+| Consultar lives do canal | `.aovivo` mostra a última consulta da Twitch e da Kick |
 | Disputar uma rodada rápida | `.batalha`, `.stop` ou `.forca` |
 | Ver quem mais participa | `.ranking`, `.rankcall` e `.conquistas` |
 | Acompanhar uma live | `.twitch nome` ou `.kick nome` |
