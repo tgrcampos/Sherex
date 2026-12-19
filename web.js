@@ -281,6 +281,43 @@ const $ = s => document.querySelector(s);
       bday:       { title: 'Aniversários', icon: '🎂' }
     };
 
+    let metric='msg';
+    function renderStats(d){
+      const days=demoMode?[48,80,64,112,95,143,96].map((msg,i)=>({msg,cmd:[15,24,20,30,28,33,25][i],min:msg*4,blocked:i%3,d:new Date(Date.now()-(6-i)*86400000).toISOString().slice(0,10)})):d.activity||[];
+      const box=document.createElement('section');
+      box.className='sxWeek';
+      const node=(parent,tag,text,css='')=>{
+        const el=document.createElement(tag);el.textContent=text;el.style.cssText=css;parent.append(el);return el;
+      };
+      box.style.cssText='grid-column:1/-1;min-width:0;background:linear-gradient(130deg,#191d38,#101321 65%);padding:clamp(12px,3vw,24px);border:1px solid #353b60;border-radius:20px;color:white';
+      controls.append(box);
+      node(box,'strong',choose('Últimos 7 dias','Last 7 days','Últimos 7 días')+'  ·  UTC−3','font-size:17px');
+      const tiles=node(box,'div','','display:grid;grid-template-columns:repeat(auto-fit,minmax(min(124px,44%),1fr));gap:8px;margin:16px 0 22px');
+      const labels={msg:choose('Mensagens','Messages','Mensajes'),cmd:choose('Comandos','Commands','Comandos'),min:choose('Min em call','Voice min','Min en voz'),blocked:choose('Filtradas','Filtered','Filtradas')};
+      for(const [key,title] of Object.entries(labels)){
+        const on=key===metric;
+        const button=node(tiles,'button','','text-align:left;display:block;height:auto;cursor:pointer;border-radius:13px;padding:12px;background:'+(on?'#292f63':'#111426')+';color:#fff;border:1px solid '+(on?'#8590ff':'#303451'));
+        button.type='button';button.setAttribute('aria-pressed',String(on));
+        node(button,'span',title,'font-size:12px;color:#c8cfef');
+        node(button,'strong',days.reduce((n,x)=>n+x[key],0).toLocaleString(),'display:block;font-size:23px;margin-top:4px');
+        button.onclick=()=>{metric=key;render(d);controls.querySelector('.sxWeek [aria-pressed=true]')?.focus({preventScroll:true})};
+      }
+      const graph=node(box,'div','','display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;background:repeating-linear-gradient(to top,transparent 0 39px,#ffffff0e 39px 40px);border-bottom:1px solid #454b72');
+      graph.setAttribute('role','group');graph.setAttribute('aria-label',labels[metric]);
+      const max=Math.max(1,...days.map(x=>x[metric]));
+      for(const row of days){
+        const col=node(graph,'div','','display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:162px;gap:5px');
+        const value=row[metric],today=row===days.at(-1);
+        col.title=row.d+' · '+value+' '+labels[metric];
+        node(col,'span',value>=10000?(value/1000).toFixed(1)+'k':String(value),'font:600 clamp(9px,1.8vw,12px) monospace;color:'+(today?'#57F287':'#dde2ff'));
+        node(col,'div','','width:65%;max-width:44px;height:'+(value?Math.max(4,125*value/max):1)+'px;border-radius:6px 6px 0 0;background:'+(today?'linear-gradient(#57F287,#318975)':'linear-gradient(#959dff,#5865F2)'));
+      }
+      const axis=node(box,'div','','display:grid;grid-template-columns:repeat(7,1fr);text-align:center;color:#b5bddb;font-size:11px;margin:9px 0 18px');
+      for(const row of days)node(axis,'span',row.d.slice(5).split('-').reverse().join('/'));
+      node(box,'p',choose('Chat público e minutos por participante desde a ativação. Hoje em verde.','Public chat and participant minutes since activation. Today in green.','Chat público y minutos por participante desde la activación. Hoy en verde.'),'color:#bac2de;font-size:12px;line-height:1.5');
+      const flag=on=>on?' ● ON':' ○ OFF';
+      node(box,'div',choose('Proteção','Protection','Protección')+flag(d.guard)+'     ·     Autocall'+flag(d.autocall),'color:#b6c2ff;margin-top:10px;font-size:13px');
+    }
     function renderLives(d){
       const make=(tag,cls,text)=>{
         const el=document.createElement(tag);
@@ -386,7 +423,7 @@ const $ = s => document.querySelector(s);
       controls.append(banner);
       const nav=document.createElement('div');
       nav.className='panelNav';
-      const sections=[['modules',choose('Módulos','Modules','Módulos')],['live',choose('Lives','Streams','Directos')+' · '+(d.lives||[]).length],['log',choose('Atividade','Activity','Actividad')]];
+      const sections=[['modules',choose('Módulos','Modules','Módulos')],['live',choose('Lives','Streams','Directos')+' · '+(d.lives||[]).length],['stats',choose('Estatísticas','Stats','Estadísticas')],['log',choose('Atividade','Activity','Actividad')]];
       for(const [value,text] of sections){
         const b=document.createElement('button');b.type='button';b.textContent=text;
         b.setAttribute('aria-pressed',String(value===sectionName));
@@ -397,6 +434,7 @@ const $ = s => document.querySelector(s);
       reload.onclick=()=>demoMode?render(d):api('/state');
       nav.append(reload);
       controls.append(nav);
+      if(sectionName==='stats'){renderStats(d);return}
       if(sectionName==='live'){renderLives(d);return}
       if(sectionName==='log'){
         const box=document.createElement('div');box.className='panelHistory';
@@ -633,6 +671,11 @@ const $ = s => document.querySelector(s);
         ['.aniversario 20/10', 'Agende parabéns públicos']
       ],
       'Servidor': [
+        ['.sorteio 30m Nitro','Sorteie um prêmio com botões de participação'],
+        ['.protecao on','Ative a proteção contra spam e ataques coordenados'],
+        ['.autocall on','Use sua call atual como entrada de salas temporárias'],
+        ['.dupla','Veja a afinidade e envie presentes com .dupla flor'],
+        ['.memoria','Consulte ou redefina seu estilo de resposta'],
         ['.aovivo','Veja as lives detectadas neste canal'],
         ['.enquete Qual jogo? | Valorant | Minecraft','Abra uma votação de 24 horas com 2 a 10 opções'],
         ['.comandos','Consulte o menu no Discord'],

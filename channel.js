@@ -3,7 +3,7 @@ import {shareable,calculate} from './resenha.js';
 import {messages} from './parts.js';
 
 const ttl=180000;
-export function channelTalk({bot,social,clock=Date.now,wait=650}){
+export function channelTalk({bot,social,clock=Date.now,wait=260}){
  const channels=new Map();
  const key=m=>m.guildId+':'+m.channelId;
  const live=m=>channels.get(key(m))?.until>clock();
@@ -21,7 +21,7 @@ export function channelTalk({bot,social,clock=Date.now,wait=650}){
   if(s.running||!s.queue.length)return;
   clearTimeout(s.timer);
   const now=clock();
-  const due=Math.min(s.queue.at(-1).at+wait,s.queue[0].at+2200);
+  const due=Math.min(s.queue.at(-1).at+wait,s.queue[0].at+950);
   s.timer=setTimeout(()=>flush(s),Math.max(0,due-now));
  }
  async function flush(s){

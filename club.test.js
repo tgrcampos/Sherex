@@ -226,3 +226,11 @@ test('enquete valida opções e permissões e lives respeitam o canal',async()=>
  assert.equal(result.poll.duration,24);
  assert.deepEqual(result.poll.answers,[{text:'Valorant'},{text:'Minecraft'}]);
 });
+
+test('aprende só o estilo solicitado e respeita a desativação',async()=>{
+ assert.match(await cmd('Sherex, prefiro respostas curtas','852'),/Combinado/);
+ assert.match(await cmd('.memoria','852'),/curtas/);
+ assert.match(await cmd('.memoria off','852'),/desligada/);
+ await cmd('Sherex, prefiro respostas detalhadas','852');
+ assert.match(await cmd('.memoria','852'),/desligado/);
+});

@@ -299,6 +299,11 @@ Pause sua música por até dois minutos|Pause your song for up to two minutes|Pa
 Retome a faixa pausada|Resume the paused track|Reanuda la pista pausada
 Veja as lives detectadas neste canal|See streams detected in this channel|Consulta los directos detectados en este canal
 Abra uma votação de 24 horas com 2 a 10 opções|Start a 24-hour poll with 2 to 10 options|Crea una encuesta de 24 horas con 2 a 10 opciones
+Sorteie um prêmio com botões de participação|Run a giveaway with entry buttons|Crea un sorteo con botones de participación
+Ative a proteção contra spam e ataques coordenados|Enable anti-spam and coordinated attack protection|Activa la protección contra spam y ataques coordinados
+Use sua call atual como entrada de salas temporárias|Use your voice channel as the lobby for temporary rooms|Usa tu canal de voz como entrada para salas temporales
+Veja a afinidade e envie presentes com .dupla flor|See affinity and send gifts with .dupla flor|Consulta la afinidad y envía regalos con .dupla flor
+Consulte ou redefina seu estilo de resposta|Check or reset your reply style|Consulta o restablece el estilo de respuesta
 Verifique os serviços do bot|Check bot services|Comprueba los servicios del bot`.split('\n').map(line=>{const row=line.split('|');return [row[0],row]}));
 function t(text){return lexicon.has(text)?choose(...lexicon.get(text)):text}
 const labels=[];

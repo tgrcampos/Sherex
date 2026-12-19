@@ -153,7 +153,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
   if(m.member.voice.channelId!==room.id||sessions.get(id)!==running)return 'A call mudou. Manda o comando de novo.';
  }
  if(cmd==='fala')options={...options,cacheScope:id+':'+m.member.id};
- const conversation=cmd==='ouvir'&&options.continuous?{until:Date.now()+300000,history:[]}:null;
+ const conversation=cmd==='ouvir'&&options.continuous?{until:Date.now()+300000,history:[],style:options.style}:null;
  const item={label:(options.attachment?.name||options.saved?.label||arg.replace(/[?#].*$/,'').replace(/^https?:\/\/.*$/i,'Link de música')).replace(/[@<>*_~\x60]/g,' ').slice(0,90),cmd,arg,choices,online,member:m.member,notify,options,conversation,memberVoiceError:()=>m.reply('Não consegui gerar a voz agora. Tenta outra frase.')};
  if(running){
   if(running.stop||running.room!==room.id)return 'Já tô em outra call.';

@@ -11,6 +11,20 @@
   <a href="./Comandos.md">Todos os comandos</a>
 </p>
 
+## Comunidade
+
+| Comando | Como funciona |
+| --- | --- |
+| `.sorteio 30m Nitro` | Use minutos, horas ou dias, até 7 dias. Os botões permitem entrar e sair. O resultado aparece na mensagem original. O prêmio é entregue pelo organizador. |
+| `.protecao on` | Ao detectar 9 mensagens ou 5 repetições de texto com pelo menos 5 caracteres em 6 segundos, ignora o autor por um minuto. Se tiver permissão, aplica timeout pelo mesmo tempo. Também reage a partir do quarto recém-chegado que repetir o mesmo texto de 14 ou mais caracteres em 12 segundos. |
+| `.autocall on` | Execute dentro de uma call que você gerencia. A próxima entrada cria uma sala com as mesmas permissões. A sala vazia é removida e o canal de entrada permanece. Até 15 salas por servidor. |
+| `.dupla` | Use após aceitar um convite de `.casar`. Envie uma flor, chocolate ou estrela com `.dupla flor`, `.dupla chocolate` ou `.dupla estrela`. Uma compra por dia. |
+| `.memoria` | Diga “Sherex, prefiro respostas curtas”, “detalhadas” ou “com exemplos”. O estilo vale neste servidor até `.memoria apagar` ou `.memoria off`. Use `.memoria on` para reativar. |
+
+Os três primeiros comandos exigem Gerenciar servidor. Proteção e criação de salas começam desligadas. Use `off` para desligar cada uma. A proteção reconhece padrões no chat e não bloqueia entradas. Inscrições usam o ID do participante até o encerramento. A verificação de sorteios acontece a cada cinco segundos. Se a edição falhar, o bot tenta publicar o mesmo resultado por até um dia.
+
+Em **Painel → Estatísticas**, selecione uma métrica para comparar sete dias em horário de Brasília. Os totais diários ficam até 30 dias, sem conteúdo ou nomes. Mensagens e comandos contam em canais públicos com ranking ativo e perfil público. Minutos somam o tempo dos participantes. Mensagens filtradas contam as intervenções da proteção.
+
 ## Uma noite com o Sherex
 
 Entre na call e mande `.play Blinding Lights`. Enquanto a música toca, abra um `.quiz` no chat. Se a turma travar, use `.dica`. Quando o streamer que vocês acompanham entrar ao vivo, o Sherex avisa no canal escolhido.

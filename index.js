@@ -46,6 +46,7 @@ async function dispatch(m){
   if (!m.inGuild() || m.author.bot || m.webhookId || m.system) return;
   if (env.GUILD_ID && env.GUILD_ID !== m.guildId) return;
   try {
+    if(social.guard(m))return;
     let replyToBot=false,replyText;
     if(m.reference?.messageId && m.reference.channelId===m.channelId && m.type===19) {
       const ref=m.channel.messages.cache.get(m.reference.messageId) || await m.fetchReference().catch(()=>null);

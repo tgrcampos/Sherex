@@ -1,4 +1,4 @@
-# Sherex · 95 comandos de barra
+# Sherex · 100 comandos de barra
 
 Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com ponto no [guia do site](https://sherex-rgk.apps.bot-hosting.cloud/#guia).
 
@@ -10,6 +10,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/amigos` | Veja seus amigos |
 | `/aniversario <data>` | Cadastre DD/MM para parabéns públicos ou use apagar |
 | `/aovivo` | Veja as lives detectadas neste canal |
+| `/autocall [on_ou_off]` | Configure a call de entrada para salas temporárias |
 | `/batalha [jogada]` | Dispute uma melhor de três contra o Sherex |
 | `/bio <texto>` | Edite sua bio |
 | `/buscarplay <titulo_ou_link>` | Busque músicas sem entrar na call |
@@ -28,6 +29,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/diario` | Resgate as moedas de hoje |
 | `/dica` | Receba uma pista no quiz ou na forca |
 | `/divorciar` | Desfaça a dupla |
+| `/dupla [presente]` | Veja a afinidade ou presenteie com flor, chocolate ou estrela |
 | `/efeitos` | Veja as opções de efeitos |
 | `/enquete <pergunta_e_opcoes>` | Crie uma votação de 24 horas com até dez opções |
 | `/equipar <numero>` | Equipe um título ou use zero para tirar |
@@ -52,6 +54,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/loja` | Veja os títulos |
 | `/medalhas [pessoa]` | Veja as medalhas |
 | `/meme` | Toque um meme aleatório |
+| `/memoria [on_off_ou_apagar]` | Consulte, apague ou desative o estilo aprendido |
 | `/meusmemes` | Liste os efeitos enviados |
 | `/mi <tema>` | Procure um meme por tema ou link |
 | `/missao` | Veja a missão diária |
@@ -69,6 +72,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/play [titulo_ou_link] [audio]` | Toque uma versão disponível na call usando nome, link ou anexo de áudio |
 | `/preferencia <texto>` | Salve uma preferência |
 | `/privado` | Apague seus dados sociais e pause o perfil |
+| `/protecao [on_ou_off]` | Ative ou desligue a proteção contra spam e ataques coordenados |
 | `/publico` | Reative o perfil |
 | `/pular` | Pule a música na sua call |
 | `/qi [pessoa]` | Sorteie um QI de brincadeira |
@@ -85,6 +89,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/sala [pessoa]` | Crie uma sala temporária |
 | `/sherex <pergunta>` | Faça uma pergunta |
 | `/ship <primeiro> <segundo>` | Combine duas pessoas |
+| `/sorteio <duracao_e_premio>` | Crie um sorteio com botões. Exemplo: 30m Nitro |
 | `/soundboard` | Abra os botões de som |
 | `/status` | Veja o estado do bot |
 | `/stop [ordem]` | Comece o Stop ou envie a ordem dos cinco números |

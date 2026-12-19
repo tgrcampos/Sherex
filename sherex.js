@@ -13,15 +13,15 @@ const help=[
   '• sherex clima em Rio de Janeiro RJ amanhã',
   '• sherex limpar conversa — neste canal',
   '• sherex esquecer — apaga seu apelido e contexto neste servidor',
-  'Guardo até 3 trocas individuais e até 20 falas autorizadas do canal por 30 min. Apelidos ficam até você apagar. Uso um serviço externo para responder. Se a cota acabar, consultas podem ir à Wikipédia. Evite dados pessoais.'
+  'Guardo até 6 trocas individuais e até 20 falas autorizadas do canal por 30 min. Apelidos ficam até você apagar. Uso um serviço externo para responder. Se a cota acabar, consultas podem ir à Wikipédia. Evite dados pessoais.'
 ].join('\n');
 
 const brasilia=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
-function countdown(cmd,prior,now){
+export function countdown(cmd,prior,now){
  const clean=cmd.normalize('NFD').replace(/\p{M}/gu,'');
  const part=clean.match(/^(?:e |de |da |a |pela )*(manha|tarde|noite)$/)?.[1];
  const match=clean.match(/^(?:quanto tempo|quantas? horas?|quantos? minutos?|quanto)?\s*faltam?\s+(?:para|pra|pro|ate)(?: (?:as|a|dar|ser|o))*\s+(\d{1,2})(?:(?::|h)(\d{1,2})?)?(?: (?:da |de )?(manha|tarde|noite))?(?: (hoje|amanha))?$/);
- if(!match&&!(part&&prior))return;
+ if(!match&&!(part&&Number.isFinite(prior?.hour)))return;
  const hour=match?Number(match[1]):prior.hour,min=match?Number(match[2]||0):prior.min;
  const period=part||match?.[3],day=match?.[4];
  if(hour>23||min>59||period&&hour>12)return {text:'Manda o horário no formato 10:30 ou 22:30.'};

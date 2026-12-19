@@ -39,7 +39,7 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
     if(session&&!size){clearTimeout(timer);timer=setTimeout(close,Math.min(12000,session.until-Date.now()))}
     parts.push(block);size+=block.length;
     if(size>=384000)break;
-    clearTimeout(silence);silence=setTimeout(close,1050);
+    clearTimeout(silence);silence=setTimeout(close,680);
    }
   }catch(e){if(e.code!=='ERR_STREAM_PREMATURE_CLOSE')throw e}
  }finally{
@@ -48,7 +48,7 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
  }
  if(!valid())return;
  if(size<4480){await notify('Não ouvi uma pergunta. Escuta encerrada.');return}
- await notify('Terminei de ouvir. Estou preparando a resposta.');
+ void Promise.resolve(notify('Terminei de ouvir. Estou preparando a resposta.')).catch(()=>{});
  if(!valid())return;
  const text=await transcribe(Buffer.concat(parts,Math.min(size,384000)),env);
  if(!valid())return;
