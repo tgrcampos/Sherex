@@ -58,7 +58,7 @@ lista de comandos|command list|lista de comandos
 , clique em um exemplo para copiar.|, click an example to copy it.|, pulsa un ejemplo para copiarlo.
 O Sherex escuta a call inteira?|Does Sherex listen to the entire call?|¿Sherex escucha toda la llamada?
 Não. Com|No. With|No. Con
-, você inicia uma sessão de até 5 minutos só com seu microfone, 12 segundos por pergunta. Use .parar para encerrar. Quem estiver na call ouve a resposta.|, you start a session of up to 5 minutes using only your microphone, 12 seconds per question. Use .parar to stop. Everyone on the call can hear the reply.|, inicias una sesión de hasta 5 minutos solo con tu micrófono, 12 segundos por pregunta. Usa .parar para detenerla. Todos en la llamada oyen la respuesta.
+, você inicia uma sessão de até 5 minutos com quem usar o comando ou clicar em Participar. Uma pessoa por vez, 12 segundos por pergunta. Use .ouvir sair para sair. Use .parar para encerrar. Quem estiver na call ouve a resposta.|, you start a session of up to 5 minutes for everyone who opts in, one at a time, 12 seconds per question. Use .parar to stop. Everyone on the call can hear the reply.|, inicias una sesión de hasta 5 minutos con quienes se unan, por turnos, 12 segundos por pregunta. Usa .parar para detenerla. Todos en la llamada oyen la respuesta.
 Como saio do ranking?|How do I leave the leaderboard?|¿Cómo salgo de la clasificación?
 para apagar seu perfil e pausar a contagem. Use|to delete your profile and pause tracking. Use|para borrar tu perfil y pausar el registro. Usa
 Use|Use|Usa

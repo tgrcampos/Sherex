@@ -60,7 +60,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/missao` | Veja a missão diária |
 | `/modo <estilo>` | Escolha seu estilo de conversa |
 | `/mute <pessoa> [duracao] [motivo]` | Aplique timeout de texto e voz por 10 minutos ou duração escolhida |
-| `/ouvir` | Inicie a escuta do seu microfone por até 5 minutos. Use /parar para encerrar |
+| `/ouvir [pergunta_ou_sair]` | Entre na conversa da call ou faça uma pergunta. Use sair para desligar seu microfone |
 | `/painel` | Abra o painel do fundador |
 | `/papo [opcao]` | Ative a conversa contínua |
 | `/parar` | Interrompa o áudio |

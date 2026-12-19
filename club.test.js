@@ -59,6 +59,8 @@ test('ouvir inicia direto, só pelo autor e na própria sala',async()=>{
  assert.match(await bot.handle({...m,author:user('2')}),/Entra/);
  assert.match(await bot.handle({...m,content:'.ouvir @pessoa'}),/sem marcar/);
  assert.equal(log.length,2);
+ assert.equal(await bot.handle({...m,content:'.ouvir olá eu não marquei ninguém'}),true);
+ assert.match(log.at(-1).content,/Pode falar/);
 });
 test('jogos, moedas e preferências',async()=>{
  assert.match(await cmd('.diario','55'),/25/);
@@ -233,4 +235,12 @@ test('aprende só o estilo solicitado e respeita a desativação',async()=>{
  assert.match(await cmd('.memoria off','852'),/desligada/);
  await cmd('Sherex, prefiro respostas detalhadas','852');
  assert.match(await cmd('.memoria','852'),/desligado/);
+});
+
+test('diretório do Discord exige a conta fundadora e responde em privado',async()=>{
+ const out=[];
+ const click=id=>events.interactionCreate({isButton:()=>true,customId:'sx:servers-0',user:{id},guildId:'33',reply:async p=>out.push(p)});
+ await click('2');
+ assert.equal(out[0].flags,64);assert.equal(out[0].embeds,undefined);
+ await click('1');assert.equal(out[1].flags,64);assert.match(out[1].embeds[0].title,/5\.1/);assert.ok(out[1].embeds[0].description);
 });

@@ -12,7 +12,8 @@ export async function spokenReply(text,session,env,mode,get=request){
  const day=session?.city&&/^(?:e )?(?:amanha|hoje|depois de amanha)$/.test(n);
  const forecast=day?'clima em '+session.city+' '+q.replace(/^e /i,''):q;
  let result;
- if(identityQuestion(q))result=identity;
+ if(/^(oi+|ola|salve|e ai|opa)$/.test(n))result='Opa, tô na escuta! Qual é a boa?';
+ else if(identityQuestion(q))result=identity;
  else if(/^(quem (te criou|e seu criador)|quem criou o sherex)$/.test(n))result='Quem me criou foi o Kamps, um developer experiente e fundador do Grupo Aliança e da RGK Team.';
  else if(time)result=time.text;
  else if(/^(?:que dia e hoje|qual a data de hoje|que dia e amanha|que dia da semana e hoje)$/.test(n)){

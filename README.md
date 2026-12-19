@@ -11,6 +11,10 @@
   <a href="./Comandos.md">Todos os comandos</a>
 </p>
 
+## Sherex 5.1
+
+Use `/painel` e o botão **Painel web**. A aba **Servidores** fica disponível apenas para a conta proprietária do aplicativo. Os links abrem o Discord e respeitam a associação e as permissões existentes. Nenhum convite é criado.
+
 ## Comunidade
 
 | Comando | Como funciona |
@@ -45,7 +49,7 @@ Entre na call e mande `.play Blinding Lights`. Enquanto a música toca, abra um 
 
 A busca por nome procura uma versão disponível para reprodução. Links do Spotify e do YouTube ajudam a identificar a faixa. O áudio encontrado pode ser um remix ou cover. Para escolher uma gravação específica, anexe um MP3 autorizado ao comando `.play`.
 
-Em `.ouvir`, apenas o microfone de quem iniciou a sessão é processado, por até cinco minutos, em trechos de até 12 segundos. A resposta é audível na call. A voz e o texto podem ser processados por serviços externos. Evite informações pessoais.
+Na versão 5.1, `.ouvir olá` abre uma conversa com uma fala inicial. Cada pessoa na mesma call entra com **Participar** ou `.ouvir`. O Sherex processa um microfone por vez, com contexto individual, por até cinco minutos em trechos de até 12 segundos. Use `.ouvir sair` para sair. A saída do anfitrião ou `.parar` encerra a sessão. A resposta é audível na call. A voz e o texto podem ser processados por serviços externos. Evite informações pessoais.
 
 </details>
 

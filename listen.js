@@ -1,3 +1,4 @@
+import {nextSpeaker} from './voice-group.js';
 import {spokenReply} from './conversa-voz.js';
 import Opus from 'opusscript';
 import {request} from './services.js';
@@ -18,49 +19,67 @@ export async function transcribe(pcm,env,get=request){
  return data.result?.text?.trim()||'';
 }
 
-export async function answer(receiver,id,signal,notify,valid,env,mode,session){
+async function capture(input,signal,valid,session){
  const decoder=new Opus(16000,1,Opus.Application.VOIP);
- let input,timer,silence;
- const close=()=>input?.destroy();
- const parts=[];
- let size=0;
+ const close=()=>input.destroy(),parts=[];
+ let size=0,silence;
+ const timer=setTimeout(close,Math.min(12000,session.until-Date.now()));
+ session.interrupt=close;
+ signal.addEventListener('abort',close,{once:true});
  try{
   if(!valid())return;
-  await notify(session?'🎙️ Pode falar! Só seu microfone, até 12 segundos. Outra pergunta depois da minha resposta. Use .parar para encerrar.':'🎙️ Pode falar! Uma pergunta de até 12 segundos.');
-  if(!valid())return;
-  input=receiver.subscribe(id);
-  signal.addEventListener('abort',close,{once:true});
-  timer=setTimeout(close,Math.min(12000,session?session.until-Date.now():12000));
-
-  try{
-   for await(const packet of input){
-    if(!valid())return;
-    const block=Buffer.from(decoder.decode(packet));
-    if(session&&!size){clearTimeout(timer);timer=setTimeout(close,Math.min(12000,session.until-Date.now()))}
-    parts.push(block);size+=block.length;
-    if(size>=384000)break;
-    clearTimeout(silence);silence=setTimeout(close,680);
-   }
-  }catch(e){if(e.code!=='ERR_STREAM_PREMATURE_CLOSE')throw e}
- }finally{
+  for await(const packet of input){
+   if(!valid())return;
+   const block=Buffer.from(decoder.decode(packet));
+   parts.push(block);size+=block.length;
+   if(size>=384000)break;
+   clearTimeout(silence);silence=setTimeout(close,680);
+  }
+ }catch(e){if(e.code!=='ERR_STREAM_PREMATURE_CLOSE')throw e}
+ finally{
+  session.interrupt=null;
   signal.removeEventListener('abort',close);
   clearTimeout(timer);clearTimeout(silence);close();decoder.delete();
  }
- if(!valid())return;
- if(size<4480){await notify('Não ouvi uma pergunta. Escuta encerrada.');return}
- void Promise.resolve(notify('Terminei de ouvir. Estou preparando a resposta.')).catch(()=>{});
- if(!valid())return;
- const text=await transcribe(Buffer.concat(parts,Math.min(size,384000)),env);
- if(!valid())return;
- if(!text||/\d{7,}|https?:|@/i.test(text)){
-  if(session)session.resume=true;
-  return text?'Repete a pergunta sem dados pessoais, por favor.':'Não peguei bem. Pode repetir?';
+ if(size>=4480&&valid())return Buffer.concat(parts,Math.min(size,384000));
+}
+
+export async function answer(receiver,id,signal,notify,valid,env,mode,session){
+ if(!session?.users||!valid())return;
+ if(session.initial){
+  const q=session.initial;session.initial='';
+  const profile=session.users.get(id);
+  if(!profile?.allowed())return;
+  const result=await spokenReply(q,profile,env,mode);
+  if(valid()&&profile.allowed()){session.resume=true;return result}
+  return;
  }
- if(/^(?:parar|encerrar|pode parar|parar de ouvir|fim da conversa|tchau sherex)[!. ]*$/i.test(text)){
-  await notify('Escuta encerrada.');return;
+ let announced=false;
+ while(valid()&&!signal.aborted&&Date.now()<session.until){
+  session.current=null;
+  if(!announced)await notify('🎙️ Pode falar! Uma pessoa por vez. Para entrar, use .ouvir ou clique em Participar.');
+  announced=true;
+  const turn=await nextSpeaker(receiver,session,signal,valid);
+  if(!turn)return;
+  session.current=turn.id;
+  const active=()=>valid()&&!signal.aborted&&session.users.get(turn.id)===turn.profile&&turn.profile.allowed();
+  const pcm=await capture(turn.input,signal,active,session);
+  if(!pcm||!active())continue;
+  announced=false;
+  void Promise.resolve(notify('Preparando a resposta…')).catch(()=>{});
+  const text=await transcribe(pcm,env);
+  if(!active())continue;
+  if(!text||/\d{7,}|https?:|@/i.test(text)){
+   session.resume=true;
+   return text?'Repete a pergunta sem dados pessoais, por favor.':'Não peguei bem. Pode repetir?';
+  }
+  if(/^(?:parar|encerrar|pode parar|parar de ouvir|fim da conversa|tchau sherex)[!. ]*$/i.test(text)){
+   if(turn.id===id)return;
+   session.leave(turn.id);continue;
+  }
+  const result=await spokenReply(text,turn.profile,env,turn.profile.mode||mode);
+  if(!active())continue;
+  session.resume=true;
+  return result;
  }
- const result=await spokenReply(text,session,env,mode);
- if(!valid())return;
- if(session)session.resume=true;
- return result;
 }

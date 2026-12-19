@@ -282,6 +282,53 @@ const $ = s => document.querySelector(s);
     };
 
     let metric='msg';
+    async function renderDirectory(){
+      const box=document.createElement('section');
+      box.className='liveDesk';
+      box.style.cssText='grid-column:1/-1;max-width:100%;min-width:0';
+      controls.append(box);
+      const title=document.createElement('h3');
+      title.textContent=choose('Carregando…','Loading…','Cargando…');box.append(title);
+      const session=token;
+      try{
+        const res=await fetch('/directory',{method:'POST',headers:{Authorization:'Bearer '+session},signal:AbortSignal.timeout(9000)});
+        if(!box.isConnected||session!==token)return;
+        if(res.status===401||res.status===403){clearSession();return}
+        if(!res.ok)throw Error();
+        const {servers,remaining}=await res.json();
+        if(!box.isConnected||session!==token)return;
+        const expire=setTimeout(()=>{if(box.isConnected&&session===token)clearSession()},Math.max(0,remaining));
+        const hide=()=>{clearTimeout(expire);box.replaceChildren()};
+        const watcher=new MutationObserver(()=>{if(!box.isConnected){hide();watcher.disconnect()}});
+        watcher.observe(controls,{childList:true});
+        title.textContent=choose('Somente você','Only you','Solo tú')+'  ·  '+servers.length+' '+choose('servidores','servers','servidores');
+        const help=document.createElement('p');
+        help.textContent=choose('Links diretos. O Discord só abre servidores a que você tem acesso.','Direct links require existing access in Discord.','Los enlaces requieren acceso previo en Discord.');
+        const search=document.createElement('input');
+        search.type='search';search.placeholder=choose('Buscar servidor','Find a server','Buscar servidor');
+        search.setAttribute('aria-label',search.placeholder);
+        search.style.cssText='width:100%;margin:14px 0;border:1px solid #464e78;background:#111426;color:white;padding:12px;border-radius:12px';
+        const list=document.createElement('div');
+        list.style.cssText='max-height:410px;overflow:auto;display:grid;gap:8px';
+        box.append(help,search,list);
+        const draw=()=>{
+          list.replaceChildren();
+          const term=search.value.trim().toLowerCase();
+          for(const row of servers.filter(x=>x.name.toLowerCase().includes(term)||x.id.includes(term))){
+            const a=document.createElement('a');
+            a.href='https://discord.com/channels/'+row.id;a.target='_blank';a.rel='noopener noreferrer';
+            a.style.cssText='display:flex;align-items:center;gap:12px;padding:15px;background:#191e36;border:1px solid #343c64;border-radius:13px;color:white;overflow-wrap:anywhere';
+            const name=document.createElement('strong');name.textContent=row.name;
+            const total=document.createElement('span');
+            total.style.cssText='margin-left:auto;font-size:13px;color:#a6b5ff;flex-shrink:0';
+            total.textContent=(row.available?row.members.toLocaleString()+choose(' membros',' members',' miembros'):choose('Indisponível','Unavailable','No disponible'))+'  ↗';
+            a.append(name,total);list.append(a);
+          }
+          if(!list.childElementCount)list.textContent=choose('Nenhum servidor encontrado.','No servers found.','No hay resultados.');
+        };
+        search.oninput=draw;draw();
+      }catch{title.textContent=choose('Falha ao carregar. Clique em Atualizar.','Could not load. Click Refresh.','No se pudo cargar. Pulsa Actualizar.')}
+    }
     function renderStats(d){
       const days=demoMode?[48,80,64,112,95,143,96].map((msg,i)=>({msg,cmd:[15,24,20,30,28,33,25][i],min:msg*4,blocked:i%3,d:new Date(Date.now()-(6-i)*86400000).toISOString().slice(0,10)})):d.activity||[];
       const box=document.createElement('section');
@@ -424,6 +471,7 @@ const $ = s => document.querySelector(s);
       const nav=document.createElement('div');
       nav.className='panelNav';
       const sections=[['modules',choose('Módulos','Modules','Módulos')],['live',choose('Lives','Streams','Directos')+' · '+(d.lives||[]).length],['stats',choose('Estatísticas','Stats','Estadísticas')],['log',choose('Atividade','Activity','Actividad')]];
+      if(d.master&&!demoMode)sections.push(['directory',choose('Servidores','Servers','Servidores')]);
       for(const [value,text] of sections){
         const b=document.createElement('button');b.type='button';b.textContent=text;
         b.setAttribute('aria-pressed',String(value===sectionName));
@@ -434,6 +482,7 @@ const $ = s => document.querySelector(s);
       reload.onclick=()=>demoMode?render(d):api('/state');
       nav.append(reload);
       controls.append(nav);
+      if(sectionName==='directory'&&d.master&&!demoMode){void renderDirectory();return}
       if(sectionName==='stats'){renderStats(d);return}
       if(sectionName==='live'){renderLives(d);return}
       if(sectionName==='log'){
@@ -712,7 +761,7 @@ const $ = s => document.querySelector(s);
     }
     const notes = {
       Conversa: 'Chame o Sherex em qualquer parte da frase e continue por 3 min a cada resposta. Com .papo, a conversa fica ligada até .fim, com histórico separado em cada canal público. A Cloudflare pode receber suas mensagens e até seis trocas anteriores por 30 minutos. Evite dados pessoais.',
-      Voz: 'Use .ouvir para iniciar e .parar para encerrar. Só o microfone de quem chamou é ouvido. A pergunta vai para a Cloudflare. O texto vai para o serviço de voz configurado. A resposta é audível para todos na call.',
+      Voz: 'Use .ouvir para iniciar e .parar para encerrar. Quem estiver na call pode clicar em Participar. Uma pessoa fala por vez. Use .ouvir sair para sair. A pergunta vai para a Cloudflare. O texto vai para o serviço de voz configurado. A resposta é audível para todos na call.',
       Perfil: 'As moedas são virtuais e só compram títulos no bot. O dia vira à meia-noite de Brasília.',
       Pesquisa: 'Mwmbl recebe o tema de “sherex web”. A Wikipédia atende pesquisas e serve de reserva. Imagens e resumos autorizados são processados na Cloudflare.'
     };
@@ -737,7 +786,7 @@ const $ = s => document.querySelector(s);
     const translatedNotes={
  Conversa:['Mention Sherex anywhere. Keep chatting for three minutes after each reply or use .papo until .fim. History is separate per public channel. Cloudflare may receive messages and up to six previous exchanges for 30 minutes. Avoid personal details.','Menciona a Sherex y sigue hablando tres minutos tras cada respuesta, o usa .papo hasta .fim. Separa el historial por canal público. Cloudflare puede recibir mensajes y hasta seis intercambios anteriores durante 30 minutos. Evita datos personales.'],
  Pesquisa:['Mwmbl receives your web query. Wikipedia is the backup. Cloudflare processes images and authorized summaries.','Mwmbl recibe tu búsqueda. Wikipedia sirve de respaldo. Cloudflare procesa imágenes y resúmenes autorizados.'],
- Voz:['Use .ouvir to start and .parar to stop. The question goes to Cloudflare. The configured voice service receives the text. Everyone on the call hears the answer.','Usa .ouvir para iniciar y .parar para detener. La pregunta va a Cloudflare y el servicio de voz recibe el texto. Todos en la llamada oyen la respuesta.'],
+ Voz:['Use .ouvir to start or join and .parar to stop. Speak one at a time. The question goes to Cloudflare. The configured voice service receives the text. Everyone on the call hears the answer.','Usa .ouvir para iniciar o unirte y .parar para detener. Hablad por turnos. La pregunta va a Cloudflare y el servicio de voz recibe el texto. Todos en la llamada oyen la respuesta.'],
  Perfil:['Virtual coins only buy titles in the bot. Daily reset at midnight in Brasília.','Las monedas virtuales solo compran títulos en el bot. El día se reinicia a medianoche en Brasilia.']
     };
     let current = 'Conversa';
@@ -1137,7 +1186,10 @@ function navigate(scroll=true){
   else window.scrollTo(0,0);
  }
 }
-window.addEventListener('hashchange',()=>navigate());
+window.addEventListener('hashchange',()=>{
+ if(sectionName==='directory'&&lastState){sectionName='modules';render(lastState)}
+ navigate();
+});
 document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{
  if(location.hash===a.hash){e.preventDefault();navigate()}
 }));

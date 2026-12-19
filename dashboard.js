@@ -89,6 +89,12 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
     keys.set('Bearer '+token,{g,c,user:s.user,exp:Date.now()+1800000});
    }else if(s.once)return send(401);
    else if(req.url==='/logout'){keys.delete(key);return send(204)}
+   else if(req.url==='/directory'){
+    if(!master)return send(403);
+    const servers=[...client.guilds.cache].map(([id,x])=>({id,name:x.name||'Servidor indisponível',members:x.memberCount??0,available:x.available!==false}))
+      .sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+    return send(200,JSON.stringify({servers,remaining:s.exp-Date.now()}));
+   }
    else if(req.url.startsWith('/lives/')&&liveAlerts){
     const m=req.url.match(/^\/lives\/(twitch|kick)\/([a-z0-9_-]{1,25})\/(addping|add|ativar|pausar|everyone|silencioso|remover)$/);
     if(!m)return send(400);

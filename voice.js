@@ -1,3 +1,4 @@
+import {group} from './voice-group.js';
 import {playable,trackStream} from './music.js';
 import {speechParts,waitForNext,staysInVoice} from './parts.js';
 import {pickSound,onlineSounds,searchLink} from './effects.js';
@@ -153,20 +154,34 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
   if(m.member.voice.channelId!==room.id||sessions.get(id)!==running)return 'A call mudou. Manda o comando de novo.';
  }
  if(cmd==='fala')options={...options,cacheScope:id+':'+m.member.id};
- const conversation=cmd==='ouvir'&&options.continuous?{until:Date.now()+300000,history:[],style:options.style}:null;
+ if(cmd==='ouvir'&&running?.group&&running.room===room.id&&!running.stop&&Date.now()<running.group.until){
+  const live=running.group;
+  if(options.joinOnly&&options.joinOnly!==live.notice)return 'Esse botão expirou. Use .ouvir.';
+  if(arg==='sair'){
+   if(live.host===m.member.id){running.skip=true;running.capture?.abort();running.player?.stop(true);running.group=null;return 'Sessão encerrada.'}
+   live.leave(m.member.id);return 'Seu microfone saiu da sessão.';
+  }
+  if(arg)return 'A conversa já está aberta. Use .ouvir sem texto para entrar e faça sua pergunta em voz alta.';
+  return live.join(m.member,options)?'Você entrou! Aguarde o aviso de falar. Use .ouvir sair para sair.':'Você já está na conversa. Uma pergunta por vez.';
+ }
+ if(options.joinOnly)return 'Sessão encerrada. Use .ouvir para iniciar outra.';
+ if(cmd==='ouvir'&&arg==='sair')return 'Você não está em uma sessão.';
+ const conversation=cmd==='ouvir'&&options.continuous?group(m.member,options,arg):null;
  const item={label:(options.attachment?.name||options.saved?.label||arg.replace(/[?#].*$/,'').replace(/^https?:\/\/.*$/i,'Link de música')).replace(/[@<>*_~\x60]/g,' ').slice(0,90),cmd,arg,choices,online,member:m.member,notify,options,conversation,memberVoiceError:()=>m.reply('Não consegui gerar a voz agora. Tenta outra frase.')};
  if(running){
   if(running.stop||running.room!==room.id)return 'Já tô em outra call.';
   if(cmd==='ouvir'&&(!running.wake||running.queue.length))return 'Já tem um áudio em andamento. Tenta quando acabar.';
   if(running.queue.length>=50)return 'Fila cheia. Já tem 50 pedidos aguardando.';
   if(cmd==='fala'&&!running.queue.length&&(running.wake||running.lastPart))item.synthesis=startSpeech(arg,options);
+  if(conversation)running.group=conversation;
+  else if(running.group&&running.capture&&!running.group.current)running.capture.abort();
   running.queue.push(item);running.wake?.();return cmd==='play'?'🎶 Pedido na fila • posição '+running.queue.filter(x=>x.cmd==='play').length:undefined;
  }
  const conn=joinVoiceChannel({channelId:room.id,guildId:id,adapterCreator:m.guild.voiceAdapterCreator,selfDeaf:cmd!=='ouvir',selfMute:false});
  if(cmd==='fala')item.synthesis=startSpeech(arg,options);
  if(cmd==='susto')item.prepared=scare(id);
  if(cmd==='meme')item.prepared=nextMeme(id);
- const s={conn,guild:id,room:room.id,queue:[item]};
+ const s={conn,guild:id,room:room.id,queue:[item],group:conversation};
  sessions.set(id,s);
  const me=m.guild.members.me;
  const humans=()=>room.members.some(x=>!x.user.bot);
@@ -174,7 +189,8 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
   if(v.guild.id!==id)return;
   if(v.id===me.id&&v.channelId!==room.id)return end(s);
   if(old.channelId!==room.id)return;
-  if(s.speaker===v.id&&v.channelId!==room.id)s.capture?.abort();
+  if(v.channelId!==room.id)s.group?.leave(v.id);
+  if((s.speaker===v.id||s.group?.host===v.id)&&v.channelId!==room.id){s.capture?.abort();s.group=null}
   if(!humans())end(s);
  };
  m.client.on('voiceStateUpdate',change);
@@ -195,7 +211,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    s.skip=false;
    const current=s.queue.shift();
    let {member,cmd,arg,synthesis,prepared,choices:clips,online:pool,notify,options,memberVoiceError,conversation}=current;
-   if(cmd!=='play'&&member.voice.channelId!==room.id)continue;
+   if(cmd!=='play'&&member.voice.channelId!==room.id){if(conversation)s.group=null;continue;}
    s.lastCommand=cmd;s.lastPart=false;
    if(cmd==='fala'&&!s.keepCall)s.stay=false;
    if(conversation)s.keepCall=true;
@@ -234,7 +250,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    if(cmd==='ouvir'){
     s.capture=new AbortController();s.speaker=member.id;
     const capture=s.capture;
-    if(conversation)conversation.resume=false;
+    if(conversation){conversation.resume=false;conversation.current=conversation.initial?member.id:null;}
     const valid=()=>!s.stop&&!s.skip&&!capture.signal.aborted&&(!conversation||Date.now()<conversation.until)&&options.canListen?.()!==false&&member.voice.channelId===room.id&&me.voice.channelId===room.id;
     try{
      if(conn.joinConfig.selfDeaf)conn.rejoin({selfDeaf:false});
@@ -250,11 +266,11 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      if(speech&&valid())synthesis=startSpeech(speech,options);
      if(!s.stop&&!conn.joinConfig.selfDeaf)conn.rejoin({selfDeaf:true});
     }
-    if(!speech||!valid()){if(conversation)await notify('Escuta encerrada. Use .ouvir para começar de novo.').catch(()=>{});continue;}
+    if(!speech||!valid()){s.group=null;if(conversation)await notify('Escuta encerrada. Use .ouvir para começar de novo.').catch(()=>{});continue;}
     await entersState(conn,V.Ready,12000);
-    if(!valid())continue;
+    if(!valid()){s.group=null;continue;}
     void notify('🔊 '+speech).catch(()=>{});
-    if(!valid())continue;
+    if(!valid()){s.group=null;continue;}
    }
    let effect=cmd==='susto'?await (prepared??scare(id)):cmd==='custom'?await pickSound(env,id,[],false,arg):cmd==='meme'?await (prepared??nextMeme(id)):clips?.length?await instant(id,clips):null;
    if(s.stop||s.skip||member.voice.channelId!==room.id)continue;
@@ -307,7 +323,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     if(conversation.resume&&active()&&!s.queue.length&&Date.now()<conversation.until&&options.canListen?.()!==false){
      s.queue.push(current);
     }else{
-     conversation.history=[];
+     s.group=null;conversation.users.clear();conversation.history=[];
      await notify('Escuta encerrada. Use .ouvir para começar de novo.').catch(()=>{});
     }
    }

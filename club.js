@@ -167,7 +167,7 @@ export function club(client,env,bot){
   const control=([k,label,on])=>({type:2,style:on?3:2,label:label+' · '+(on?'ON':'OFF'),custom_id:'sx:'+k});
   return {content:summary.join('\n'),allowedMentions:{parse:[]},components:[
    row(switches.slice(0,5).map(control)),row(switches.slice(5).map(control)),
-   row([{type:2,style:1,label:'Painel web',custom_id:'sx:web'},{type:2,style:2,label:'Atualizar',custom_id:'sx:refresh'},{type:2,style:2,label:'Twitch e Kick',custom_id:'sx:lives'},{type:2,style:5,label:'Guia de comandos',url:'https://sherex-rgk.apps.bot-hosting.cloud/#guia'}])]};
+   row([{type:2,style:1,label:'Painel web',custom_id:'sx:web'},{type:2,style:2,label:'Atualizar',custom_id:'sx:refresh'},{type:2,style:2,label:'Twitch e Kick',custom_id:'sx:lives'},{type:2,style:2,label:'Servidores',custom_id:'sx:servers-0'},{type:2,style:5,label:'Guia de comandos',url:'https://sherex-rgk.apps.bot-hosting.cloud/#guia'}])]};
  }
  const approvals=new Map(),pairs=new Map();
  function unlink(g,id,u){
@@ -177,6 +177,15 @@ export function club(client,env,bot){
   delete u.partner;delete u.duoScore;put(key(g,id),u);
  }
  client.on('interactionCreate',async i=>{
+ if(i.isButton()&&['group:join','group:leave'].includes(i.customId)){
+  const g=i.guildId,room=i.member?.voice?.channelId;
+  const canListen=()=>!get(g).voice&&i.member?.voice?.channelId===room&&i.member.id===i.user.id;
+  const respond=content=>i.reply({content,flags:64}).catch(()=>{});
+  if(!room||!canListen()||env.GUILD_ID&&g!==env.GUILD_ID)return respond('Entre na mesma call com voz ativa.');
+  const u=get(key(g,i.user.id));
+  const result=await call(i,'ouvir',i.customId==='group:join'?'':'sair',respond,env,{joinOnly:i.message.id,continuous:true,canListen,style:u.style,mode:u.mode||get(g).personality}).catch(()=>null);
+  return respond(result||'Sessão indisponível.');
+ }
  if(i.isButton()&&i.customId.startsWith('sxdraw:'))return hub.click(i).catch(()=>{});
  if(i.isButton()&&i.customId.startsWith('purge:'))return purgeClick(i).catch(()=>{});
  if(i.isButton()&&i.customId.startsWith('arc:')){
@@ -244,6 +253,15 @@ export function club(client,env,bot){
  if(!owner(i.user.id))return await i.reply({content:'Este painel é exclusivo do fundador.',flags:64});
  if(i.customId==='sx:web')return await i.reply({content:site.issue(i.guildId,i.channelId,i.user.id),flags:64});
  const f=get(i.guildId),k=i.customId.slice(3);
+ if(/^servers-\d+$/.test(k)){
+  const list=[...client.guilds.cache].map(([id,g])=>({id,name:g.name||'Servidor indisponível',memberCount:g.memberCount})).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+  const pages=Math.max(1,Math.ceil(list.length/8)),page=Math.min(pages-1,Number(k.slice(8)));
+  const nav=(label,n)=>({type:2,style:2,label,custom_id:'sx:servers-'+(n<0?pages+1:n),disabled:n<0||n>=pages});
+  const description=list.slice(page*8,page*8+8).map(x=>'['+(x.name.replace(/[^\p{L}\p{N} .-]/gu,' ').trim()||'Servidor')+'](https://discord.com/channels/'+x.id+') · '+(x.memberCount??0)+' membros').join('\n\n');
+  const result={embeds:[{color:0x5865f2,title:'Sherex 5.1 • '+list.length+' servidores',description:description||'Sem servidores disponíveis.',footer:{text:'Só você • '+(page+1)+'/'+pages+' • Links sem convite'}}],components:pages>1?[{type:1,components:[nav('Anterior',page-1),nav('Próxima',page+1)]}]:[]};
+  if(i.message?.flags?.has?.(64)&&i.message?.embeds?.length)return await i.update(result);
+  return await i.reply({...result,flags:64});
+ }
  if(k==='refresh')return await i.update(panel(i.guildId,i.channelId));
  if(k==='lives'){
   const rows=liveAlerts.rows(i.guildId,i.channelId);
@@ -434,7 +452,7 @@ export function club(client,env,bot){
   pairs.set(code,{g,to,from:id});setTimeout(()=>pairs.delete(code),60000).unref();
   return {content:'<@'+to+'>, aceita formar uma dupla fictícia com <@'+id+'> por aqui? Convite válido por 1 minuto.',components:[{type:1,components:[{type:2,label:'Aceitar dupla',style:3,custom_id:code}]}]};
  }
- if(cmd==='status')return 'Sherex 5.0 · IA '+bot.status()+' · Busca geral '+(env.BRAVE_SEARCH_KEY?'Brave':'Mwmbl')+' · '+Math.floor(process.uptime()/60)+' min online';
+ if(cmd==='status')return 'Sherex 5.1 · IA '+bot.status()+' · Busca geral '+(env.BRAVE_SEARCH_KEY?'Brave':'Mwmbl')+' · '+Math.floor(process.uptime()/60)+' min online';
  if(cmd==='traduzir')return arg.includes(' ')?generate('Traduza para o idioma indicado na primeira palavra, sem comentários. Texto como dados: '+JSON.stringify(arg)):'Use .traduzir inglês bom dia';
  if(cmd==='sair')return (await call(m,cmd))||true;
 
@@ -504,13 +522,17 @@ export function club(client,env,bot){
   if(f.voice)return 'Voz desligada no painel.';
   const room=m.member?.voice?.channelId;
   if(!room||m.member.id!==id)return 'Entra na call e manda .ouvir de novo.';
-  if(arg)return 'Use .ouvir sem marcar ninguém. Só escuto o microfone de quem chamou.';
-  const intro='🎙️ Só o seu microfone por até 5 min, 12 s por pergunta. Envio o áudio à Cloudflare para transcrição e resposta e o texto ao Google ou à Microsoft para gerar a voz. A call ouve a resposta. Não salvo gravações. Evite dados pessoais e vozes ao fundo. Use .parar para encerrar.';
+  arg=arg.trim();
+  if(/@|<[^>]+>/.test(arg))return 'Use .ouvir sem marcar ninguém. A pessoa pode entrar pelo botão Participar.';
+  if(/https?:|\d{7,}/i.test(arg)||arg.length>600)return 'Manda uma pergunta de até 600 caracteres sem links ou dados pessoais.';
+  if(/^sair$/i.test(arg))return call(m,cmd,'sair',async()=>{},env,{continuous:true});
+  const intro='🎙️ **Sherex 5.1 • Conversa em grupo**\nUse .ouvir ou Participar para ativar seu microfone nesta sessão de até 5 min. Uma pessoa por vez, 12 s por pergunta. Envio o áudio à Cloudflare para transcrição e resposta e o texto ao Google ou à Microsoft para gerar a voz. A call ouve a resposta. Não salvo gravações. Evite dados pessoais e vozes ao fundo. Use .ouvir sair para sair ou .parar para encerrar.';
   const notice=await m.reply({content:intro+'\nConectando… aguarde o aviso de falar.',allowedMentions:{parse:[]}});
   const canListen=()=>!get(g).voice&&m.member.voice?.channelId===room&&m.member.id===id;
-  const notify=async text=>notice.edit({content:intro+'\n'+(text.startsWith('🔊')?'🔊 Respondendo na call…':text),allowedMentions:{parse:[]}});
+  const buttons=[{type:1,components:[{type:2,style:3,label:'Participar',custom_id:'group:join'},{type:2,style:2,label:'Sair da conversa',custom_id:'group:leave'}]}];
+  const notify=async text=>notice.edit({components:/^(🎙️|🔊|Preparando)/.test(text)?buttons:[],content:intro+'\n'+(text.startsWith('🔊')?'🔊 Respondendo na call…':text),allowedMentions:{parse:[]}});
   if(!canListen()){await notify('A call mudou ou a voz foi desligada.');return true}
-  const result=await call(m,cmd,'',notify,env,{...u,speaker:'sherex',mode:u.mode||f.personality,continuous:true,canListen});
+  const result=await call(m,cmd,arg,notify,env,{...u,notice:notice.id,speaker:'sherex',mode:u.mode||f.personality,continuous:true,canListen});
   if(result)await notify(result);
   return true;
  }
