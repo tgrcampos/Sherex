@@ -1,0 +1,139 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {registerHooks} from 'node:module';
+import {EventEmitter} from 'node:events';
+const mock={
+ './sounds.js':'export async function speak(text){global.synthesized.push(text);return 99}',
+ 'discord.js':'export const ChannelType={GuildVoice:2},PermissionFlagsBits={};',
+ '@discordjs/voice':`export const VoiceConnectionStatus={Ready:1,Destroyed:2,Disconnected:3},AudioPlayerStatus={Playing:4,Idle:5},StreamType={};
+ export const joinVoiceChannel=()=>global.conn,createAudioPlayer=()=>global.player,createAudioResource=x=>x;
+ export async function entersState(obj,status){if(status===1)await global.ready;if(status===5&&global.idleGate)await global.idleGate}`,
+ './instants.js':'export const scare=async()=>({stream:123});export const instantChoices=()=>["mock"];export async function instant(){global.calls++;return {stream:global.calls}}',
+ './listen.js':'export function answer(...args){return global.voiceAnswer(...args)}'
+};
+registerHooks({resolve(name,ctx,next){
+ if(Object.hasOwn(mock,name))return {url:'data:text/javascript,'+encodeURIComponent(mock[name]),shortCircuit:true};
+ return next(name,ctx);
+}});
+const {call,warmUp}=await import('./voice.js');
+test('meme prepara antes de conectar, antecipa o próximo e sai só por comando ou sala vazia',async()=>{
+ for(const empty of [false,true]){
+ const client=new EventEmitter(),guild={id:empty?'3':'1',members:{me:{voice:{channelId:'2'}}}};
+ const room={id:'2',type:2,permissionsFor:()=>({has:()=>true}),members:[{user:{bot:false}}]};
+ const m={guildId:guild.id,guild,client,member:{voice:{channelId:'2',channel:room}}};
+ let release;global.ready=new Promise(done=>release=done);global.calls=0;
+ global.conn=Object.assign(new EventEmitter(),{state:{status:1},subscribe(){},destroy(){this.state.status=2}});
+ const played=[];
+ global.player=Object.assign(new EventEmitter(),{play(data){played.push(data)},stop(){}});
+ if(empty){warmUp(guild.id);await new Promise(setImmediate);assert.equal(global.calls,1)}
+ let memory;const done=call(m,'meme','',undefined,{}, {remember:item=>memory=item});assert.equal(global.calls,1);assert.deepEqual(played,[]);
+ release();await new Promise(setImmediate);
+ assert.equal(memory.effect.stream,1);assert.deepEqual(played,[1]);assert.equal(global.calls,2);
+ await call(m,'meme');await new Promise(setImmediate);assert.deepEqual(played,[1,2]);
+ if(empty){room.members=[];client.emit('voiceStateUpdate',{channelId:'2'},{guild,id:'user',channelId:null})}
+ else await call(m,'sair');
+ await done;assert.equal(global.conn.state.status,2);
+ }
+});
+
+test('fala inicia a síntese durante a conexão sem tocar antes de Ready',async()=>{
+ const client=new EventEmitter(),guild={id:'6',members:{me:{voice:{channelId:'2'}}}};
+ const room={id:'2',type:2,permissionsFor:()=>({has:()=>true}),members:[{user:{bot:false}}]};
+ const m={guildId:guild.id,guild,client,member:{voice:{channelId:'2',channel:room}}};
+ let release;global.ready=new Promise(done=>release=done);global.calls=0;
+ global.conn=Object.assign(new EventEmitter(),{state:{status:1},subscribe(){},destroy(){this.state.status=2}});
+ const played=[];
+ global.player=Object.assign(new EventEmitter(),{play(data){played.push(data)},stop(){}});
+ global.synthesized=[];
+ const done=call(m,'fala','Oi galera!');
+ assert.deepEqual(global.synthesized,['Oi galera!']);assert.deepEqual(played,[]);
+ release();await new Promise(setImmediate);assert.deepEqual(played,[99]);
+ await call(m,'sair');await done;
+});
+
+test('fala prepara o próximo pedido em paralelo e sai só 20 s após a última fala',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const client=new EventEmitter(),guild={id:'7',members:{me:{voice:{channelId:'2'}}}};
+ const room={id:'2',type:2,permissionsFor:()=>({has:()=>true}),members:[{user:{bot:false}}]};
+ const m={guildId:guild.id,guild,client,member:{voice:{channelId:'2',channel:room}}};
+ global.conn=Object.assign(new EventEmitter(),{state:{status:1},subscribe(){},destroy(){this.state.status=2}});
+ const played=[];
+ global.player=Object.assign(new EventEmitter(),{play(data){played.push(data)},stop(){}});
+ global.ready=Promise.resolve();global.synthesized=[];
+ let finish;global.idleGate=new Promise(done=>finish=done);
+ const done=call(m,'fala','Primeira');
+ await new Promise(setImmediate);
+ await call(m,'fala','Segunda');
+ assert.deepEqual(global.synthesized,['Primeira','Segunda']);
+ assert.deepEqual(played,[99]);
+ finish();await new Promise(setImmediate);
+ assert.deepEqual(played,[99,99]);
+ t.mock.timers.tick(19000);await new Promise(setImmediate);
+ await call(m,'fala','Terceira');await new Promise(setImmediate);
+ t.mock.timers.tick(19999);await new Promise(setImmediate);
+ assert.equal(global.conn.state.status,1);
+ t.mock.timers.tick(1);await done;
+ assert.equal(global.conn.state.status,2);
+ assert.deepEqual(global.synthesized,['Primeira','Segunda','Terceira']);
+ global.idleGate=null;
+});
+
+test('ouvir retoma só depois de tocar e encerra no silêncio',async()=>{
+ const client=new EventEmitter(),guild={id:'80',members:{me:{voice:{channelId:'2'}}}};
+ const room={id:'2',type:2,permissionsFor:()=>({has:()=>true}),members:[{user:{bot:false}}]};
+ const member={id:'08',voice:{channelId:'2',channel:room}};
+ const m={guildId:guild.id,guild,client,member};
+ global.conn=Object.assign(new EventEmitter(),{state:{status:1},joinConfig:{selfDeaf:false},rejoin(x){this.joinConfig=x},subscribe(){},destroy(){this.state.status=2}});
+ const event=[];
+ global.player=Object.assign(new EventEmitter(),{play(){event.push('fala')},stop(){}});
+ global.ready=Promise.resolve();global.synthesized=[];
+ global.voiceAnswer=async(receiver,id,signal,notify,valid,env,mode,session)=>{
+   event.push('ouve '+id);
+   if(!valid()||session.history.length>=2)return;
+   session.history.push('x');session.resume=true;return 'beleza';
+ };
+ const job=call(m,'ouvir','',async()=>{},{CF_ACCOUNT_ID:'x',CF_API_TOKEN:'x'},{continuous:true});
+ await new Promise(setImmediate);
+ await call(m,'sair');await job;
+ assert.deepEqual(event,['ouve 08','fala','ouve 08','fala','ouve 08']);
+ assert.equal(global.conn.joinConfig.selfDeaf,true);
+});
+test('não corta a primeira sílaba e antecede o som com 180 ms de silêncio',async()=>{
+ const {speechStart}=await import('./voice.js');
+ const {Readable}=await import('node:stream');
+ const raw=Buffer.alloc(48000,27),bytes=[];
+ for await(const b of speechStart(Readable.from([raw])))bytes.push(b);
+ const out=Buffer.concat(bytes);
+ assert.ok(out.subarray(0,34560).every(b=>!b));assert.deepEqual(out.subarray(34560),raw);
+});
+
+test('susto sorteia som específico no lugar do efeito fixo',async()=>{
+ const client=new EventEmitter(),guild={id:'82',members:{me:{voice:{channelId:'2'}}}};
+ const room={id:'2',type:2,permissionsFor:()=>({has:()=>true}),members:[{user:{bot:false}}]};
+ const m={guildId:guild.id,guild,client,member:{voice:{channelId:'2',channel:room}}};
+ global.conn=Object.assign(new EventEmitter(),{state:{status:1},subscribe(){},destroy(){this.state.status=2}});
+ const events=[];
+ global.player=Object.assign(new EventEmitter(),{play(raw){events.push(raw)},stop(){}});
+ const job=call(m,'susto');await new Promise(setImmediate);await call(m,'sair');await job;
+ assert.deepEqual(events,[123]);
+});
+test('músicas entram em ordem, nota muda e é limpa, pular avança',async()=>{
+ const client=new EventEmitter(),guild={id:'903',members:{me:{voice:{channelId:'2'}}}};
+ const notes=[];client.rest={put:async(url,{body})=>{assert.equal(url,'/channels/2/voice-status');notes.push(body.status)}};
+ const room={id:'2',type:2,permissionsFor:()=>({has:()=>true}),members:[{user:{bot:false}}]};
+ const m={guildId:guild.id,guild,client,member:{voice:{channelId:'2',channel:room}}};
+ global.ready=Promise.resolve();
+ global.conn=Object.assign(new EventEmitter(),{state:{status:1},subscribe(){},destroy(){this.state.status=2}});
+ let release;
+ const played=[];
+ global.player=Object.assign(new EventEmitter(),{play(data){played.push(data);global.idleGate=new Promise(res=>release=res)},stop(){release()}});
+ const done=call(m,'play','Hava Nagila',async()=>{});
+ await new Promise(setImmediate);
+ assert.match(await call(m,'play','Sherex Funk',async()=>{}),/posição 1/);
+ assert.match(await call(m,'fila'),/Hava Nagila[\s\S]+Sherex Funk/);
+ await call(m,'pular');await new Promise(setImmediate);
+ assert.equal(played.length,2);
+ release();await new Promise(setImmediate);
+ assert.deepEqual(notes,['🎵 Hava Nagila',null,'🎵 Sherex Funk',null]);
+ await call(m,'sair');await done;global.idleGate=null;
+});

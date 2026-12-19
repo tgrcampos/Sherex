@@ -1,0 +1,211 @@
+import {calculate,casualFallback,shareable,normal} from './resenha.js';
+import {autoQuestion,weatherQuestion,stalled,addressed,identity,identityQuestion,ai,web,weather,wiki,request,parseCity} from './services.js';
+const about='eu sou sherex um app que responde as suas perguntas';
+const creator='Quem me criou foi o Kamps (@tgrcampos), um developer experiente e fundador do Grupo Aliança e da RGK Team.';
+const help=[
+  '**Sherex • RGK Team**',
+  'Pode escrever “sherex” em qualquer parte da frase e continuar no mesmo canal sem repetir o nome. Use .papo para seguir conversando sem prefixo e .fim para parar.',
+  '• .ajuda — comandos de voz, perfil, jogos, imagem e resenha',
+  '• sherex me chama de Kamps',
+  '• sherex qual meu nome?',
+  '• sherex pesquisar Sistema Solar — Wikipédia',
+  '• sherex web notícias de tecnologia — busca geral',
+  '• sherex clima em Rio de Janeiro RJ amanhã',
+  '• sherex limpar conversa — neste canal',
+  '• sherex esquecer — apaga seu apelido e contexto neste servidor',
+  'Guardo até 3 trocas individuais e até 20 falas autorizadas do canal por 30 min. Apelidos ficam até você apagar. Uso um serviço externo para responder. Se a cota acabar, consultas podem ir à Wikipédia. Evite dados pessoais.'
+].join('\n');
+
+const brasilia=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
+function countdown(cmd,prior,now){
+ const clean=cmd.normalize('NFD').replace(/\p{M}/gu,'');
+ const part=clean.match(/^(?:e |de |da |a |pela )*(manha|tarde|noite)$/)?.[1];
+ const match=clean.match(/^(?:quanto tempo|quantas? horas?|quantos? minutos?|quanto)?\s*faltam?\s+(?:para|pra|pro|ate)(?: (?:as|a|dar|ser|o))*\s+(\d{1,2})(?:(?::|h)(\d{1,2})?)?(?: (?:da |de )?(manha|tarde|noite))?(?: (hoje|amanha))?$/);
+ if(!match&&!(part&&prior))return;
+ const hour=match?Number(match[1]):prior.hour,min=match?Number(match[2]||0):prior.min;
+ const period=part||match?.[3],day=match?.[4];
+ if(hour>23||min>59||period&&hour>12)return {text:'Manda o horário no formato 10:30 ou 22:30.'};
+ let h=hour;
+ if(period)h=hour%12+(period==='manha'?0:12);
+ const [hh,mm]=brasilia.format(now).split(':').map(Number);
+ const delta=h*60+min-hh*60-mm;
+ const tomorrow=day==='amanha'||(day!=='hoje'&&delta<0);
+ const left=delta+(tomorrow?1440:0);
+ const stamp=String(h).padStart(2,'0')+':'+String(min).padStart(2,'0');
+ const duration=[left>=60&&Math.floor(left/60)+' h',left%60&&left%60+' min'].filter(Boolean).join(' e ');
+ return {hour,min,text:left<0?'Hoje já passou das '+stamp+' em Brasília.':left===0?'Já são '+stamp+' em Brasília!':'Faltam '+duration+' pra '+stamp+(tomorrow?' de amanhã':' de hoje')+' (horário de Brasília).'};
+}
+
+export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500}) {
+  const pending=new Map(),follow=new Map();
+  const following=(g,u,c)=>follow.get(g+':'+u+':'+c)>clock();
+  let retry=0;
+  const activeFor=(g,u)=>names.get('talk:'+g+':'+u)==='on';
+  function start(g,u){
+    names.set('talk:'+g+':'+u,'on');
+    return '💬 Papo ligado nos canais públicos deste servidor até .fim. Suas mensagens podem ir à Cloudflare. Evite dados pessoais. Use .participar servidor pra resenha em grupo.';
+  }
+  function cancel(slot){follow.delete(slot);history.delete(slot);pending.delete(slot)}
+  function forget(key){
+    last.delete(key);
+    names.delete('talk:'+key);
+    for(const map of [history,pending,follow])for(const k of map.keys())if(k.startsWith(key+':'))map.delete(k);
+  }
+  const history=new Map(), last=new Map(), busy=new Set(), ttl=1800000;
+  const hasAI=Boolean(env.CF_ACCOUNT_ID && env.CF_API_TOKEN);
+  function sweep(){
+    const now=clock();
+    for(const [k,v] of follow)if(v<=now)follow.delete(k);
+    for(const [k,v] of history) if(v.until<=now) history.delete(k);
+    for(const [k,v] of last) if(now-v.time>=cooldown) last.delete(k);
+  }
+  setInterval(sweep,60000).unref();
+  async function handle(m) {
+    const raw=m.text.trim();
+    const addressedText=m.batch?undefined:addressed(raw,m.id);
+    const webCommand=/^\.(?:web|buscar)(?:\s|$)/i.test(raw);
+    const q=webCommand?raw.slice(1):(addressedText??raw);
+    const cmd=q.toLowerCase().replace(/[!?.,: ]+$/,'');
+    const who=/^quem [eé] (?:o )?sherex$/.test(cmd);
+    const made=/^quem (?:te criou|criou (?:o )?(?:sherex|voc[eê]|vc)|[eé] (?:o )?seu criador)$/.test(cmd);
+    const key=m.guild+':'+m.user, slot=key+':'+m.channel;
+    const direct=(!m.disabled&&!m.restricted&&!m.privateProfile&&!m.attachment&&!m.otherReply&&autoQuestion(raw))||webCommand||addressedText!==undefined||m.replyToBot;
+    const open=!m.disabled&&!m.restricted&&!m.privateProfile;
+    const shared=m.person?.participant&&m.person.group?.some(x=>x.autor==='Sherex')&&(/\?$/.test(raw)||/^(?:e |mas |por qu[eê]|como |qual |onde |quando )/i.test(raw));
+    const active=open&&(shared||activeFor(m.guild,m.user)||following(m.guild,m.user,m.channel));
+    if(/^\.(fim|pararconversa|papo off)$/i.test(raw)||((direct||active)&&/^(fim|encerrar papo|parar conversa)$/.test(cmd))){
+      forget(key);return 'Papo encerrado e seu contexto apagado neste servidor. 💚';
+    }
+    if(/^\.(papo|conversar)( on)?$/i.test(raw)||(direct&&/^(papo|conversar)$/.test(cmd)))return m.privateProfile?'Use .publico antes de ativar o papo.':m.disabled?'Papo pausado neste servidor.':start(m.guild,m.user,m.channel);
+    if(!direct&&!who&&!made&&(!active||!raw||m.otherReply||m.attachment||!shareable(raw)))return;
+    if(cmd==='esquecer'||cmd==='esquece meu nome'||cmd==='esqueça meu nome'){
+      names.delete(key);
+      forget(key);
+      return 'Fechou, apaguei seu apelido e nosso contexto neste servidor.';
+    }
+    if(cmd==='limpar conversa'){cancel(slot);return 'Zerei nosso papo neste canal.';}
+    if(busy.has(slot))return 'Ainda tô respondendo a anterior, manda de novo já já.';
+    const recent=last.get(key);
+    if(recent?.slot===slot&&recent.raw===raw&&clock()-recent.time<cooldown)return;
+    last.set(key,{slot,raw,time:clock()});
+    if(open&&(direct||active)){
+      if(follow.size>=500&&!follow.has(slot))follow.delete(follow.keys().next().value);
+      follow.set(slot,clock()+180000);
+    }
+    if(who||/^o que [eé] (?:o )?sherex$/.test(cmd))return about;
+    if(made)return creator;
+    if(/^(?:xau+|tchau+|flw|falou|at[eé] mais|at[eé] logo|fui|boa noite galera)$/.test(cmd)){follow.delete(slot);return 'Falou, até a próxima! 💚'}
+    if(/^(?:massa|top|legal|daora|show|beleza|blz|ok|kkkk*|boa|brabo|entendi)$/.test(cmd))return direct?'Boa! 😄':undefined;
+    if(!m.batch&&identityQuestion(q)&&!/^((web|wiki|pesquis\w*|busc\w*) )/i.test(q))return identity;
+    if((!cmd&&!/^[?❓❔]+$/.test(q))||cmd==='ajuda'||cmd==='help')return help;
+    const nick=names.get(key);
+    const ask=q.match(/^(?:me chama de|me chame de|meu nome [eé]|meu apelido [eé])\s+(.+)$/i);
+    if(ask) {
+      const value=ask[1].trim().normalize('NFC');
+      if(!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} '_-]{0,29}$/u.test(value)||/\d{7}/.test(value))return 'Escolhe um apelido curto, sem marcação, telefone ou link.';
+      names.set(key,value);
+      return 'Fechou, '+value+'! Vou lembrar aqui no servidor. Pra apagar, manda “sherex esquecer”.';
+    }
+    if(/^(?:qual (?:[eé] )?(?:o )?meu (?:nome|apelido)|quem sou eu|lembra (?:do )?meu nome)$/.test(cmd))
+      return nick?'Você pediu pra eu te chamar de '+nick+'.':'Aqui você aparece como '+m.display+'. Quer outro apelido? Manda “sherex me chama de ...”.';
+    if(/^(?:quem (?:é|e) (?:você|voce|vc|tu)|(?:qual|como é) (?:é )?(?:o )?(?:seu|teu) nome)$/.test(cmd))return about;
+    if(/^(oi+|olá|ola|e a[ií]|salve|opa)$/.test(cmd))return m.person?.mode==='sério'?'Olá, '+(nick||m.display)+'!':'Salve, '+(nick||m.display)+'! Qual é a boa?';
+    if(busy.size>=8) return 'Tá geral falando junto kkk, tenta de novo daqui a pouco.';
+    if(/^(obrigad[oa]|valeu|vlw|brigad[oa]|tmj)(?: (?:mano|vei|cara|mesmo|pela ajuda|demais))?$/i.test(cmd))return 'Tamo junto! 💚';
+    busy.add(slot);const task={};pending.set(slot,task);
+    try {
+      sweep();
+      const previous=open?history.get(slot):undefined;
+      const group=m.person?.group||[];
+      // Only quote the bot if the answer is still in this member's or the authorized channel's memory.
+      const quote=open&&m.replyText&&(
+        previous?.turns.some(x=>x.role==='assistant'&&x.content===m.replyText)||
+        group.some(x=>x.autor==='Sherex'&&x.fala===m.replyText)
+      )?m.replyText:undefined;
+      const details={...m.person,quote,chat:true,batch:!!m.batch};
+      const localText=m.batch?m.batch.map(x=>x.fala).join('\n'):q;
+      // Never copy another member's words into long-lived personal memory.
+      function remember(result,extra={}){
+        if(pending.get(slot)!==task)return;
+        if(!open||m.multi||result===stalled||result===identity)return result;
+        if(history.size>=500&&!history.has(slot))history.delete(history.keys().next().value);
+        const shared=group.some(x=>x.autor!=='atual'&&x.autor!=='Sherex');
+        const turns=[...(previous?.turns||[]),{role:'user',content:localText.slice(0,2000)},{role:'assistant',content:result.slice(0,1600)}].slice(-12);
+        history.set(slot,{...extra,turns:shared&&!Object.keys(extra).length?[]:turns,until:clock()+ttl});
+        return result;
+      }
+      const simple=normal(cmd);
+      if(!m.batch){
+        if(/^(?:(?:que|q) horas?(?: (?:sao|e))?|qual (?:e )?(?:a hora|o horario)|hora certa)(?: agora)?(?: (?:em brasilia|ai))?$/.test(simple))
+          return remember('Em Brasília agora são '+brasilia.format(clock())+'.');
+        const date=simple.match(/^(?:que dia(?: da semana)? (?:e |vai ser )?(hoje|amanha)|qual (?:e )?a data(?: de hoje)?|hoje e (?:que dia|dia quanto)|que dia e)$/);
+        if(date){
+          const next=date[1]==='amanha';
+          const day=new Date(clock()+(next?86400000:0)).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'long',day:'numeric',month:'long',year:'numeric'});
+          return remember((next?'Amanhã é ':'Hoje é ')+day+'.');
+        }
+        const time=countdown(cmd,previous?.target,clock());
+        if(time)return remember(time.text,{target:time});
+        const calc=calculate(q,previous?.number);
+        if(calc&&!(previous?.city&&/^\d{1,2}\/\d{1,2}$/.test(simple)))return remember(calc.text,{number:calc.value});
+      }
+      // Em paralelo à consulta. Um problema no indicador não deve atrasar a resposta.
+      void m.typing?.()?.catch?.(()=>{});
+      if(m.batch){
+        if(m.batch.some(x=>identityQuestion(x.fala)))return identity;
+        if(!hasAI||clock()<retry)return stalled;
+        const past=m.multi?[]:previous?.turns||[];
+        try{
+          return remember(await ai(q,past,m.multi?null:nick,env,get,details));
+        }catch(err){
+          if(err.quota)retry=clock()+300000;
+          return stalled;
+        }
+      }
+      const search=q.match(/^(pesquisar?|pesquise|wiki|web|buscar?|busque|google)(?:\s+na internet)?(?:[ :]+(.*))?$/i);
+      if(search) {
+        const term=search[2]||'';
+        if(!term)return 'Manda o tema junto, tipo “sherex web novidades do Roblox”.';
+        const general=/na internet/i.test(q)||! /^(wiki|pesquisar?)$/i.test(search[1]);
+        return remember(await (general?web(term,env.BRAVE_SEARCH_KEY,get):wiki(term,get)));
+      }
+      const isDay=/^(?:e )?(?:hoje|amanha|depois de amanha|\d{1,2}\/\d{1,2})$/.test(simple);
+      const differentCity=previous?.city&&/^e (?:em|no|na) [\p{L} '-]+$/iu.test(cmd)&&!/^e (?:em|no|na) (?:qual|que|quanto|quem|onde|quando|como)\b/.test(simple);
+      const addCity=previous?.needCity&&/^(?:(?:em|no|na) )?[\p{L} ,'-]{2,70}$/iu.test(cmd)&&!autoQuestion(q)&&!/^(\S+ ){4}/.test(cmd);
+      let forecast=q;
+      if(previous?.city&&isDay)forecast='clima em '+previous.city+' '+cmd.replace(/^e /,'');
+      else if(addCity||differentCity)forecast='clima em '+cmd.replace(/^(?:e )?(?:em|no|na) /,'')+(addCity?' '+previous.needCity.day:'');
+      else if(weatherQuestion(q)&&previous?.city&&!parseCity(q))forecast='clima em '+previous.city+' '+(cmd.match(/depois de amanh[ãa]|amanh[ãa]|hoje|\d{1,2}\/\d{1,2}/)?.[0]||'');
+      if(weatherQuestion(forecast)){
+        const place=parseCity(forecast);
+        const answer=await weather(forecast,get);
+        if(!place||answer.startsWith('Não achei essa cidade'))return remember(answer,{needCity:{day:cmd.match(/depois de amanh[ãa]|amanh[ãa]|hoje|\d{1,2}\/\d{1,2}/)?.[0]||''}});
+        return remember(answer,{city:[place.city,place.uf].filter(Boolean).join(' ')});
+      }
+      const past=previous?.turns||[];
+      async function backup(){
+        if(pending.get(slot)!==task)return;
+        const casual=casualFallback(q,m.person?.mode==='sério');
+        if(casual)return casual;
+        const term=q.match(/^(?:quem (?:é|e|foi|são)|qm (?:foi|e|é)|o ?q(?:ue)? (?:é|e|são|significa)|onde fica|(?:me )?(?:fale|conte) sobre|explique|explica)\s+(?:(?:um|uma|os|as|o|a)\s+)?(.+?)\s*[?!.]*$/i)?.[1];
+        if(!term||!shareable(term)||term.length>100||/\b(?:eu|meu|minha|aqui|vc|isso|ele|ela|tu|voce|nosso|nossa|dele|dela|seu|sua)\b/.test(normal(term)))return stalled;
+        const found=await wiki(term,get);
+        return found.startsWith('**')?remember('Fui conferir na Wikipédia 👇\n'+found):stalled;
+      }
+      if(!hasAI||clock()<retry)return await backup();
+      let result;
+      try { result=await ai(q,past,nick,env,get,details); }
+      catch(err){
+        if(err.status===429&&err.quota)retry=Math.min(clock()+300000,(Math.floor(clock()/86400000)+1)*86400000);
+        if(pending.get(slot)!==task)return;
+        return await backup();
+      }
+      if(result===stalled)return await backup();
+      return remember(result);
+    } catch { return stalled; }
+    finally {busy.delete(slot);if(pending.get(slot)===task)pending.delete(slot);}
+  }
+  return {handle,hasAI,forget,start,active:(g,u,c)=>activeFor(g,u)||following(g,u,c),status:()=>!hasAI?'desligada':clock()<retry?'em pausa':'configurada'};
+}
+
+

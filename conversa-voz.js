@@ -1,0 +1,32 @@
+import {calculate,normal} from './resenha.js';
+import {ai,weatherQuestion,weather,parseCity,identityQuestion,identity,stalled,request} from './services.js';
+
+const rules='Jogos do Sherex no chat do Discord. Ponto jogos mostra o menu. Ponto quiz tem quatro opções, botões ou resposta no chat em 90 segundos. Ponto forca aceita letras no chat ou ponto letra e a palavra, seis erros em três minutos. Ponto dica elimina duas alternativas ou revela uma letra. Ponto stop é uma corrida de 60 segundos: mande ponto stop e os cinco números em ordem de nome, cidade, fruta, jogo e animal. Ponto batalha é pedra, papel e tesoura contra o bot, ganha quem fizer dois pontos. Duas vitórias no dia dão trinta moedas uma vez. Ponto diario dá vinte e cinco. Há também verdade, desafio, imitar, expor, ship, qi e times.';
+export async function spokenReply(text,session,env,mode,get=request){
+ const q=text.replace(/^(?:sherex|xerex|sherek)[, ]+/i,'').replace(/[.!?]+$/,'').trim();
+ const n=normal(q),history=session?.history||[];
+ if(/^(repete|repete por favor|fala de novo|pode repetir|repita)$/.test(n)&&history.length)return history.at(-1).content;
+ const math=calculate(q,session?.number);
+ const day=session?.city&&/^(?:e )?(?:amanha|hoje|depois de amanha)$/.test(n);
+ const forecast=day?'clima em '+session.city+' '+q.replace(/^e /i,''):q;
+ let result;
+ if(identityQuestion(q))result=identity;
+ else if(/^(quem (te criou|e seu criador)|quem criou o sherex)$/.test(n))result='Quem me criou foi o Kamps, um developer experiente e fundador do Grupo Aliança e da RGK Team.';
+ else if(math)result=math.text;
+ else if(/^que horas (são|sao)( agora)?$/i.test(q))result='Em Brasília agora são '+new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});
+ else if(weatherQuestion(forecast)){
+  const place=parseCity(forecast);
+  result=(await weather(forecast,get)).split('\n-#')[0];
+  if(session&&place)session.city=[place.city,place.uf].filter(Boolean).join(' ');
+ }else{
+  const prompt='Converse em português do Brasil em voz alta. Responda diretamente em até três frases curtas, sem emoji, links ou formatação. Entenda continuações como "e o outro?" e corrija erros óbvios da transcrição pelo contexto. Se faltar informação, pergunte só o que falta. Fale os comandos como "ponto quiz". Não finja executar ações ou ver a rodada. Só use estas regras se perguntarem sobre seus jogos: '+rules+'\nFala atual: '+q;
+  result=await ai(prompt,history,'',env,get,{mode});
+ }
+ if(result===stalled)result='Não consegui fechar essa. Me dá mais uma pista?';
+ const clean=result.replace(/https?:\/\/\S+|<[^>]+>|\d{7,}|[^\p{L}\p{N} .,!?:%°+−-]/gu,' ').replace(/\s+/g,' ').trim();
+ if(session&&clean){
+  session.number=math?.value;
+  session.history=[...history,{role:'user',content:text},{role:'assistant',content:clean}].slice(-12);
+ }
+ return clean||'Não peguei bem. Pode repetir?';
+}

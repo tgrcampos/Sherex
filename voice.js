@@ -1,0 +1,291 @@
+import {playable,trackStream} from './music.js';
+import {speechParts,waitForNext,staysInVoice} from './parts.js';
+import {pickSound,onlineSounds,searchLink} from './effects.js';
+import {Readable} from 'node:stream';
+import {instant,instantChoices,scare} from './instants.js';
+import {speak} from './sounds.js';
+import {answer} from './listen.js';
+import {ChannelType,PermissionFlagsBits as P} from 'discord.js';
+import {joinVoiceChannel,createAudioPlayer,createAudioResource,StreamType,AudioPlayerStatus as A,VoiceConnectionStatus as V,entersState} from '@discordjs/voice';
+import {fileURLToPath} from 'node:url';
+
+const sessions=new Map();
+// Preserve soft consonants. Allow Discord to open the voice path before the first sample.
+export function speechStart(stream){
+ if(!stream?.[Symbol.asyncIterator])return stream;
+ return Readable.from((async function*(){
+  yield Buffer.alloc(3840*9);
+  yield* stream;
+ })(),{objectMode:false});
+}
+const prepareSpeech=(part,options,first=false)=>speak(part,false,options).then(stream=>({stream:first?speechStart(stream):stream}),error=>({error}));
+function startSpeech(speech,options){
+   const limit=100;
+   const parts=speech?speechParts(speech,limit):[null];
+   if(speech){
+    for(let j=1;j<parts.length;){
+     if(j===1&&speech.length>limit&&parts[0].length>=35){j++;continue}
+     if((parts[j-1]+' '+parts[j]).length<=limit)parts.splice(j-1,2,parts[j-1]+' '+parts[j]);
+     else j++;
+    }
+   }
+   return {parts,first:parts.length?prepareSpeech(parts[0],options,true):null};
+}
+
+const prepareMeme=id=>instant(id).catch(()=>null);
+const warm=new Map();
+function nextMeme(id){
+ const saved=warm.get(id);
+ warm.delete(id);
+ if(saved){
+  clearTimeout(saved.timer);
+  if(saved.ready){console.log('Meme em memória · início imediato');return saved.ready}
+  return saved.clip.then(result=>result||prepareMeme(id));
+ }
+ return prepareMeme(id);
+}
+export function warmUp(id){
+ if(!id||warm.has(id)||warm.size>=3)return;
+ const entry={};
+ entry.timer=setTimeout(()=>warm.delete(id),1800000);
+ entry.timer.unref();
+ warm.set(id,entry);
+ entry.clip=prepareMeme(id).then(clip=>{
+  if(!clip&&warm.get(id)===entry){clearTimeout(entry.timer);warm.delete(id)}
+  entry.ready=clip;
+  if(clip)console.log('Meme pronto em memória');
+  return clip;
+ });
+}
+export function initializeMemes(client){
+ for(const guild of client.guilds.cache.values()){
+  warmUp(guild.id);
+  if(warm.size>=2)break;
+ }
+ client.on('voiceStateUpdate',(old,next)=>{
+  if(next.channelId&&!next.member?.user.bot&&old.channelId!==next.channelId&&!sessions.has(next.guild.id))warmUp(next.guild.id);
+ });
+}
+async function disconnect(s){
+ if(s.closing)return s.closing;
+ const active=s.player?.state?.status===A.Playing;
+ s.stop=true;s.skip=true;s.queue.length=0;
+ s.closing=(async()=>{
+  if(active){
+   s.player.stop(false);
+   await entersState(s.player,A.Idle,450).catch(()=>{});
+  }
+  s.music?.abort();s.capture?.abort();s.wake?.();
+  if(s.conn.state.status!==V.Destroyed)s.conn.destroy();
+ })();
+ return s.closing;
+}
+function end(s){
+ if(s.stop)return;
+ s.music?.abort();s.stop=true;s.queue.length=0;s.capture?.abort();s.wake?.();
+ s.player?.stop(true);
+ if(s.conn.state.status!==V.Destroyed)s.conn.destroy();
+}
+export async function call(m,cmd='call',arg='',notify,env=process.env,options={}){
+ const room=m.member?.voice.channel;
+ if(cmd==='play'&&!options.attachment&&(!arg.trim()||arg.length>350))return 'Use .play música, link ou anexe um MP3.';
+ const isMi=cmd==='mi';
+ if(isMi&&/^aleat[oó]rio$/i.test(arg))arg='';
+ const choices=isMi||cmd==='meme'?instantChoices(isMi?arg:''):[];
+ if(isMi&&!choices.length&&(/[@<>]|\d{7}|https?:/i.test(arg)||arg.length>60))return 'Use .mi e um nome curto, como .mi risada.';
+ if(isMi&&!room)return choices.length&&arg.startsWith('https:')?'Entre na call pra tocar o link.':searchLink(arg);
+ if(!room||room.type!==ChannelType.GuildVoice)return 'Entra numa call de voz normal primeiro.';
+ const id=m.guildId,running=sessions.get(id);
+ if(cmd==='fila'){
+  if(!running||running.room!==room.id)return 'Nenhuma música nesta call.';
+  const list=running.queue.filter(x=>x.cmd==='play');
+  return ['🎧 '+(running.now||'Nenhuma música tocando'),...list.slice(0,12).map((x,i)=>(i+1)+'. '+x.label),list.length>12?'Mais '+(list.length-12)+' músicas.':list.length?'':'Fila vazia.'].filter(Boolean).join('\n');
+ }
+ if(cmd==='pular'&&(!running||running.room!==room.id||!running.music))return 'Não tem música tocando agora.';
+ if(cmd==='parar'||cmd==='pular'){
+  if(!running||running.room!==room.id||running.wake)return 'Nada tocando aqui.';
+  running.skip=true;running.music?.abort();running.capture?.abort();running.player?.stop(false);return;
+ }
+ if(cmd==='sair'){
+  if(!running||running.room!==room.id)return 'Não tô nessa sala.';
+  await disconnect(running);return;
+ }
+ if(!room.permissionsFor(m.guild.members.me)?.has([P.ViewChannel,P.Connect,P.Speak]))return 'Preciso de permissão pra ver, conectar e falar nessa call.';
+ if(cmd==='fala'&&(!arg||/https?:|[@<>]|\d{7}/i.test(arg)))return 'Manda .fala seguido do texto, sem links, dados pessoais ou marcações.';
+ if(cmd==='ouvir'&&(!notify||!env.CF_API_TOKEN||!env.CF_ACCOUNT_ID))return 'A conversa por voz não está disponível.';
+ let online=[];
+ if(isMi&&!choices.length){
+  const canUse=who=>room.permissionsFor(who)?.has(P.UseSoundboard);
+  if(canUse(m.member)&&canUse(m.guild.members.me))online=await onlineSounds(m.guild,isMi?arg:'');
+  else if(isMi)return 'Você e o Sherex precisam da permissão de usar a mesa de som. '+searchLink(arg);
+  if(options.saved?.soundId)online=online.filter(x=>x===options.saved.soundId);
+  if(isMi&&!online.length)return 'Não achei esse som disponível na mesa do servidor. '+searchLink(arg);
+  if(m.member.voice.channelId!==room.id||sessions.get(id)!==running)return 'A call mudou. Manda o comando de novo.';
+ }
+ if(cmd==='fala')options={...options,cacheScope:id+':'+m.member.id};
+ const conversation=cmd==='ouvir'&&options.continuous?{until:Date.now()+300000,history:[]}:null;
+ const item={label:(options.attachment?.name||options.saved?.label||arg.replace(/[?#].*$/,'').replace(/^https?:\/\/.*$/i,'Link de música')).replace(/[@<>*_~\x60]/g,' ').slice(0,90),cmd,arg,choices,online,member:m.member,notify,options,conversation,memberVoiceError:()=>m.reply('Não consegui gerar a voz agora. Tenta outra frase.')};
+ if(running){
+  if(running.stop||running.room!==room.id)return 'Já tô em outra call.';
+  if(cmd==='ouvir'&&(!running.wake||running.queue.length))return 'Já tem um áudio em andamento. Tenta quando acabar.';
+  if(running.queue.length>=50)return 'Fila cheia. Já tem 50 pedidos aguardando.';
+  if(cmd==='fala'&&!running.queue.length&&(running.wake||running.lastPart))item.synthesis=startSpeech(arg,options);
+  running.queue.push(item);running.wake?.();return cmd==='play'?'🎶 Pedido na fila • posição '+running.queue.filter(x=>x.cmd==='play').length:undefined;
+ }
+ const conn=joinVoiceChannel({channelId:room.id,guildId:id,adapterCreator:m.guild.voiceAdapterCreator,selfDeaf:cmd!=='ouvir',selfMute:false});
+ if(cmd==='fala')item.synthesis=startSpeech(arg,options);
+ if(cmd==='susto')item.prepared=scare(id);
+ if(cmd==='meme')item.prepared=nextMeme(id);
+ const s={conn,guild:id,room:room.id,queue:[item]};
+ sessions.set(id,s);
+ const me=m.guild.members.me;
+ const humans=()=>room.members.some(x=>!x.user.bot);
+ const change=(old,v)=>{
+  if(v.guild.id!==id)return;
+  if(v.id===me.id&&v.channelId!==room.id)return end(s);
+  if(old.channelId!==room.id)return;
+  if(s.speaker===v.id&&v.channelId!==room.id)s.capture?.abort();
+  if(!humans())end(s);
+ };
+ m.client.on('voiceStateUpdate',change);
+ conn.on('error',()=>console.warn('Voz: falha na conexão'));
+ conn.once(V.Destroyed,()=>end(s));
+ conn.on(V.Disconnected,()=>end(s));
+ try{
+  await entersState(conn,V.Ready,20000);
+  const player=s.player=createAudioPlayer();
+  player.on('error',()=>console.warn('Voz: falha na reprodução'));
+  conn.subscribe(player);
+  while(!s.stop&&me.voice.channelId===room.id&&humans()){
+   if(!s.queue.length){
+    if(!await waitForNext(s))break;
+    continue;
+   }
+   s.capture=null;s.speaker=null;
+   s.skip=false;
+   const current=s.queue.shift();
+   let {member,cmd,arg,synthesis,prepared,choices:clips,online:pool,notify,options,memberVoiceError,conversation}=current;
+   if(cmd!=='play'&&member.voice.channelId!==room.id)continue;
+   s.lastCommand=cmd;s.lastPart=false;
+   if(cmd==='fala'&&!s.keepCall)s.stay=false;
+   if(conversation)s.keepCall=true;
+   if(staysInVoice(cmd)||conversation)s.stay=true;
+   if(cmd==='play'){
+    const ctrl=s.music=new AbortController();
+    s.now='Buscando '+current.label;
+    let status;
+    const setNote=value=>m.client.rest.put('/channels/'+room.id+'/voice-status',{body:{status:value}});
+    try{
+     const track=options.saved?.track||options.attachment||await playable(arg,AbortSignal.any([ctrl.signal,AbortSignal.timeout(22000)]));
+     if(s.skip||s.stop)continue;
+     if(!track){await notify('Não achei uma versão disponível para tocar. Tenta .play com o nome e o artista ou anexa um MP3.');continue}
+     const source=track.file?fileURLToPath(new URL('./'+track.file,import.meta.url)):await trackStream(track,AbortSignal.any([ctrl.signal,AbortSignal.timeout(630000)]));
+     if(s.skip||s.stop)continue;
+     player.play(createAudioResource(source,{inputType:StreamType.OggOpus}));
+     await entersState(player,A.Playing,14000);
+     if(s.skip||s.stop){player.stop(true);continue}
+     if(!track.attachment)options.remember?.({cmd,arg,track});
+     s.now=track.name.split('\n')[0].slice(0,125);
+     if(m.client.rest?.put&&!s.skip&&!s.stop)status=setNote(('🎵 '+s.now).slice(0,120)).then(()=>true,()=>{void notify('Sem acesso para definir o status da call.').catch(()=>{});return false});
+     void notify('🎵 Tocando '+track.name).catch(()=>{});
+     await entersState(player,A.Idle,620000);
+    }catch{
+     if(!s.skip&&!s.stop)await notify('Não consegui tocar essa faixa. Tenta outro título ou artista.').catch(()=>{});
+     player.stop(true);
+    }finally{
+     ctrl.abort();s.music=null;s.now=null;
+     if(status&&await status)await setNote(null).catch(()=>{});
+    }
+    continue;
+   }
+   let speech=cmd==='fala'?arg:null;
+   if(cmd==='ouvir'){
+    s.capture=new AbortController();s.speaker=member.id;
+    const capture=s.capture;
+    if(conversation)conversation.resume=false;
+    const valid=()=>!s.stop&&!s.skip&&!capture.signal.aborted&&(!conversation||Date.now()<conversation.until)&&options.canListen?.()!==false&&member.voice.channelId===room.id&&me.voice.channelId===room.id;
+    try{
+     if(conn.joinConfig.selfDeaf)conn.rejoin({selfDeaf:false});
+     await entersState(conn,V.Ready,12000);
+     if(valid())speech=await answer(conn.receiver,member.id,s.capture.signal,notify,valid,env,options.mode,conversation);
+    }catch(e){
+     console.warn('Pergunta de voz: '+(e.status||e.name));
+     if(valid()){
+      if(conversation&&e.status!==429)conversation.resume=true;
+      speech='Não consegui responder agora. Tenta de novo daqui a pouco.';
+     }
+    }finally{
+     if(speech&&valid())synthesis=startSpeech(speech,options);
+     if(!s.stop&&!conn.joinConfig.selfDeaf)conn.rejoin({selfDeaf:true});
+    }
+    if(!speech||!valid()){if(conversation)await notify('Escuta encerrada. Use .ouvir para começar de novo.').catch(()=>{});continue;}
+    await entersState(conn,V.Ready,12000);
+    if(!valid())continue;
+    void notify('🔊 '+speech).catch(()=>{});
+    if(!valid())continue;
+   }
+   let effect=cmd==='susto'?await (prepared??scare(id)):cmd==='custom'?await pickSound(env,id,[],false,arg):cmd==='meme'?await (prepared??nextMeme(id)):clips?.length?await instant(id,clips):null;
+   if(s.stop||s.skip||member.voice.channelId!==room.id)continue;
+   if(!effect&&cmd==='custom'){await notify('Este áudio saiu da coleção do servidor.');continue}
+   if(!effect&&cmd==='meme'&&room.permissionsFor(member)?.has(P.UseSoundboard)&&room.permissionsFor(me)?.has(P.UseSoundboard)){
+    pool.push(...await onlineSounds(m.guild));
+   }
+   if(!effect&&cmd==='mi'&&clips?.length){await notify('Esse som não abriu. Tente outro MP3 do Myinstants de até 12 s e 550 KB.').catch(()=>{});continue}
+   if(!effect)effect=['meme','mi'].includes(cmd)?await pickSound(env,id,room.permissionsFor(member)?.has(P.UseSoundboard)?pool:[],cmd==='mi'):null;
+   if(cmd==='mi'&&!effect?.soundId&&!effect?.stream){await notify('Som indisponível. '+searchLink(arg)).catch(()=>{});continue}
+   if(effect?.soundId){
+    if(s.stop||s.skip||member.voice.channelId!==room.id)continue;
+    try{
+     await room.sendSoundboardSound({soundId:effect.soundId});
+     options.remember?.({cmd,arg,effect});
+     for(let tick=0;tick<60&&!s.stop&&!s.skip;tick++)await new Promise(resolve=>setTimeout(resolve,200));
+     continue;
+    }catch{
+     if(cmd==='mi'){await notify('Não consegui tocar pela mesa do Discord. '+searchLink(arg)).catch(()=>{});continue}
+     effect=await pickSound(env,id);
+    }
+   }
+   const file=cmd==='pad'&&/^(?:[1-9]|1[0-2])$/.test(arg)?'meme'+arg+'.ogg':cmd==='israel'?'israel.ogg':cmd==='funk'?'funk.ogg':effect?.file||'sherex.ogg';
+   const parts=speech?(synthesis??=startSpeech(speech,options)).parts:[null];
+   const active=()=>!s.skip&&!s.stop&&member.voice.channelId===room.id&&me.voice.channelId===room.id&&!s.capture?.signal.aborted;
+   const prepare=part=>prepareSpeech(part,options);
+   let next=synthesis?.first;
+   for(let j=0;j<parts.length&&active();j++){
+    const ready=speech?await (next??prepare(parts[j])):null;
+    if(!active())break;
+    if(ready?.error){
+     if(conversation)conversation.resume=false;
+     console.warn('Falha de síntese neural');
+     if(notify)await notify('Não consegui gerar a voz agora.').catch(()=>{});
+     else await memberVoiceError().catch(()=>{});
+     break;
+    }
+    s.lastPart=!!speech&&j===parts.length-1;
+    if(s.lastPart&&s.queue[0]?.cmd==='fala'&&s.queue[0].member.voice.channelId===room.id){
+     const queued=s.queue[0];queued.synthesis??=startSpeech(queued.arg,queued.options);
+    }
+    player.play(speech||effect?.stream?createAudioResource(ready?.stream||speechStart(effect.stream),{inputType:StreamType.Raw,silencePaddingFrames:5}):createAudioResource(fileURLToPath(new URL('./'+file,import.meta.url)),{inputType:StreamType.OggOpus}));
+    try{await entersState(player,A.Playing,6000)}catch(e){if(s.skip)break;throw e}
+    if(!speech&&active())options.remember?.({cmd,arg,effect});
+    if(cmd==='meme'&&active())warmUp(id);
+    if(j+1<parts.length&&active())next=prepare(parts[j+1]);
+    await entersState(player,A.Idle,cmd==='funk'?125000:40000);
+   }
+   if(conversation){
+    if(conversation.resume&&active()&&!s.queue.length&&Date.now()<conversation.until&&options.canListen?.()!==false){
+     s.queue.push(current);
+    }else{
+     conversation.history=[];
+     await notify('Escuta encerrada. Use .ouvir para começar de novo.').catch(()=>{});
+    }
+   }
+   if(!s.stop)console.log('Voz: '+cmd+' concluído.');
+   s.capture=null;s.speaker=null;
+  }
+ }catch(e){
+  if(!s.stop){console.warn('Voz: '+e.name);return 'Não consegui tocar o áudio. Confere as permissões da sala.';}
+ }finally{
+  m.client.off('voiceStateUpdate',change);if(s.closing)await s.closing;else end(s);sessions.delete(id);
+ }
+}
+

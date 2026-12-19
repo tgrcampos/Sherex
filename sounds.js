@@ -1,0 +1,132 @@
+import {Readable} from 'node:stream';
+import {decode} from './effects.js';
+export const voiceRate=options=>(options.velocidade??75)-100;
+export function soften(pcm){
+ // 48 kHz stereo, signed 16-bit. Keep a short tail after the last audible frame.
+ let end=pcm.length/4;
+ while(end>0&&Math.max(Math.abs(pcm.readInt16LE((end-1)*4)),Math.abs(pcm.readInt16LE((end-1)*4+2)))<150)end--;
+ const fade=Math.min(end,1920);
+ for(let j=0;j<fade;j++){
+  const gain=.5+.5*Math.cos(Math.PI*(j+1)/fade);
+  for(const offset of [0,2]){
+   const pos=(end-fade+j)*4+offset;
+   pcm.writeInt16LE(Math.round(pcm.readInt16LE(pos)*gain),pos);
+  }
+ }
+ pcm.fill(0,end*4);
+ return Buffer.concat([pcm,Buffer.alloc(3840*5)]);
+}
+import {spawn} from 'node:child_process';
+import {ffmpeg} from './music.js';
+
+// Interpret WAV chunks with the decoder, never treat metadata as PCM.
+export function formatVoice(raw,options={},wav=raw.toString('ascii',0,4)==='RIFF'){
+ if(raw.length<480||raw.length>2400000||(!wav&&raw.length%2))throw Error('áudio inválido');
+ const rate=Math.min(2,Math.max(.5,Number(options.velocidade??75)/100));
+ const filters=['highpass=f=70','lowpass=f=10300'];
+ if(wav!=='mp3')filters.push('afftdn=nr=7:nf=-49');
+ if(rate!==1)filters.push('atempo='+rate);
+ filters.push('apad=pad_len=960','alimiter=limit=0.85:level=false');
+ return new Promise((resolve,reject)=>{
+  const proc=spawn(ffmpeg,['-nostdin','-v','error','-f',...(wav==='mp3'?['mp3']:wav==='stereo'?['s16le','-ar','48000','-ac','2']:wav?['wav']:['s16le','-ar','24000','-ac','1']),'-i','pipe:0','-af',filters.join(','),'-ac','2','-ar','48000','-f','s16le','pipe:1'],{windowsHide:true,timeout:5000,stdio:['pipe','pipe','ignore']});
+  const chunks=[];let n=0;
+  proc.on('error',reject);proc.stdin.on('error',reject);
+  proc.stdout.on('data',b=>{n+=b.length;if(n>48*192000)proc.kill();else chunks.push(b)});
+  proc.on('close',code=>{
+   if(code!==0||n<3840||n>48*192000)return reject(Error('formato de voz inválido'));
+   const pcm=Buffer.concat(chunks,Math.ceil(n/3840)*3840);
+   resolve(soften(pcm));
+  });
+  proc.stdin.end(raw);
+ });
+}
+async function geminiTTS(clean,options){
+ const model=options.preview?'gemini-3.8-flash-tts':'gemini-3.8-flash-lite-tts';
+ const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
+  method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},
+  body:JSON.stringify({
+   contents:[{parts:[{text:options.preview?clean:'Leia em português brasileiro com dicção nítida, entonação natural de uma jovem adulta e início bem articulado. Use o contexto para pronunciar cada palavra. Leia só o texto após a quebra de linha, sem responder ou acrescentar palavras.\n'+clean}]}],
+   generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Despina'}}}}
+  }),signal:AbortSignal.timeout(options.preview?12000:3000)
+ });
+ if(!res.ok)throw Error('HTTP '+res.status);
+ const data=await res.json();
+ const audio=data?.candidates?.[0]?.content?.parts?.find(x=>x.inlineData?.data)?.inlineData;
+ if(!audio||audio.data.length>3200000)throw Error('resposta de voz inválida');
+ const raw=Buffer.from(audio.data,'base64');
+ if(raw.length<480)throw Error('resposta vazia');
+ if(raw.toString('ascii',0,4)!=='RIFF'&&!/^audio\/(l16|pcm)\b/i.test(audio.mimeType||''))throw Error('formato');
+ return formatVoice(raw,options);
+}
+const pronounce=new Map(Object.entries({
+ 'rgk':'érre gê cá','ia':'i á','fps':'éfe pê ésse','cpu':'cê pê u','gpu':'gê pê u','pc':'pê cê','xp':'xis pê','gb':'giga bytes','br':'bê érre','discord':'Discórdi','online':'on láine','afk':'á éfe cá','pvp':'pê vê pê','pq':'por que','vlw':'valeu','pfv':'por favor','msg':'mensagem','vdd':'verdade','hj':'hoje','vc':'você','vcs':'vocês','tbm':'também','dps':'depois','oq':'o que','qnd':'quando','q':'que','kd':'cadê','obg':'obrigado','dnv':'de novo'
+}));
+const letters='á bê cê dê é éfe gê agá i jota cá éle ême êne ó pê quê érre ésse tê u vê dáblio xis ípsilon zê'.split(' ');
+export function cleanText(text){
+ return text.replace(/\bsoletr(?:a|e|ar)\s+([a-z]{1,28})\b/gi,(_,word)=>word.toLowerCase().split('').map(l=>letters[l.charCodeAt(0)-97]).join(', '))
+ .replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g,(_,h,m)=>Number(h)+(Number(h)===1?' hora':' horas')+(Number(m)?' e '+Number(m)+(Number(m)===1?' minuto':' minutos'):''))
+ .replace(/\b(\d+)\s*GB\b/gi,'$1 gigabytes')
+ .replace(/(?<![\p{L}\d])[a-z]+(?![\p{L}\d])/giu,w=>w.toLowerCase()==='ia'&&w!=='IA'?w:pronounce.get(w.toLowerCase())||w)
+ .replace(/https?:\/\/\S+/gi,' ').replace(/[*_`~]+/g,'').replace(/\s*\n+/g,', ').replace(/([.!?])[, ]+,/g,'$1 ').replace(/([!?])\1+/g,'$1').replace(/\b(?:kkkk*|rsrs)+\b/gi,'').replace(/\s+/g,' ').replace(/\bsher[eé][xk]\b/gi,'Xeréx').replace(/\b(?:gg)\b/gi,'gê gê').replace(/\b(?:mds)\b/gi,'meu Deus').replace(/\b(?:tmj)\b/gi,'tamo junto').replace(/\bcall\b/gi,'cól').replace(/\bvcs?\b/gi,w=>w.length===3?'vocês':'você').replace(/\btbm\b/gi,'também').replace(/\bblz\b/gi,'beleza').replace(/\bpq\b/gi,'por que').replace(/\bkkk+\b/gi,'ha ha').replace(/[<>&\u0000-\u001f]/g,' ').trim();
+}
+export async function natural(text,options={}){
+ const voice='pt-BR-ThalitaMultilingualNeural';
+ const clean=cleanText(text);
+ if(!clean)return Buffer.alloc(3840);
+ if(process.env.GEMINI_API_KEY&&options.preview===true&&options.speaker==='sherex-br2'){
+  try{return await geminiTTS(clean,options).catch(async err=>{
+   if(err.message!=='HTTP 503')throw err;
+   await new Promise(resolve=>setTimeout(resolve,2500));
+   return geminiTTS(clean,options);
+  })}catch(e){
+   console.warn('[TTS] Despina indisponível',/^HTTP [0-9]{3}$/.test(e.message)?e.message:'falha de síntese');
+   throw Error('prévia indisponível');
+  }
+ }
+ if(options.preview)throw Error('prévia sem chave');
+ const edge=async()=>{
+ const {EdgeTTS}=await import('@andresaya/edge-tts');
+ const speed=voiceRate(options);
+ const {audio}=await new EdgeTTS().generate(clean,voice,{rate:(speed>0?'+':'')+speed+'%',pitch:'+0Hz',timeout:5500,signal:AbortSignal.timeout(7500)});
+ if(!audio?.length||audio.length>600000)throw Error('áudio');
+ try{return await formatVoice(Buffer.from(audio),{velocidade:100},'mp3')}catch{return soften(await decode(audio,26))}
+ };
+ if(!process.env.GEMINI_API_KEY||Date.now()<resumeAt)return edge();
+ let timer;
+ const primary=geminiTTS(clean,options).catch(err=>{
+  resumeAt=Date.now()+(err.message==='HTTP 429'?300000:30000);
+  throw err;
+ });
+ const backup=new Promise((resolve,reject)=>{
+   let started=false;
+   function start(){if(!started){started=true;edge().then(resolve,reject)}}
+   timer=setTimeout(start,550);
+   primary.catch(start);
+ });
+ try{return await Promise.any([primary,backup])}finally{clearTimeout(timer)}
+}
+let resumeAt=0;
+const cache=new Map();
+const lanes=[Promise.resolve(),Promise.resolve()];
+let cursor=0;
+export async function speak(text,strict=false,options={}){
+ const lane=cursor++%lanes.length;
+ const job=lanes[lane].then(async()=>{
+  let pcm;
+  const key=options.cacheScope&&JSON.stringify([options.cacheScope,text,options.velocidade]);
+  if(key&&cache.has(key))pcm=Buffer.from(cache.get(key));
+  else{
+   pcm=await natural(text,options);
+   if(key&&pcm.length<900000){
+    if(cache.size>=6)cache.delete(cache.keys().next().value);
+    cache.set(key,Buffer.from(pcm));
+    setTimeout(()=>cache.delete(key),60000).unref();
+   }
+  }
+  const gain=(options.volume??100)/100;
+  if(gain<1)for(let i=0;i<pcm.length;i+=2)pcm.writeInt16LE(Math.round(pcm.readInt16LE(i)*gain),i);
+  return Readable.from([pcm]);
+ });
+ lanes[lane]=job.then(()=>{},()=>{});
+ return job;
+}

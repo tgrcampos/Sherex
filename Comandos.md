@@ -1,0 +1,100 @@
+# Sherex · 90 comandos de barra
+
+Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com ponto no [guia do site](https://sherex-rgk.apps.bot-hosting.cloud/#guia).
+
+| Comando | Função |
+| --- | --- |
+| `/addmeme <arquivo>` | Adicione um áudio autorizado |
+| `/ajuda` | Veja os comandos do Sherex |
+| `/amigo <pessoa>` | Adicione um amigo |
+| `/amigos` | Veja seus amigos |
+| `/aniversario <data>` | Cadastre DD/MM para parabéns públicos ou use apagar |
+| `/batalha [jogada]` | Dispute uma melhor de três contra o Sherex |
+| `/bio <texto>` | Edite sua bio |
+| `/buscarplay <titulo_ou_link>` | Busque músicas sem entrar na call |
+| `/call` | Chame o Sherex para a call |
+| `/casar <pessoa>` | Convide alguém para uma dupla |
+| `/clima <cidade>` | Confira a previsão para uma cidade brasileira |
+| `/coins` | Consulte seu saldo |
+| `/comprar <numero>` | Compre um título pelo número |
+| `/configurar [opcoes]` | Configure os módulos do servidor |
+| `/conquistas [numero] [pessoa]` | Mostre um card de conquista |
+| `/conselho` | Receba um conselho |
+| `/denunciar [motivo]` | Abra um atendimento privado |
+| `/desafio` | Sorteie um desafio |
+| `/desculpa` | Invente uma desculpa |
+| `/diario` | Resgate as moedas de hoje |
+| `/dica` | Receba uma pista no quiz ou na forca |
+| `/divorciar` | Desfaça a dupla |
+| `/efeitos` | Veja as opções de efeitos |
+| `/equipar <numero>` | Equipe um título ou use zero para tirar |
+| `/expor` | Invente uma fofoca de brincadeira |
+| `/expulsar <pessoa> <motivo>` | Expulse um membro com motivo |
+| `/fala <texto>` | Fale com a voz do Sherex na call |
+| `/favoritar` | Salve seu último som |
+| `/favoritos [numero_ou_acao]` | Liste, toque ou remova favoritos |
+| `/fila` | Veja a música atual e a fila da call |
+| `/fim` | Encerre a conversa |
+| `/forca` | Comece uma forca |
+| `/frase` | Receba uma frase |
+| `/funk` | Toque Sherex Funk |
+| `/gestao` | Abra os controles do servidor |
+| `/imagem <arquivo> [pergunta]` | Pergunte sobre uma imagem enviada ao serviço de IA |
+| `/imitar <texto>` | Imite uma frase |
+| `/israel` | Toque Hava Nagila |
+| `/jogos` | Veja os jogos e como jogar |
+| `/kick [link_ou_acao]` | Cadastre, liste ou remova alertas de live da Kick neste canal |
+| `/letra <letra>` | Tente uma letra ou a palavra inteira |
+| `/limpar [quantidade_ou_tudo]` | Apague mensagens anteriores neste canal após confirmar. Preserva as fixadas |
+| `/loja` | Veja os títulos |
+| `/medalhas [pessoa]` | Veja as medalhas |
+| `/meme` | Toque um meme aleatório |
+| `/meusmemes` | Liste os efeitos enviados |
+| `/mi <tema>` | Procure um meme por tema ou link |
+| `/missao` | Veja a missão diária |
+| `/modo <estilo>` | Escolha seu estilo de conversa |
+| `/mute <pessoa> [duracao] [motivo]` | Aplique timeout de texto e voz por 10 minutos ou duração escolhida |
+| `/ouvir` | Inicie a escuta do seu microfone por até 5 minutos. Use /parar para encerrar |
+| `/painel` | Abra o painel do fundador |
+| `/papo [opcao]` | Ative a conversa contínua |
+| `/parar` | Interrompa o áudio |
+| `/participar [escopo]` | Autorize o contexto coletivo neste canal ou servidor |
+| `/perfil [pessoa]` | Veja um perfil |
+| `/personalidade [estilo]` | Consulte ou altere o estilo do servidor |
+| `/piada` | Ouça uma piada do Sherex no chat |
+| `/play [titulo_ou_link] [audio]` | Toque uma versão disponível na call usando nome, link ou anexo de áudio |
+| `/preferencia <texto>` | Salve uma preferência |
+| `/privado` | Apague seus dados sociais e pause o perfil |
+| `/publico` | Reative o perfil |
+| `/pular` | Pule a música na sua call |
+| `/qi [pessoa]` | Sorteie um QI de brincadeira |
+| `/quiz` | Comece um quiz |
+| `/rankcall` | Veja o ranking de tempo em call |
+| `/ranking [categoria]` | Veja a classificação do servidor |
+| `/removermeme <codigo>` | Retire um efeito pelo código |
+| `/resposta <palpite>` | Envie seu palpite no quiz |
+| `/resumo` | Resuma o papo dos participantes |
+| `/retrospectiva` | Confira seu histórico |
+| `/sair` | Desconecte o bot da sua call |
+| `/sairresenha` | Saia das conversas coletivas |
+| `/sala [pessoa]` | Crie uma sala temporária |
+| `/sherex <pergunta>` | Faça uma pergunta |
+| `/ship <primeiro> <segundo>` | Combine duas pessoas |
+| `/soundboard` | Abra os botões de som |
+| `/status` | Veja o estado do bot |
+| `/stop [ordem]` | Comece o Stop ou envie a ordem dos cinco números |
+| `/susto` | Toque um efeito de susto |
+| `/ticket [assunto]` | Abra um atendimento |
+| `/times [numero]` | Divida sua call em equipes |
+| `/traduzir <idioma_e_texto>` | Traduza um texto |
+| `/twitch [link_ou_acao]` | Cadastre, liste ou remova alertas de live da Twitch neste canal |
+| `/unmute <pessoa> [motivo]` | Remova o timeout de um membro |
+| `/velocidade <numero>` | Ajuste a fala de 75 a 125% (padrão 75%) |
+| `/verdade` | Sorteie uma pergunta |
+| `/volume <numero>` | Ajuste o volume da fala |
+| `/voz [opcao]` | Consulte a voz ou revogue a autorização com off |
+| `/web <busca>` | Pesquise na internet |
+
+## Atalhos de chat
+
+Use .help ou .comandos para abrir a ajuda, .buscar para pesquisar e .pararconversa para encerrar o papo. .desmutar equivale a .unmute e .conquista aceita o número do card. O fundador pode consultar .restaurar.

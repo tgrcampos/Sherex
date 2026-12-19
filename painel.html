@@ -1,0 +1,2156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sherex · Bot para Discord</title>
+  <link rel="icon" type="image/jpeg" href="/site-sherex-logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@700;800;900;1000&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #080a12;
+      --bg-2: #0d101c;
+      --surface: rgba(17, 21, 36, 0.78);
+      --surface-elev: rgba(23, 28, 48, 0.88);
+      --surface-soft: rgba(10, 13, 23, 0.62);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(145, 158, 255, 0.24);
+      --text: #f5f7ff;
+      --muted: #a6aec9;
+      --subtle: #7e87a8;
+      --blurple: #5865f2;
+      --blurple-bright: #737eff;
+      --mint: #57f287;
+      --mint-soft: rgba(87, 242, 135, 0.14);
+      --mint-text: #9dffbd;
+      --amber: #fbbf24;
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --radius-2xl: 30px;
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --shadow-xl: 0 28px 72px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      --shadow-card: 0 18px 46px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+      --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --max-w: min(1480px, 94%);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 55% 42% at 8% 0%, rgba(88, 101, 242, 0.24), transparent 65%),
+        radial-gradient(ellipse 46% 36% at 94% 6%, rgba(87, 242, 135, 0.14), transparent 60%),
+        radial-gradient(ellipse 60% 42% at 50% 100%, rgba(88, 101, 242, 0.12), transparent 68%);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 18%, transparent 78%);
+      -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 18%, transparent 78%);
+      z-index: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: var(--max-w);
+      margin: 0 auto;
+    }
+
+    button, input {
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      border: 0;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    :focus-visible {
+      outline: 2.5px solid var(--mint);
+      outline-offset: 2px;
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      color: var(--mint-text);
+      background: rgba(87, 242, 135, 0.1);
+      border: 1px solid rgba(87, 242, 135, 0.22);
+      padding: 2px 7px;
+      border-radius: 7px;
+    }
+
+       .invite {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #5865f2 0%, #6f7bff 100%);
+      color: #fff;
+      font: 700 13.5px var(--font);
+      padding: 12px 19px;
+      border-radius: 13px;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 8px 24px rgba(88, 101, 242, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .invite:hover {
+      background: linear-gradient(135deg, #6673ff 0%, #828cff 100%);
+      box-shadow: 0 12px 30px rgba(88, 101, 242, 0.48);
+      transform: translateY(-1px);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font: 700 11px var(--mono);
+      letter-spacing: 0.11em;
+      color: #e6eaff;
+      background: rgba(87, 242, 135, 0.08);
+      border: 1px solid rgba(87, 242, 135, 0.28);
+      padding: 8px 13px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 0 20px rgba(87, 242, 135, 0.08);
+    }
+
+    .tag-online {
+      color: var(--mint-text);
+    }
+
+    .tag-sep {
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    .tag-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 10px var(--mint);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.38); opacity: 0.52; }
+    }
+
+    /* Main */
+    main {
+      padding: 26px 0 60px;
+      display: grid;
+      gap: 24px;
+    }
+
+    #topo, section {
+      scroll-margin-top: 96px;
+    }
+
+    /* Cards */
+    .card {
+      position: relative;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 30px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 20px;
+      background: linear-gradient(135deg, rgba(88, 101, 242, 0.28), rgba(88, 101, 242, 0.08));
+      border: 1px solid rgba(114, 127, 255, 0.3);
+      color: #dce0ff;
+    }
+
+    .card-icon.mint {
+      background: linear-gradient(135deg, rgba(87, 242, 135, 0.22), rgba(87, 242, 135, 0.06));
+      border-color: rgba(87, 242, 135, 0.3);
+      color: var(--mint-text);
+    }
+
+    .card h2 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: #fff;
+    }
+
+    .card-subtitle {
+      margin: 3px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    /* Command Guide (Wide 4-column Bento Grid) */
+    .guide-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    #query {
+      background: rgba(8, 10, 18, 0.85);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 13px 18px;
+      border-radius: var(--radius-md);
+      width: min(360px, 100%);
+      font-size: 14px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    #query::placeholder {
+      color: #707899;
+    }
+
+    #query:focus {
+      border-color: var(--blurple);
+      box-shadow: 0 0 0 3px rgba(88, 101, 242, 0.22);
+    }
+
+    #tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    #tabs button {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #c9d0ee;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      padding: 9px 17px;
+    }
+
+    #tabs button:hover {
+      background: rgba(88, 101, 242, 0.18);
+      border-color: rgba(130, 144, 255, 0.42);
+      color: #fff;
+    }
+
+    #tabs button[aria-pressed="true"] {
+      background: linear-gradient(135deg, #5865f2, #6f7bff);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(88, 101, 242, 0.35);
+    }
+
+    #examples {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    #examples button {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      gap: 7px;
+      padding: 16px 18px;
+      background: rgba(11, 14, 26, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      color: #cfd6f2;
+      font-size: 13.5px;
+      line-height: 1.45;
+      transition: transform 0.15s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+
+    #examples button:hover {
+      transform: translateY(-2px);
+      border-color: rgba(87, 242, 135, 0.42);
+      background: linear-gradient(135deg, rgba(88, 101, 242, 0.14), rgba(87, 242, 135, 0.06));
+      color: #fff;
+    }
+
+    #examples strong {
+      font: 700 13.5px var(--mono);
+      color: var(--mint-text);
+      padding-right: 22px;
+      overflow-wrap: anywhere;
+    }
+
+    #examples button::after {
+      content: "⧉";
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      font-size: 16px;
+      color: #8f9be8;
+      opacity: 0.72;
+      transition: opacity 0.16s ease, color 0.16s ease;
+    }
+
+    #examples button:hover::after {
+      opacity: 1;
+      color: var(--mint-text);
+    }
+
+    #details {
+      margin: 18px 0 0;
+      padding: 12px 16px;
+      background: rgba(8, 10, 18, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* Games Showcase */
+    .demo-tabs {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .demo-tabs button {
+      font-size: 13.5px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 999px;
+      padding: 9px 16px;
+      color: #dce2ff;
+    }
+
+    .demo-tabs button:hover {
+      border-color: rgba(130, 144, 255, 0.45);
+    }
+
+    .demo-tabs button[aria-pressed="true"] {
+      background: linear-gradient(135deg, #5865f2, #6f7bff);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(88, 101, 242, 0.34);
+    }
+
+    .demo-layout {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .demo-frame {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(130, 144, 255, 0.28);
+      background: #0d1020;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.46);
+    }
+
+    .demo-frame img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      transition: opacity 0.22s ease, transform 0.28s ease;
+    }
+    .demo-frame img.switching {
+      opacity: 0.25;
+      transform: scale(1.015);
+    }
+
+    .demo-badge {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      font: 700 11px var(--mono);
+      letter-spacing: 0.1em;
+      color: var(--mint-text);
+      background: rgba(8, 10, 18, 0.8);
+      border: 1px solid rgba(87, 242, 135, 0.35);
+      padding: 5px 11px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+    }
+
+    .demo-info h3 {
+      margin: 0 0 10px;
+      font-family: var(--display);
+      font-size: 32px;
+      letter-spacing: -0.03em;
+      color: #fff;
+    }
+
+    .demo-info p {
+      margin: 0 0 22px;
+      font-size: 15.5px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* Main 2-column Bento Grids */
+    .grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    /* Login & Controls */
+    .login-intro {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .steps {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 15px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      color: #e0e5f8;
+    }
+
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font: 700 12px var(--mono);
+      background: rgba(88, 101, 242, 0.24);
+      color: #c2c9ff;
+      border: 1px solid rgba(114, 127, 255, 0.34);
+      flex-shrink: 0;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e4e8fc;
+    }
+
+    .char-count {
+      font: 600 11px var(--mono);
+      color: var(--subtle);
+    }
+
+    .char-count.ready {
+      color: var(--mint-text);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      background: rgba(8, 10, 18, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius-md);
+      padding: 14px 48px 14px 16px;
+      font-family: var(--mono);
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      color: #fff;
+    }
+
+    .input-wrap input::placeholder {
+      font-family: var(--font);
+      letter-spacing: 0;
+      color: #6d7594;
+    }
+
+    .input-wrap input:focus {
+      border-color: var(--blurple);
+      box-shadow: 0 0 0 3px rgba(88, 101, 242, 0.22);
+    }
+
+    .eye-btn {
+      position: absolute;
+      right: 8px;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      color: var(--subtle);
+      border-radius: 9px;
+      font-size: 15px;
+    }
+
+    .eye-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    .btn-primary {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #5865f2, #707cff);
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      box-shadow: 0 10px 26px rgba(88, 101, 242, 0.34);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #6572ff, #808aff);
+      transform: translateY(-1px);
+    }
+
+    .login-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .helper-note {
+      font-size: 12.5px;
+      color: var(--subtle);
+      line-height: 1.5;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--border-strong);
+      color: #d6dcf8;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(87, 242, 135, 0.12);
+      border-color: rgba(87, 242, 135, 0.36);
+      color: var(--mint-text);
+    }
+
+    .btn-exit {
+      background: var(--danger-soft);
+      border: 1px solid rgba(248, 113, 113, 0.32);
+      color: #ffb0b0;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+    }
+
+    .btn-exit:hover {
+      background: rgba(248, 113, 113, 0.25);
+      color: #fff;
+    }
+
+    .server-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 13px 16px;
+      background: linear-gradient(135deg, rgba(88, 101, 242, 0.16), rgba(87, 242, 135, 0.08));
+      border: 1px solid rgba(130, 144, 255, 0.28);
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+    }
+
+    #status {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #f3f5ff;
+      overflow-wrap: anywhere;
+    }
+
+    .status-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge-online, .badge-count, .badge-demo {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font: 700 11px var(--mono);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .badge-online {
+      background: rgba(87, 242, 135, 0.15);
+      color: var(--mint-text);
+      border: 1px solid rgba(87, 242, 135, 0.3);
+    }
+
+    .badge-online.reconn {
+      background: rgba(251, 191, 36, 0.15);
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.3);
+    }
+
+    .badge-count {
+      background: rgba(255, 255, 255, 0.06);
+      color: #d9def8;
+      border: 1px solid var(--border);
+    }
+
+    .badge-demo {
+      background: rgba(88, 101, 242, 0.25);
+      color: #c8d0ff;
+      border: 1px solid rgba(114, 127, 255, 0.38);
+    }
+
+    .controls-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 13px 15px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .item.is-on {
+      border-color: rgba(87, 242, 135, 0.28);
+      background: linear-gradient(135deg, rgba(87, 242, 135, 0.08), rgba(10, 13, 23, 0.72));
+    }
+
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .item-ico {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .item.is-on .item-ico {
+      background: var(--mint-soft);
+      border-color: rgba(87, 242, 135, 0.32);
+    }
+
+    .item-name {
+      font-weight: 600;
+      font-size: 14px;
+      color: #f4f6ff;
+    }
+
+    .item-sub {
+      font-size: 11.5px;
+      color: var(--subtle);
+      margin-top: 2px;
+      font-family: var(--mono);
+    }
+
+    .switch-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 5px 5px 11px;
+      border-radius: 999px;
+      background: #23283d;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #b5bcd6;
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 112px;
+      flex-shrink: 0;
+    }
+
+    .switch-btn .knob {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #7c84a3;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .switch-btn.on {
+      background: rgba(87, 242, 135, 0.18);
+      border-color: rgba(87, 242, 135, 0.5);
+      color: var(--mint-text);
+    }
+
+    .switch-btn.on .knob {
+      background: var(--mint);
+      box-shadow: 0 0 12px rgba(87, 242, 135, 0.65);
+    }
+
+    .log-box {
+      margin-top: 14px;
+      padding: 12px 15px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .log-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #dce2fb;
+    }
+
+    #msg {
+      margin: 14px 0 0;
+      min-height: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--mint-text);
+    }
+
+    #msg.is-error {
+      color: #ffa5a5;
+    }
+
+    /* Soundboard */
+    .sound-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-random {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: linear-gradient(135deg, #5865f2, #707cff);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 15px;
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(88, 101, 242, 0.34);
+      white-space: nowrap;
+    }
+
+    .btn-random:hover:not(:disabled) {
+      background: linear-gradient(135deg, #6874ff, #838dff);
+      transform: translateY(-1px);
+    }
+
+    .btn-stop-all {
+      background: var(--danger-soft);
+      border: 1px solid rgba(248, 113, 113, 0.32);
+      color: #ffb0b0;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 9px 13px;
+      border-radius: 999px;
+    }
+
+    .sound-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding: 11px 15px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    #chartCount {
+      color: var(--mint-text);
+    }
+
+    .vol-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vol-control input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+    }
+
+    .vol-control input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 8px rgba(87, 242, 135, 0.65);
+      border: 2px solid #0b0e18;
+    }
+
+    .vol-val {
+      font: 700 11px var(--mono);
+      color: #dde2fa;
+      width: 34px;
+      text-align: right;
+    }
+
+    #sounds {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      max-height: 460px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #4f578b transparent;
+      padding: 2px 6px 2px 2px;
+      overscroll-behavior: contain;
+    }
+
+    .sound-pad {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 12px;
+      min-height: 66px;
+      background: rgba(11, 14, 26, 0.74);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      color: #f0f3ff;
+    }
+
+    .sound-pad:hover {
+      background: #1f243b;
+      border-color: rgba(130, 144, 255, 0.38);
+      transform: translateY(-1px);
+    }
+
+    .pad-icon {
+      width: 33px;
+      height: 33px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(88, 101, 242, 0.22);
+      border: 1px solid rgba(114, 127, 255, 0.34);
+      color: #e4e8ff;
+      font-style: normal;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .pad-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .pad-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+
+    .pad-tag {
+      font-size: 10px;
+      color: #9da6db;
+      font-family: var(--mono);
+      letter-spacing: 0.08em;
+      margin-top: 3px;
+    }
+
+    .eq {
+      display: none;
+      align-items: flex-end;
+      gap: 2px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .eq span {
+      width: 3px;
+      border-radius: 2px;
+      background: var(--mint);
+      animation: bounce 0.65s ease-in-out infinite alternate;
+    }
+
+    .eq span:nth-child(1) { height: 6px; animation-delay: 0s; }
+    .eq span:nth-child(2) { height: 14px; animation-delay: 0.2s; }
+    .eq span:nth-child(3) { height: 9px; animation-delay: 0.35s; }
+
+    @keyframes bounce {
+      from { height: 4px; opacity: 0.6; }
+      to { height: 16px; opacity: 1; }
+    }
+
+    .sound-pad.playing {
+      background: linear-gradient(135deg, rgba(87, 242, 135, 0.18), rgba(19, 32, 34, 0.88));
+      border-color: rgba(87, 242, 135, 0.56);
+      box-shadow: 0 8px 24px rgba(87, 242, 135, 0.16);
+    }
+
+    .sound-pad.playing .pad-icon {
+      background: var(--mint);
+      border-color: var(--mint);
+      color: #0e141f;
+    }
+
+    .sound-pad.playing .pad-name,
+    .sound-pad.playing .pad-tag {
+      color: var(--mint-text);
+    }
+
+    .sound-pad.playing .eq {
+      display: flex;
+    }
+
+    .extern {
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .extern a {
+      color: #aebaff;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .extern a:first-child {
+      color: var(--mint-text);
+    }
+
+    .extern a:hover {
+      text-decoration: underline;
+    }
+
+    #audioMsg {
+      margin: 10px 0 0;
+      min-height: 18px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Status & Voices Lower Bento */
+    #health {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .health-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      color: #dce2f9;
+    }
+
+    .health-row b {
+      font: 700 13px var(--mono);
+      color: var(--mint-text);
+    }
+
+    .voice-list {
+      display: grid;
+      gap: 12px;
+      margin: 16px 0 14px;
+    }
+
+    .voice-card {
+      padding: 14px 16px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .voice-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #f0f3ff;
+    }
+
+    .voice-card audio {
+      width: 100%;
+      height: 36px;
+      color-scheme: dark;
+      accent-color: var(--blurple);
+    }
+
+    /* Credits & Footer */
+    .credits {
+      background: rgba(14, 17, 29, 0.62);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 24px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .credits summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #dde3fb;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .credits summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .credits summary::after {
+      content: "▾";
+      font-size: 14px;
+      color: var(--subtle);
+    }
+
+    .credits[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .credits-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .footer-sign {
+      margin-top: 6px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: #939bb8;
+    }
+
+    .footer-sign img {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      object-fit: cover;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(18px);
+      background: #171d33;
+      border: 1px solid rgba(87, 242, 135, 0.4);
+      color: #f4f6ff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 60;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 1180px) {
+      #examples {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .topnav {
+        display: none;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .grid, .demo-layout {
+        grid-template-columns: 1fr;
+      }
+      #examples {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .hero {
+        min-height: 330px;
+      }
+      .hero-content {
+        padding: 36px 32px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar-inner {
+        height: 68px;
+      }
+      .actions .tag {
+        display: none;
+      }
+      .invite {
+        padding: 10px 13px;
+        font-size: 12.5px;
+      }
+      .hero {
+        min-height: 290px;
+      }
+      .hero-bg {
+        object-position: 86% 24%;
+        opacity: 0.52;
+      }
+      .hero-scrim {
+        background: linear-gradient(100deg, rgba(8, 10, 18, 0.94) 0%, rgba(12, 16, 32, 0.72) 60%, rgba(8, 10, 18, 0.45) 100%);
+      }
+      .hero-content {
+        padding: 26px 22px;
+      }
+      .card {
+        padding: 22px;
+      }
+      #examples, #sounds {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Light mode (reduced motion / lightweight) */
+    body.lite *, body.lite *::before, body.lite *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+    body.lite .hero-particles { display: none !important; }
+    body.lite .card, body.lite .topbar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+    /* Hero subtle particles */
+    .hero-particles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .hero-particles span {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(157, 255, 189, 0.55);
+      box-shadow: 0 0 10px rgba(87, 242, 135, 0.65);
+      animation: floatUp 7s ease-in-out infinite;
+    }
+    .hero-particles span:nth-child(2) { left: 18%; top: 72%; animation-delay: 1.2s; background: rgba(142, 162, 255, 0.6); }
+    .hero-particles span:nth-child(3) { left: 42%; top: 82%; animation-delay: 2.5s; width: 3px; height: 3px; }
+    .hero-particles span:nth-child(4) { left: 66%; top: 68%; animation-delay: 0.6s; background: rgba(142, 162, 255, 0.55); }
+    .hero-particles span:nth-child(5) { left: 86%; top: 78%; animation-delay: 3.1s; width: 5px; height: 5px; }
+    @keyframes floatUp {
+      0%, 100% { transform: translateY(0) scale(0.9); opacity: 0.35; }
+      50% { transform: translateY(-28px) scale(1.25); opacity: 0.9; }
+    }
+
+    /* Quick search (Ctrl+K) button in topbar */
+    .btn-cmdk {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #d5dcf7;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 11px;
+      white-space: nowrap;
+    }
+    .btn-cmdk:hover {
+      border-color: rgba(130, 144, 255, 0.45);
+      background: rgba(88, 101, 242, 0.16);
+      color: #fff;
+    }
+    .btn-cmdk kbd {
+      font: 700 10px var(--mono);
+      background: rgba(8, 10, 18, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: var(--mint-text);
+    }
+
+    /* Mouse spotlight glow on command cards */
+    #examples button {
+      overflow: hidden;
+      --mx: 50%;
+      --my: 50%;
+    }
+    #examples button::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(220px circle at var(--mx) var(--my), rgba(87, 242, 135, 0.12), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    #examples button:hover::before { opacity: 1; }
+
+    /* Command Palette Modal */
+    .cmdk-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(5, 7, 13, 0.72);
+      backdrop-filter: blur(8px);
+      display: grid;
+      place-items: start center;
+      padding: 10vh 16px 16px;
+    }
+    .cmdk-modal {
+      width: min(640px, 100%);
+      background: #121627;
+      border: 1px solid rgba(130, 144, 255, 0.34);
+      border-radius: 22px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+    .cmdk-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .cmdk-head input {
+      flex: 1;
+      background: transparent;
+      color: #fff;
+      font-size: 15px;
+      padding: 6px 2px;
+    }
+    .cmdk-close {
+      font: 700 11px var(--mono);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 9px;
+      border-radius: 8px;
+    }
+    .cmdk-list {
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 8px;
+      display: grid;
+      gap: 4px;
+    }
+    .cmdk-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: transparent;
+      color: #d6dcf5;
+    }
+    .cmdk-item:hover, .cmdk-item.active {
+      background: rgba(88, 101, 242, 0.22);
+      color: #fff;
+    }
+    .cmdk-item strong {
+      font: 700 13px var(--mono);
+      color: var(--mint-text);
+      margin-right: 8px;
+    }
+    .cmdk-cat {
+      font: 700 10px var(--mono);
+      color: var(--subtle);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    /* Multi-server Ranking Podium */
+    .rank-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .rank-select {
+      background: rgba(8, 10, 18, 0.85);
+      color: #f0f3ff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font: 600 12.5px var(--font);
+      cursor: pointer;
+    }
+    .period-tabs {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .period-tabs button {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+    }
+    .period-tabs button[aria-pressed="true"] {
+      background: linear-gradient(135deg, #5865f2, #6f7bff);
+      color: #fff;
+    }
+    .podium-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: end;
+      margin-top: 12px;
+    }
+    .podium-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      padding: 20px 16px;
+      border-radius: 18px;
+      background: rgba(11, 14, 26, 0.72);
+      border: 1px solid var(--border);
+    }
+    .podium-card.pos-1 {
+      padding: 28px 16px 24px;
+      border-color: rgba(251, 191, 36, 0.5);
+      background: linear-gradient(180deg, rgba(251, 191, 36, 0.14), rgba(11, 14, 26, 0.88));
+      box-shadow: 0 12px 32px rgba(251, 191, 36, 0.12);
+    }
+    .podium-card.pos-2 {
+      border-color: rgba(203, 213, 225, 0.38);
+      background: linear-gradient(180deg, rgba(203, 213, 225, 0.1), rgba(11, 14, 26, 0.85));
+    }
+    .podium-card.pos-3 {
+      border-color: rgba(217, 119, 6, 0.38);
+      background: linear-gradient(180deg, rgba(217, 119, 6, 0.1), rgba(11, 14, 26, 0.85));
+    }
+    .podium-medal {
+      font-size: 28px;
+      line-height: 1;
+    }
+    .podium-avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font: 800 18px var(--display);
+      color: #0b0e18;
+      background: linear-gradient(135deg, #9dffbd, #8ea2ff);
+    }
+    .podium-card.pos-1 .podium-avatar { background: linear-gradient(135deg, #fde68a, #f59e0b); }
+    .podium-name { font-weight: 700; font-size: 15px; color: #fff; }
+    .podium-stats { font: 600 12px var(--mono); color: var(--mint-text); }
+    .rank-note {
+      margin: 14px 0 0;
+      font-size: 12.5px;
+      color: var(--subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Mode Simulator */
+    .mode-sim {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: rgba(10, 13, 23, 0.72);
+      border: 1px solid rgba(130, 144, 255, 0.2);
+    }
+    .mode-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .mode-tabs {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mode-tabs button {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: #cbd2ef;
+    }
+    .mode-tabs button[aria-pressed="true"] {
+      background: var(--mint-soft);
+      border-color: rgba(87, 242, 135, 0.48);
+      color: var(--mint-text);
+    }
+    .mode-reply {
+      margin: 0;
+      font-size: 13.5px;
+      color: #eef1ff;
+      line-height: 1.55;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(88, 101, 242, 0.12);
+      border-left: 3px solid var(--mint);
+    }
+
+    /* Sound progress + Favorites */
+    .sound-progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: -6px 0 14px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(8, 10, 18, 0.62);
+      border: 1px solid var(--border);
+    }
+    .sound-bar {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+    .sound-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--blurple), var(--mint));
+      transition: width 0.12s linear;
+    }
+    .sound-time {
+      font: 700 11px var(--mono);
+      color: var(--mint-text);
+      min-width: 58px;
+      text-align: right;
+    }
+    .sound-filter {
+      display: inline-flex;
+      gap: 5px;
+    }
+    .sound-filter button {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .sound-filter button[aria-pressed="true"] {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+    }
+    .sound-pad-wrap {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+    }
+    .sound-pad-wrap .sound-pad {
+      padding-right: 36px;
+    }
+    .fav-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      color: #6d7594;
+      font-size: 14px;
+      z-index: 2;
+    }
+    .fav-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fde68a; }
+    .fav-btn.is-fav { color: var(--amber); }
+
+    /* Footer Lite toggle */
+    .footer-sign {
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    .footer-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .lite-toggle {
+      font: 600 12px var(--font);
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .lite-toggle[aria-pressed="true"] {
+      color: var(--mint-text);
+      border-color: rgba(87, 242, 135, 0.4);
+      background: var(--mint-soft);
+    }
+
+    @media (max-width: 720px) {
+      .podium-grid { grid-template-columns: 1fr; }
+      .podium-card.pos-1 { order: -1; }
+      .btn-cmdk span { display: none; }
+      .footer-sign { justify-content: center; }
+    }
+
+
+    .rank-select {
+      -webkit-appearance: none;
+      appearance: none;
+      padding: 9px 36px 9px 15px !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239dffbd' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+      background-repeat: no-repeat !important;
+      background-position: right 13px center !important;
+    }
+    .podium-medal-img {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      mix-blend-mode: lighten;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.45));
+      margin-bottom: -4px;
+    }
+    .podium-card.pos-1 .podium-medal-img {
+      width: 96px;
+      height: 96px;
+      filter: drop-shadow(0 8px 24px rgba(251, 191, 36, 0.35));
+    }
+    .podium-handle {
+      font: 500 12px var(--mono);
+      color: var(--subtle);
+      margin-top: -5px;
+    }
+    .podium-guild {
+      font-size: 11px;
+      font-weight: 600;
+      color: #c5ccff;
+      background: rgba(88, 101, 242, 0.16);
+      border: 1px solid rgba(114, 127, 255, 0.3);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .podium-card.pos-1 .podium-avatar { box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.45); }
+    .podium-card.pos-2 .podium-avatar { box-shadow: 0 0 0 3px rgba(203, 213, 225, 0.38); background: linear-gradient(135deg, #e2e8f0, #94a3b8); }
+    .podium-card.pos-3 .podium-avatar { box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.4); background: linear-gradient(135deg, #fcd34d, #b45309); }
+    .rank-list {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .rank-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 13px;
+      background: rgba(11, 14, 26, 0.62);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .rank-row-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .rank-pos {
+      font: 700 12px var(--mono);
+      color: var(--subtle);
+      width: 22px;
+      flex-shrink: 0;
+    }
+    .rank-row-name {
+      font-weight: 700;
+      color: #f0f3ff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rank-row-sub {
+      font-size: 11px;
+      color: var(--subtle);
+      font-family: var(--mono);
+    }
+    .rank-row-xp {
+      font: 700 12px var(--mono);
+      color: var(--mint-text);
+      white-space: nowrap;
+    }
+    @media (max-width: 900px) {
+      .rank-list { grid-template-columns: 1fr; }
+    }
+
+  #sounds{max-height:490px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#505586 transparent;overscroll-behavior:contain;padding-right:5px}.pad-name{overflow-wrap:anywhere} [hidden]{display:none!important}.podium-name,.rank-row-name{overflow-wrap:anywhere;max-width:100%}.rank-row-left>div{min-width:0}
+    main.container {grid-template-columns:minmax(0,1fr)}
+    .hero {min-height:clamp(390px,35vw,530px)}
+    .hero-bg {object-fit:contain;object-position:right center;mask-image:linear-gradient(90deg,transparent 33%,black 56%);opacity:1}
+    .hero-scrim {background:linear-gradient(90deg,#090c18 0%,#0b0e1c 34%,transparent 66%)}
+    .hero-content {width:52%;padding:clamp(24px,3.2vw,50px)}
+    .demo-layout {grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+    .demo-frame img {height:auto;aspect-ratio:auto;object-fit:contain}
+    .demo-frame img.switching {transform:none}
+    .demo-badge {position:static;display:inline-block;margin-bottom:12px}
+    .highlights {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+    .feature50 {display:grid;align-items:center;isolation:isolate;position:relative;overflow:hidden;border-radius:20px;border:1px solid var(--border);background:#14182b;text-align:left;padding:0;cursor:pointer;color:white;transition:border-color .2s}
+    .feature50:hover,.feature50:focus-visible {border-color:#86efac}
+    .feature50 img {width:100%;height:auto;display:block;grid-area:1/1;z-index:-1}
+    .feature50 span {grid-area:1/1;margin-left:52%;padding-right:6%;font:700 clamp(17px,1.5vw,24px)/1.12 var(--display);letter-spacing:-.035em;text-shadow:0 2px 8px #060919}
+    .feature50.night span {margin-left:8%;padding-right:44%}
+    .feature50 small {display:block;color:#afffce;font:600 12px var(--mono);margin-top:12px;letter-spacing:0}
+    #practice {margin-bottom:18px;display:flex;gap:8px;flex-wrap:wrap}
+    #practice label,#practice output {width:100%;font-size:14px;font-weight:600}
+    #practice output:empty {display:none}
+    #practice output {color:#afffce}
+    #practice input {background:#080b16;border:1px solid #41476a;border-radius:12px;padding:11px;flex:1;min-width:100px}
+    #practice button {cursor:pointer;border-radius:12px;padding:10px 15px;background:#253053;color:white;font-weight:700}
+    @media(max-width:1050px){
+      .highlights {grid-template-columns:repeat(2,minmax(0,1fr))}
+      .hero-content {width:58%}
+      .hero-pills {display:none}
+    }
+    @media(max-width:960px){.demo-layout{grid-template-columns:minmax(0,1fr);gap:22px}}
+    @media(max-width:760px){
+      .hero {flex-direction:column;align-items:stretch;min-height:0}
+      .hero-bg {position:relative;order:2;mask-image:linear-gradient(transparent,black 15%);width:100%;height:auto;object-position:center}
+      .hero-content {width:100%;padding:25px 22px 10px}
+      .hero-scrim {display:none}
+      .highlights {grid-template-columns:1fr}
+      .feature50 span {font-size:clamp(17px,5vw,26px)}
+      .feature50 small {font-size:11px}
+      .hero h1 {font-size:clamp(32px,8.5vw,48px)}
+      .hero p {font-size:15px}
+      .demo-frame {border-radius:12px}
+    }
+</style>
+<link rel="stylesheet" href="/sky.css">
+  <meta name="description" content="Convide o Sherex para o Discord. Converse, jogue, solte memes na call e confira o ranking da galera.">
+  <meta property="og:title" content="Sherex · Seu Discord, mais divertido">
+  <meta property="og:image" content="https://sherex-rgk.apps.bot-hosting.cloud/site-sherex-banner.jpg">
+  <meta name="theme-color" content="#101329">
+</head>
+<body>
+
+<header id="mast">
+ <div class="wrap bar"><a class="signature" href="#topo" aria-label="Sherex"><svg viewBox="0 0 162 62" aria-hidden="true" fill="none"><g transform="rotate(-5 80 30)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="6.2">
+<path d="M32 20C42-1 16 1 12 17 8 29 33 32 27 46 21 61-7 56 7 40M30 27Q50 24 57 9C60-2 49 1 45 14L34 48C39 37 50 20 55 25 60 30 46 47 56 46 62 46 68 35 68 35M66 37C86 34 84 17 73 24 64 29 58 52 75 45 85 41 94 17 89 19 85 26 101 25 101 25 100 30 87 52 100 45L110 35M108 37C126 34 126 18 115 24 107 30 102 47 112 47 123 47 137 29 145 21M127 25C136 29 134 55 149 40M124 47L148 19"/></g><path fill="#80ffd1" d="m153 1 2.5 7.5L162 11l-6.5 2.5L153 21l-2.5-7.5L144 11l6.5-2.5Z"/></svg></a>
+ <nav id="mainNav" aria-label="Navegação principal">
+ <a href="#topo">Início</a>
+ <div class="drop"><button id="browse" aria-expanded="false" aria-controls="resources">Recursos <svg class="ico i-down" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+ <div id="resources" class="fly" hidden>
+ <a href="#guia/conversa"><i class="sticker s0"></i>Papo com IA</a>
+<a href="#jogos"><i class="sticker s1"></i>Jogos</a>
+<a href="#ranking"><i class="sticker s2"></i>Ranking</a>
+<a href="#sons"><i class="sticker s3"></i>Sons e memes</a>
+<a href="#guia/servidor"><i class="sticker s4"></i>Moderação</a>
+<a href="#guia/perfil"><i class="sticker s5"></i>Recompensas</a>
+ <a href="#voz">Voz do Sherex <svg class="ico i-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a><a href="#recursos">Ver todos <svg class="ico i-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+ </div></div>
+ <a href="#guia">Comandos</a><a href="#ranking">Ranking</a><a href="#estado">Status</a>
+ </nav>
+ <div class="utilities">
+ <div class="drop"><button id="language" aria-expanded="false" aria-controls="locales" title="Idioma"><svg class="ico i-globe" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4.2" ry="9.4"/><path d="M3 12h18"/></svg><span>PT-BR</span><svg class="ico i-down" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+ <div id="locales" class="fly" hidden><button lang="pt-BR" data-lang="pt">Português (Brasil)</button><button lang="en" data-lang="en">English</button><button lang="es" data-lang="es">Español</button></div></div>
+ <a class="go dash" href="#painel"><svg class="ico i-pan" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>Painel</a>
+ <button id="hamburger" aria-label="Menu" aria-expanded="false" aria-controls="mainNav"><svg class="ico i-menu" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+ </div></div>
+</header>
+<main id="topo">
+<section hidden id="ytPlayer" style="margin:24px auto;max-width:900px;padding:16px;background:#101320;border:1px solid #353855;border-radius:22px;scroll-margin-top:95px"><a style="float:right;color:#57f287" href="#topo">Fechar player ×</a><strong>Sherex • YouTube</strong></section>
+<div id="home">
+  <article class="opening">
+   <div class="sky" aria-hidden="true"></div>
+   <div class="wrap stage">
+    <div class="intro">
+     <a class="presence" href="#estado"><i></i><span id="liveServers" role="status">Consultando servidores…</span></a>
+     <h1><span>Seu Discord,</span><br><em>mais divertido.<svg viewBox="0 0 260 20" preserveAspectRatio="none" aria-hidden="true"><path d="M1 16C53 3 185-5 256 7Q264 10 254 11C166 7 76 12 5 19Z" fill="currentColor"/></svg></em></h1>
+     <p>O Sherex entra na resenha com a sua galera. Papo com IA, jogos, memes na call e moderação em um só bot.</p>
+     <div class="pair"><a class="go primary" href="https://discord.com/oauth2/authorize?client_id=1582932391008149706&amp;scope=bot%20applications.commands&amp;permissions=8&amp;integration_type=0" target="_blank" rel="noopener noreferrer"><svg class="ico i-discord" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M20.3 4.4A20 20 0 0 0 15.4 3l-.64 1.33a18.6 18.6 0 0 0-5.53 0L8.57 3A21 21 0 0 0 3.7 4.4C.65 9 .04 13.5.39 17.96c2.1 1.56 4.2 2.44 6 3.03l1.26-2.07a12 12 0 0 1-1.92-.98l.47-.36a14.1 14.1 0 0 0 11.6 0l.47.36c-.6.37-1.28.7-1.93.98l1.26 2.07c1.9-.59 3.95-1.47 6-3.03.42-5.1-.72-9.66-3.3-13.56ZM8.1 15.47a2.18 2.54 0 1 1 0-5.07 2.18 2.54 0 1 1 0 5.07Zm7.8 0a2.18 2.54 0 1 1 0-5.07 2.18 2.54 0 1 1 0 5.07Z"/></svg>Adicionar ao Discord</a><a class="go secondary" href="#guia"><svg class="ico i-cmd" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 6 6-6 6m8 0h8"/></svg>Ver comandos</a></div>
+    </div>
+    <div class="art" aria-hidden="true">
+     <div class="orbit"></div>
+     <svg class="pad" viewBox="0 0 102 75" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"><path d="M22 14Q31 7 47 14Q52 16 61 13Q81 4 88 24C94 39 101 65 88 66Q82 68 71 54Q67 48 60 49L40 49Q33 48 28 56C15 74 4 67 7 50Q11 22 22 14Z"/><path d="M24 32h16m-8-8v16m32-4h.2M75 27h.2" stroke-width="6.5"/></svg>
+     <svg class="music" viewBox="0 0 66 68" fill="currentColor"><ellipse cx="13" cy="55" rx="12" ry="9" transform="rotate(-22 13 55)"/><ellipse cx="50" cy="46" rx="12" ry="9" transform="rotate(-22 50 46)"/><path d="M18 54V13L62 2V46H55V19L25 26V54Z"/></svg>
+     <img src="/sherex-hero.png" alt="" width="1254" height="1254" fetchpriority="high">
+     <svg class="pop" viewBox="0 0 75 80" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"><path d="M11 36 27 7M28 49 62 32M32 65 52 68"/></svg>
+     <svg class="heart" viewBox="0 0 54 54" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"><path d="M26 47C-19 25 12-4 25 17 39-6 74 20 26 47Z"/></svg>
+    </div>
+   </div>
+   <svg class="clouds" viewBox="0 0 1600 186" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="haze" x2="0" y2="1"><stop stop-color="#6366e7" stop-opacity=".4"/><stop offset="1" stop-color="#474abd" stop-opacity=".15"/></linearGradient></defs>
+<path fill="url(#haze)" d="M0 6Q66 2 86 77Q155 53 196 111Q245 105 265 147L686 176Q718 112 775 128Q812 66 871 99Q933 61 1006 133L1288 131Q1314 69 1370 79Q1406 23 1472 52Q1527-4 1600 1V186H0Z"/>
+<path fill="#1b2043" d="M0 50Q55 51 84 107Q127 92 154 126Q219 118 263 168L508 180Q585 139 648 155Q667 129 732 140Q775 89 845 129Q878 102 944 139L1145 158Q1213 101 1268 130Q1323 52 1395 115Q1435 77 1496 96Q1533 39 1600 38V186H0Z"/>
+<path fill="#101329" d="M0 91Q51 89 89 134Q152 121 187 150Q236 145 266 172Q329 195 443 182Q492 154 561 173Q641 142 691 163Q751 109 816 157Q867 123 939 146Q992 94 1046 116Q1109 103 1146 145Q1198 109 1248 123Q1301 90 1359 135Q1413 89 1472 111Q1524 70 1600 94V186H0Z"/>
+<path fill="var(--night)" d="M0 135Q76 117 136 153Q211 138 255 171Q350 188 427 172Q483 151 554 175Q633 159 692 182Q763 139 830 168Q891 133 979 154Q1046 119 1117 168Q1180 121 1254 163Q1342 118 1396 150Q1453 106 1503 137Q1557 109 1600 119V187H0Z"/>
+</svg>
+  </article>
+  <section class="wrap" id="recursos">
+   <div class="rowHead"><h2>Conheça o Sherex<svg class="ico i-shine" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M12 0C14 9 15 10 24 12 15 14 14 15 12 24 10 15 9 14 0 12 9 10 10 9 12 0Z"/></svg></h2>
+    <div class="arrows"><button id="prev" aria-label="Anterior"><svg class="ico i-prev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><button id="next" aria-label="Próximo"><svg class="ico i-next" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button></div></div>
+   <div id="rail"><a href="#guia/conversa" class="tile color0"><i class="sticker s0"></i><h3>Papo com IA</h3><p>Pergunte, pesquise ou só jogue conversa fora.</p><strong>Explorar conversa <svg class="ico i-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong></a>
+<a href="#jogos" class="tile color1"><i class="sticker s1"></i><h3>Jogos</h3><p>Dispute um quiz, jogue forca ou desafie a galera.</p><strong>Ver jogos <svg class="ico i-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong></a>
+<a href="#ranking" class="tile color2"><i class="sticker s2"></i><h3>Ranking</h3><p>Ganhe XP e descubra quem lidera a semana.</p><strong>Ver ranking <svg class="ico i-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong></a>
+<a href="#sons" class="tile color3"><i class="sticker s3"></i><h3>Sons e memes</h3><p>Escolha a trilha da call ou solte um meme surpresa.</p><strong>Ouvir sons <svg class="ico i-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong></a>
+<a href="#guia/servidor" class="tile color4"><i class="sticker s4"></i><h3>Moderação</h3><p>Cuide do chat e abra canais privados de suporte.</p><strong>Ver comandos <svg class="ico i-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong></a>
+<a href="#guia/perfil" class="tile color5"><i class="sticker s5"></i><h3>Recompensas</h3><p>Complete missões e personalize seu perfil.</p><strong>Ver missões <svg class="ico i-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong></a></div>
+  </section>
+  <section class="wrap playSample">
+   <div><h2>Chama no chat</h2>
+   <p>Escreva “Sherex” em qualquer parte da frase. Quer continuar a conversa? Use <code>.papo</code> e mande <code>.fim</code> quando terminar.</p>
+   <button id="startTalk" class="go secondary"><svg class="ico i-cmd" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 6 6-6 6m8 0h8"/></svg>Copiar .papo</button></div>
+   <article class="chat"><header><b>#</b> resenha</header><div><span class="me">L</span><section><b>Leo</b><p>Sherex, qual é a boa de hoje?</p></section></div><div><img src="/site-sherex-logo.jpg" alt=""><section><b>Sherex</b> <small>✓ APP</small><p>Bora de <code>.quiz</code>? Quem errar solta um <code>.meme</code> na call 😎</p></section></div></article>
+  </section>
+  <section class="wrap faq"><h2>Perguntas frequentes</h2>
+  <details><summary>Como adiciono o Sherex?</summary><p>Clique em “Adicionar ao Discord”, escolha um servidor que você gerencia e revise o pedido de Administrador. Essa permissão dá acesso a todos os canais e ignora restrições de canal.</p></details>
+  <details><summary>Por onde começo?</summary><p>Envie <code>/ajuda</code> ou <code>.ajuda</code> no chat. Na <a href="#guia">lista de comandos</a>, clique em um exemplo para copiar.</p></details>
+  <details><summary>O Sherex escuta a call inteira?</summary><p>Não. Com <code>.ouvir</code>, você inicia uma sessão de até 5 minutos só com seu microfone, 12 segundos por pergunta. Use .parar para encerrar. Quem estiver na call ouve a resposta.</p></details>
+  <details><summary>Como saio do ranking?</summary><p>Use <code>.privado</code> para apagar seu perfil e pausar a contagem. Use <code>.publico</code> para voltar.</p></details></section>
+  <section class="wrap nightSky"><img src="/lua.png" alt="" loading="lazy"><div><h2>Bora pra call?</h2><a class="go primary" href="https://discord.com/oauth2/authorize?client_id=1582932391008149706&amp;scope=bot%20applications.commands&amp;permissions=8&amp;integration_type=0" target="_blank" rel="noopener noreferrer"><svg class="ico i-discord" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M20.3 4.4A20 20 0 0 0 15.4 3l-.64 1.33a18.6 18.6 0 0 0-5.53 0L8.57 3A21 21 0 0 0 3.7 4.4C.65 9 .04 13.5.39 17.96c2.1 1.56 4.2 2.44 6 3.03l1.26-2.07a12 12 0 0 1-1.92-.98l.47-.36a14.1 14.1 0 0 0 11.6 0l.47.36c-.6.37-1.28.7-1.93.98l1.26 2.07c1.9-.59 3.95-1.47 6-3.03.42-5.1-.72-9.66-3.3-13.56ZM8.1 15.47a2.18 2.54 0 1 1 0-5.07 2.18 2.54 0 1 1 0 5.07Zm7.8 0a2.18 2.54 0 1 1 0-5.07 2.18 2.54 0 1 1 0 5.07Z"/></svg>Adicionar ao Discord</a></div></section>
+</div>
+<div class="wrap inner" id="pages" hidden>
+ <div class="breadcrumbs"><a href="#topo">Início</a><svg class="ico i-next" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg><span id="pageName"></span><button id="openCmdk"><svg class="ico i-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Buscar comandos <kbd>Ctrl K</kbd></button></div>
+    <section class="card" id="guia">
+      <div class="guide-bar">
+        <div class="card-title-group">
+          <div class="card-icon" aria-hidden="true"><i class="sticker s0"></i></div>
+          <div>
+            <h2>Guia de comandos</h2>
+            <p class="card-subtitle">Escolha um exemplo para copiar e colar no Discord.</p>
+          </div>
+        </div>
+        <input id="query" type="search" placeholder="Buscar um comando…" aria-label="Buscar comandos">
+      </div>
+      <div id="tabs"></div>
+      <div id="examples"></div>
+      <p id="details"></p>
+    </section>
+
+    <!-- Jogos do Sherex Showcase -->
+    <section class="card" id="jogos" aria-label="Exemplos dos jogos">
+      <div class="card-header">
+        <div class="card-title-group">
+          <div class="card-icon" aria-hidden="true"><i class="sticker s1"></i></div>
+          <div>
+            <h2>Jogos do Sherex</h2>
+            <p class="card-subtitle">Veja a carta e copie o comando para o Discord.</p>
+          </div>
+        </div>
+        <div id="demoTabs" class="demo-tabs">
+          <button type="button" aria-pressed="true" data-demo="quiz">Quiz</button>
+          <button type="button" aria-pressed="false" data-demo="forca">Forca</button>
+          <button type="button" aria-pressed="false" data-demo="stop">Stop</button>
+          <button type="button" aria-pressed="false" data-demo="loja">Loja</button>
+        </div>
+      </div>
+      <div class="demo-layout">
+        <div class="demo-frame">
+
+          <img id="previewGame" src="/site-demo-quiz.jpg" alt="Exemplo de carta do quiz" loading="lazy">
+        </div>
+        <div class="demo-info">
+          <span id="gameBadge" class="demo-badge">ARCADE • QUIZ</span><h3 id="gameName">Quiz</h3>
+          <p id="gameHint">Treine aqui sem valer pontos. No Discord, mande .quiz e responda direto no chat em até 90 segundos.</p>
+          <form id="practice"><label for="guess50" id="question50">Quantos segundos tem um minuto?</label><input id="guess50" required maxlength="50" autocomplete="off" placeholder="Sua resposta"><button type="submit">Responder</button><output id="practiceResult" aria-live="polite"></output></form><button class="invite" id="copyGame" type="button">Copiar .quiz</button>
+        </div>
+      </div>
+    </section>
+
+
+    <section class="highlights" aria-label="Atalhos do Discord">
+      <button class="feature50" type="button" data-shortcut=".meme" aria-label="Copiar .meme"><img src="/som.png" alt="" width="1493" height="640" loading="lazy"><span>Solte um meme na call<small>Copiar .meme ↗</small></span></button>
+      <button class="feature50 night" type="button" data-shortcut=".rankcall" aria-label="Copiar .rankcall"><img src="/lua.png" alt="" width="1493" height="640" loading="lazy"><span>Quem virou a noite?<small>Copiar .rankcall ↗</small></span></button>
+      <button class="feature50" type="button" data-shortcut=".aniversario DD/MM" aria-label="Copiar .aniversario DD/MM"><img src="/festa.png" alt="" width="1493" height="640" loading="lazy"><span>Seu dia de festa<small>Copiar .aniversario ↗</small></span></button>
+    </section>
+    <!-- Ranking por Servidor (isolado por guildId) -->
+    <section class="card" id="ranking" aria-labelledby="title-ranking">
+      <div class="card-header">
+        <div class="card-title-group">
+          <div class="card-icon" aria-hidden="true"><i class="sticker s2"></i></div>
+          <div>
+            <h2 id="title-ranking">Ranking geral do Sherex</h2>
+            <p class="card-subtitle">Quem mais usa o Sherex · 10 XP no primeiro uso a cada minuto.</p>
+          </div>
+        </div>
+        <div class="rank-controls">
+          <select id="rankGuild" class="rank-select" aria-label="Selecionar ranking">
+            <option value="all">🌐 Geral (Todos os servidores)</option>
+            <option value="mine" hidden>Meu servidor</option>
+          </select>
+          <div class="period-tabs">
+            <button type="button" data-period="semana" aria-pressed="true">Semana</button>
+            <button type="button" data-period="mes" aria-pressed="false">Mês</button>
+          </div>
+        </div>
+      </div>
+      <div id="podium" class="podium-grid"></div>
+      <div id="rankList" class="rank-list"></div>
+      <p class="rank-note">
+        <span id="rankSource" role="status">Carregando classificação…</span>
+        <span>Respeita quem usa <code>.privado</code> no Discord</span>
+      </p>
+    </section>
+
+    <!-- Painel + Soundboard Side-by-Side -->
+    <div class="grid">
+      <section class="card" id="painel" aria-labelledby="title-controls">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon" aria-hidden="true"><i class="sticker s4"></i></div>
+            <div>
+              <h2 id="title-controls">Controle do servidor</h2>
+              <p class="card-subtitle">Módulos, canais e alertas de live</p>
+            </div>
+          </div>
+          <button id="exit" class="btn-exit" type="button" hidden>Sair</button>
+        </div>
+
+        <form id="loginForm" autocomplete="off">
+          <div class="panelWelcome"><div><span class="panelEyebrow">SHEREX / 5.0</span><h3>Seu servidor, do seu jeito.</h3><p>Entre com o código do Discord ou explore a demonstração.</p></div></div>
+          <div class="steps">
+            <div class="step"><span class="step-num">1</span><span>Use <code>.painel</code> ou, se autorizado, <code>.gestao</code>.</span></div>
+            <div class="step"><span class="step-num">2</span><span>Clique em <b>Painel web</b> e copie o código.</span></div>
+          </div>
+          <div class="label-row">
+            <label for="code">Código privado de acesso</label>
+            <span id="charCount" class="char-count">0/20</span>
+          </div>
+          <div class="input-wrap">
+            <input type="password" id="code" autocomplete="off" spellcheck="false" placeholder="Cole o código de uso único" required maxlength="20" minlength="20">
+            <button id="toggleCode" class="eye-btn" type="button" aria-label="Mostrar código" title="Mostrar ou ocultar código">👁</button>
+          </div>
+          <button class="btn-primary" type="submit">Entrar no painel &rarr;</button>
+          <div class="login-footer">
+            <span class="helper-note">Válido por 3 minutos. Nunca use o token do bot.</span>
+            <button id="demoBtn" class="btn-ghost" type="button">Visualizar modo demo</button>
+          </div>
+        </form>
+
+        <div id="controls"></div>
+        <p id="msg" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="card" id="sons" aria-labelledby="title-sounds">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon" aria-hidden="true"><i class="sticker s3"></i></div>
+            <div>
+              <h2 id="title-sounds">Bombando no Brasil</h2>
+              <p class="card-subtitle">Myinstants · Prévia de até 12 segundos</p>
+            </div>
+          </div>
+          <div class="sound-actions">
+            <button id="stopAll" class="btn-stop-all" type="button" hidden>■ Parar</button>
+            <button id="random" disabled class="btn-random" type="button">⇄ Aleatório</button>
+          </div>
+        </div>
+        <div class="sound-meta">
+          <span><b id="chartCount">Carregando sons…</b> · <code>.meme</code> na call</span>
+          <div class="sound-filter">
+            <button type="button" id="filterAll" aria-pressed="true">Todos</button>
+            <button type="button" id="filterFav" aria-pressed="false">★ Favoritos</button>
+          </div>
+          <div class="vol-control">
+            <span aria-hidden="true">🔊</span>
+            <input id="volume" type="range" min="0" max="100" value="65" aria-label="Volume dos sons">
+            <span id="volVal" class="vol-val">65%</span>
+          </div>
+        </div>
+        <div id="soundProgress" class="sound-progress-wrap" hidden>
+          <div class="sound-bar"><div id="soundBarFill" class="sound-bar-fill"></div></div>
+          <span id="soundTime" class="sound-time">0:00 / 0:12</span>
+        </div>
+        <div id="sounds"></div>
+        <div class="extern">
+          <a id="instant" href="https://www.myinstants.com/pt/index/br/" target="_blank" rel="noopener noreferrer">Sortear no Bombando Brasil ↗</a>
+          <a href="https://www.myinstants.com/pt/index/br/" target="_blank" rel="noopener noreferrer">Myinstants Brasil ↗</a>
+        </div>
+        <p id="audioMsg" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <!-- Status + Vozes -->
+    <div class="grid">
+      <section class="card" id="estado">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon" aria-hidden="true"><i class="sticker s4"></i></div>
+            <div>
+              <h2>Status do Sherex</h2>
+              <p class="card-subtitle">Servidores ao vivo · demais dados a cada 30 segundos</p>
+            </div>
+          </div>
+        </div>
+        <div class="health-row"><span>Servidores no Discord</span><b id="serverTotal">—</b></div>
+        <div id="health" role="status"></div>
+      </section>
+
+      <section class="card" id="voz">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon" aria-hidden="true"><i class="sticker s3"></i></div>
+            <div>
+              <h2>Ouça a voz do Sherex</h2>
+              <p class="card-subtitle">Prévia em português brasileiro · 75%</p>
+            </div>
+          </div>
+        </div>
+        <div class="voice-list">
+          <div class="voice-card">
+            <div class="voice-head"><span>Sherex</span><code>.voz</code></div>
+            <audio controls preload="none" src="/sherex-voz.wav" aria-label="Ouvir Sherex"></audio>
+          </div>
+        </div>
+        <p class="helper-note">Esta é uma gravação de demonstração. O texto da call é enviado ao serviço de voz configurado. Use <code>.voz off</code> para revogar a autorização. A fala começa em 75%. Ajuste com <code>/velocidade</code> ou <code>.velocidade 75</code> no Discord.</p>
+        <div class="mode-sim">
+          <div class="mode-head">
+            <div class="mode-tabs" id="modeTabs">
+              <button type="button" data-mode="gamer" aria-pressed="true">🎮 Gamer</button>
+              <button type="button" data-mode="serio" aria-pressed="false">🎯 Sério</button>
+              <button type="button" data-mode="resenha" aria-pressed="false">😂 Resenha</button>
+            </div>
+            <button id="copyMode" class="btn-ghost" type="button">Copiar .modo gamer</button>
+          </div>
+          <p id="modeReply" class="mode-reply">“Bora puxar uma ranked! Já deixa a call pronta que hoje o Sherex carrega.” </p>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" id="legal" lang="pt-BR" aria-labelledby="legalTitle">
+<h2 id="legalTitle">Termos de Serviço e Política de Privacidade</h2>
+<p>Informações legais e de uso do bot Sherex (RGK Team) • Última atualização: 18 de dezembro de 2026</p>
+<h3>Termos de Serviço — Sherex</h3>
+<p>Ao adicionar ou utilizar o bot Sherex (mantido pela RGK Team) em um servidor do Discord, você concorda com estes termos.</p>
+<p><b>1. Uso permitido:</b> o Sherex oferece comandos de utilidade, jogos, ranking, reprodução de áudio, conversa com IA e síntese de voz. Você concorda em utilizá-lo de acordo com os Termos de Serviço e Diretrizes da Comunidade do Discord.</p>
+<p><b>2. Condutas proibidas:</b> não é permitido usar o bot para assédio, discurso de ódio, spam, conteúdo ilegal, exploração de falhas, tentativa de sobrecarga do serviço ou uso de síntese de voz para falsidade ideológica ou fraude.</p>
+<p><b>3. Disponibilidade e serviços de terceiros:</b> o bot é fornecido "como está", sem garantia de disponibilidade ininterrupta. Recursos de IA, busca e voz dependem de provedores externos (como Discord, Cloudflare Workers AI, Google Gemini e Microsoft Edge TTS), sujeitos a limites e mudanças desses serviços.</p>
+<p><b>4. Limitação de responsabilidade:</b> respostas geradas por IA podem conter imprecisões. A RGK Team não se responsabiliza por danos decorrentes do uso indevido do bot, de respostas automáticas da IA ou de indisponibilidade de terceiros.</p>
+<p><b>5. Alterações e encerramento:</b> a RGK Team pode atualizar estes termos, modificar recursos ou suspender o acesso de usuários/servidores que violem estas regras.</p>
+<h3>Política de Privacidade — Sherex</h3>
+<p>Esta política explica quais dados são tratados pelo bot Sherex (RGK Team) ao operar no Discord e neste site, em conformidade com a Lei Geral de Proteção de Dados (LGPD — Lei nº 13.709/2018).</p>
+<p><b>1. Dados tratados:</b> identificadores técnicos do Discord (ID de usuário, ID de servidor, ID de canal e nome de exibição), preferências do bot (como volume, velocidade, modo de voz e configurações do painel), dados de uso de comandos, jogos e ranking.</p>
+<p><b>2. Mensagens e áudio:</b> ao acionar comandos de conversa ou voz (como <code>.fala</code>, <code>.ouvir</code> ou <code>.voz sherex</code>), o texto ou trecho de áudio necessário para gerar a resposta é enviado aos provedores de processamento configurados (Cloudflare Workers AI, Google Gemini ou Microsoft Edge TTS como fallback). Use <code>.voz off</code> no Discord para revogar a autorização de voz.</p>
+<p><b>3. Finalidade e armazenamento:</b> os dados locais são mantidos apenas para funcionamento do bot, rankings, moderação e preferências do servidor. Não vendemos nem compartilhamos dados pessoais para fins de publicidade.</p>
+<p><b>4. Seus direitos (LGPD):</b> você pode solicitar informações, correção ou exclusão dos dados associados ao seu usuário ou servidor diretamente com a equipe administradora da RGK Team no servidor oficial do Discord.</p>
+</section>
+    <details class="credits">
+      <summary>Sobre os efeitos</summary>
+      <div class="credits-body">Na call, <code>.meme</code> sorteia sons do Bombando no Brasil do Myinstants. A lista é atualizada a cada 30 minutos. Cole um link de botão depois de <code>.mi</code> para tocar outro som de até 12 segundos e 550 KB. Se o site cair, <code>.meme</code> usa a coleção do servidor e do Sherex.</div>
+    </details>
+
+</div>
+<footer class="wrap end"><div><a class="signature" href="#topo" aria-label="Sherex"><svg viewBox="0 0 162 62" aria-hidden="true" fill="none"><g transform="rotate(-5 80 30)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="6.2">
+<path d="M32 20C42-1 16 1 12 17 8 29 33 32 27 46 21 61-7 56 7 40M30 27Q50 24 57 9C60-2 49 1 45 14L34 48C39 37 50 20 55 25 60 30 46 47 56 46 62 46 68 35 68 35M66 37C86 34 84 17 73 24 64 29 58 52 75 45 85 41 94 17 89 19 85 26 101 25 101 25 100 30 87 52 100 45L110 35M108 37C126 34 126 18 115 24 107 30 102 47 112 47 123 47 137 29 145 21M127 25C136 29 134 55 149 40M124 47L148 19"/></g><path fill="#80ffd1" d="m153 1 2.5 7.5L162 11l-6.5 2.5L153 21l-2.5-7.5L144 11l6.5-2.5Z"/></svg></a><span>Sherex · 5.0</span></div><nav><a href="#recursos">Recursos</a><a href="#guia">Comandos</a><a href="#sons">Sons</a><a href="#legal">Termos e privacidade</a><a href="#painel">Painel</a><a href="#estado"><i class="dot"></i><span class="tag-online">ONLINE</span></a></nav><button id="liteToggle" class="lite-toggle" type="button" aria-pressed="false">⚡ Modo leve</button></footer>
+  </main>
+
+  <div id="cmdk" class="cmdk-backdrop" hidden role="dialog" aria-modal="true" aria-label="Busca rápida de comandos">
+    <div class="cmdk-modal">
+      <div class="cmdk-head">
+        <span aria-hidden="true">🔎</span>
+        <input id="cmdkInput" type="search" placeholder="Digite um comando (ex: voz, quiz, ranking)…" autocomplete="off">
+        <button id="cmdkClose" class="cmdk-close" type="button">ESC</button>
+      </div>
+      <div id="cmdkList" class="cmdk-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/locale.js"></script>
+  <script src="/app.js"></script>
+</body></html>
