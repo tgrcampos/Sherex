@@ -1,3 +1,4 @@
+import {entry} from './directory.js';
 import {definitions} from './slash.js';
 const slashIndex=definitions.map(({name,description,options})=>['/'+name,description,options.map(x=>x.required?'<'+x.name+'>':'['+x.name+']').join(' ')]).sort(([a],[b])=>a.localeCompare(b));
 import {currentBrazil,brazil,chartDetails,preview} from './instants.js';
@@ -91,7 +92,7 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
    else if(req.url==='/logout'){keys.delete(key);return send(204)}
    else if(req.url==='/directory'){
     if(!master)return send(403);
-    const servers=[...client.guilds.cache].map(([id,x])=>({id,name:x.name||'Servidor indisponível',members:x.memberCount??0,available:x.available!==false}))
+    const servers=[...client.guilds.cache].map(([id,x])=>({id,name:x.name||'Servidor indisponível',members:x.memberCount??0,available:x.available!==false,invite:entry(x,get)}))
       .sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
     return send(200,JSON.stringify({servers,remaining:s.exp-Date.now()}));
    }

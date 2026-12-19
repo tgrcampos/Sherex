@@ -14,7 +14,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/batalha [jogada]` | Dispute uma melhor de três contra o Sherex |
 | `/bio <texto>` | Edite sua bio |
 | `/buscarplay <titulo_ou_link>` | Busque músicas sem entrar na call |
-| `/call` | Chame o Sherex para a call |
+| `/call` | Entre em silêncio na call. Use /ouvir para conversar |
 | `/casar <pessoa>` | Convide alguém para uma dupla |
 | `/clima <cidade>` | Confira a previsão para uma cidade brasileira |
 | `/coins` | Consulte seu saldo |

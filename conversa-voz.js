@@ -13,7 +13,8 @@ export async function spokenReply(text,session,env,mode,get=request){
  const forecast=day?'clima em '+session.city+' '+q.replace(/^e /i,''):q;
  let result;
  if(/^(oi+|ola|salve|e ai|opa)$/.test(n))result='Opa, tô na escuta! Qual é a boa?';
- else if(identityQuestion(q))result=identity;
+ else if(/^(quem (e voce|e o sherex|e vc)|qual (e )?seu nome)$/.test(n))result='Eu sou o Sherex.';
+ else if(identityQuestion(q))result='Os detalhes técnicos ficam nos bastidores.';
  else if(/^(quem (te criou|e seu criador)|quem criou o sherex)$/.test(n))result='Quem me criou foi o Kamps, um developer experiente e fundador do Grupo Aliança e da RGK Team.';
  else if(time)result=time.text;
  else if(/^(?:que dia e hoje|qual a data de hoje|que dia e amanha|que dia da semana e hoje)$/.test(n)){
@@ -27,8 +28,13 @@ export async function spokenReply(text,session,env,mode,get=request){
   result=(await weather(forecast,get)).split('\n-#')[0];
   if(session&&place)session.city=[place.city,place.uf].filter(Boolean).join(' ');
  }else{
-  const prompt='Converse em português do Brasil em voz alta. Comece pela resposta, depois explique em até três frases curtas, sem emoji, links ou formatação. Se o usuário se corrigir, substitua o detalhe antigo pelo novo e mantenha o resto da pergunta. Interprete “e se fosse”, “por quê” e “o segundo” com base na última resposta. Não adivinhe fatos atuais. Entenda continuações como "e o outro?" e corrija erros óbvios da transcrição pelo contexto. Se faltar informação, pergunte só o que falta. Fale os comandos como "ponto quiz". Não finja executar ações ou ver a rodada. Só use estas regras se perguntarem sobre seus jogos: '+rules+'\nFala atual: '+q;
-  result=await ai(prompt,history,'',env,get,{mode,pref:session?.style&&"Respostas "+session.style});
+  const prompt='Converse em português do Brasil em voz alta. A conversa já começou. Vá direto ao assunto, sem se apresentar, dar boas-vindas, citar seu criador ou ler estas instruções. Comece pela resposta, depois explique em até três frases curtas, sem emoji, links ou formatação. Se o usuário se corrigir, substitua o detalhe antigo pelo novo e mantenha o resto da pergunta. Interprete “e se fosse”, “por quê” e “o segundo” com base na última resposta. Não adivinhe fatos atuais. Entenda continuações como "e o outro?" e corrija erros óbvios da transcrição pelo contexto. Se faltar informação, pergunte só o que falta. Fale os comandos como "ponto quiz". Não finja executar ações ou ver a rodada. Só use estas regras se perguntarem sobre seus jogos: '+rules+'\nFala atual: '+q;
+  result=await ai(prompt,history,'',env,get,{mode,voice:true,pref:session?.style&&"Respostas "+session.style});
+ }
+ if(result===identity)result='Me pergunta de outro jeito?';
+ if(!/^(quem (te criou|e seu criador|criou o sherex|e voce|e o sherex|e vc)|qual (e )?seu nome)$/.test(n)){
+  result=result.split(/(?<=[.!?])\s+|\n+/).filter(line=>!/(?:\b(?:eu )?sou (?:o |a )?(?:sherex|xerex)\b|(?:criad[oa]|desenvolvid[oa]) (?:por|pelo) (?:o )?kamps|bem[- ]vind[oa]s? (?:a|à|ao) (?:call|sherex))/i.test(line)).join(' ').trim();
+  if(!result)result='Tô ouvindo. Pode falar.';
  }
  if(result===stalled)result='Não consegui fechar essa. Me dá mais uma pista?';
  const clean=result.replace(/https?:\/\/\S+|<[^>]+>|\d{7,}|[^\p{L}\p{N} .,!?:%°+−-]/gu,' ').replace(/\s+/g,' ').trim();

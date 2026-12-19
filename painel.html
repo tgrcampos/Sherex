@@ -1097,6 +1097,21 @@
       color: var(--mint-text);
     }
 
+    #voiceDeck{background:radial-gradient(ellipse at 100% 0,#353d7a80,transparent 68%),#111527;padding:clamp(14px,3vw,22px);border:1px solid #39416b;border-radius:20px;margin:4px 0 18px}
+    #voiceDeck button{font:inherit;font-size:14px;font-weight:750;cursor:pointer;border:none;min-height:40px;color:#c6ccec;border-radius:11px;background:transparent}
+    #voiceDeck button:focus-visible{outline:2px solid white;outline-offset:3px}
+    #voiceDeck .deckTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0c0e1d;border-radius:14px;padding:4px}
+    #voiceDeck [aria-pressed=true]{background:#5865f2;color:white;box-shadow:0 3px 16px #5865f238}
+    .deckRow,.deckExample{display:flex;gap:16px;align-items:center}
+    .deckRow{margin:20px 0;min-height:110px}
+    .deckRow img{border-radius:50%;border:2px solid #57f287;box-shadow:0 0 18px #57f28725}
+    #deckTitle{font-size:19px;line-height:1.22;margin:0 0 5px;color:white}
+    #deckInfo{color:#c4cae1;line-height:1.5;font-size:14px;margin:0}
+    .deckExample{padding:6px 8px 6px 14px;border-radius:13px;background:#0c0e19;justify-content:space-between}
+    #deckText{white-space:normal;overflow-wrap:anywhere;color:#80f5a6;background:none;border:none;font-size:14px;padding:0}
+    #voiceDeck #deckCopy{padding:0 14px;background:#28344a;color:#93ffb5}
+    @media(max-width:520px){.deckRow{gap:10px;align-items:flex-start}.deckRow img{width:42px;height:42px}.deckExample{gap:5px}}
+    @media(prefers-reduced-motion:no-preference){#voiceDeck button{transition:background .18s ease,color .18s ease}#voiceDeck button:hover{filter:brightness(1.2)}}
     .voice-list {
       display: grid;
       gap: 12px;
@@ -2090,6 +2105,18 @@
             </div>
           </div>
         </div>
+        <section id="voiceDeck">
+          <div class="deckTabs" role="group" aria-label="Comandos de voz">
+            <button type="button" aria-pressed="false">.call</button>
+            <button type="button" aria-pressed="true">.ouvir</button>
+            <button type="button" aria-pressed="false">.fala</button>
+          </div>
+          <div class="deckRow">
+            <img alt="" width="68" height="68" src="/site-sherex-logo.jpg">
+            <div aria-live="polite"><h3 id="deckTitle">Conversa em grupo</h3><p id="deckInfo"></p></div>
+          </div>
+          <div class="deckExample"><code id="deckText">.ouvir</code><button type="button" id="deckCopy">Copiar</button></div>
+        </section>
         <div class="voice-list">
           <div class="voice-card">
             <div class="voice-head"><span>Sherex</span><code>.voz</code></div>

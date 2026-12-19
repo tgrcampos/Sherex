@@ -98,6 +98,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  if(isMi&&!room)return choices.length&&arg.startsWith('https:')?'Entre na call pra tocar o link.':searchLink(arg);
  if(!room||room.type!==ChannelType.GuildVoice)return 'Entra numa call de voz normal primeiro.';
  const id=m.guildId,running=sessions.get(id);
+ if(cmd==='call'&&running)return running.room===room.id?'Já estou aqui. Use .ouvir pra conversar.':'Já tô em outra call.';
  if(['pausar','continuar','removerfila'].includes(cmd)){
   if(!running||running.room!==room.id||running.stop)return 'Não estou tocando nessa call.';
   const allowed=item=>item?.member?.id===m.member.id||room.permissionsFor(m.member)?.has('ManageChannels');
@@ -157,6 +158,13 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  if(cmd==='ouvir'&&running?.group&&running.room===room.id&&!running.stop&&Date.now()<running.group.until){
   const live=running.group;
   if(options.joinOnly&&options.joinOnly!==live.notice)return 'Esse botão expirou. Use .ouvir.';
+  if(options.skipAnswer){
+   if(live.host!==m.member.id&&live.current!==m.member.id)return 'Só quem perguntou ou abriu a conversa pode pular.';
+   if(!live.replying||live.cut)return 'Não tem resposta tocando agora.';
+   live.cut=true;
+   running.player?.stop(true);
+   return 'Resposta interrompida. Pode continuar a conversa.';
+  }
   if(arg==='sair'){
    if(live.host===m.member.id){running.skip=true;running.capture?.abort();running.player?.stop(true);running.group=null;return 'Sessão encerrada.'}
    live.leave(m.member.id);return 'Seu microfone saiu da sessão.';
@@ -216,6 +224,11 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    if(cmd==='fala'&&!s.keepCall)s.stay=false;
    if(conversation)s.keepCall=true;
    if(staysInVoice(cmd)||conversation)s.stay=true;
+   if(cmd==='call'){
+    s.stay=true;
+    if(notify)void Promise.resolve(notify('🎧 Entrei em silêncio. Use .ouvir pra conversar ou .sair pra desconectar.')).catch(()=>{});
+    continue;
+   }
    if(cmd==='play'){
     const ctrl=s.music=new AbortController();
     s.now='Buscando '+current.label;
@@ -250,7 +263,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    if(cmd==='ouvir'){
     s.capture=new AbortController();s.speaker=member.id;
     const capture=s.capture;
-    if(conversation){conversation.resume=false;conversation.current=conversation.initial?member.id:null;}
+    if(conversation){conversation.cut=false;conversation.replying=false;conversation.resume=false;conversation.current=conversation.initial?member.id:null;}
     const valid=()=>!s.stop&&!s.skip&&!capture.signal.aborted&&(!conversation||Date.now()<conversation.until)&&options.canListen?.()!==false&&member.voice.channelId===room.id&&me.voice.channelId===room.id;
     try{
      if(conn.joinConfig.selfDeaf)conn.rejoin({selfDeaf:false});
@@ -269,6 +282,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     if(!speech||!valid()){s.group=null;if(conversation)await notify('Escuta encerrada. Use .ouvir para começar de novo.').catch(()=>{});continue;}
     await entersState(conn,V.Ready,12000);
     if(!valid()){s.group=null;continue;}
+    if(conversation)conversation.replying=true;
     void notify('🔊 '+speech).catch(()=>{});
     if(!valid()){s.group=null;continue;}
    }
@@ -298,9 +312,9 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    const active=()=>!s.skip&&!s.stop&&member.voice.channelId===room.id&&me.voice.channelId===room.id&&!s.capture?.signal.aborted;
    const prepare=part=>prepareSpeech(part,options);
    let next=synthesis?.first;
-   for(let j=0;j<parts.length&&active();j++){
+   for(let j=0;j<parts.length&&!conversation?.cut&&active();j++){
     const ready=speech?await (next??prepare(parts[j])):null;
-    if(!active())break;
+    if(!active()||conversation?.cut)break;
     if(ready?.error){
      if(conversation)conversation.resume=false;
      console.warn('Falha de síntese neural');
@@ -313,13 +327,14 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      const queued=s.queue[0];queued.synthesis??=startSpeech(queued.arg,queued.options);
     }
     player.play(speech||effect?.stream?createAudioResource(ready?.stream||speechStart(effect.stream),{inputType:StreamType.Raw,silencePaddingFrames:5}):createAudioResource(fileURLToPath(new URL('./'+file,import.meta.url)),{inputType:StreamType.OggOpus}));
-    try{await entersState(player,A.Playing,6000)}catch(e){if(s.skip)break;throw e}
+    try{await entersState(player,A.Playing,6000)}catch(e){if(s.skip||conversation?.cut)break;throw e}
     if(!speech&&active())options.remember?.({cmd,arg,effect});
     if(cmd==='meme'&&active())warmUp(id);
     if(j+1<parts.length&&active())next=prepare(parts[j+1]);
     await entersState(player,A.Idle,cmd==='funk'?125000:40000);
    }
    if(conversation){
+    conversation.replying=false;
     if(conversation.resume&&active()&&!s.queue.length&&Date.now()<conversation.until&&options.canListen?.()!==false){
      s.queue.push(current);
     }else{

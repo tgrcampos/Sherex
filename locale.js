@@ -207,7 +207,7 @@ Voz do Sherex • .voz off revoga a autorização|Manage voice consent with .voz
 Ajuste sua voz neural de 10 a 100%|Set voice volume from 10 to 100%|Ajusta el volumen del 10 al 100 %
 Padrão de 75% • ajuste até 125% com /velocidade|Default 75% · adjust up to 125% with /velocidade|75 % por defecto · hasta 125 % con /velocidade
 Escolha um dos 12 efeitos|Choose one of 12 effects|Elige uno de los 12 efectos
-Toque a apresentação|Play the intro|Reproduce la presentación
+Entre em silêncio na call|Join the call silently|Entra en silencio a la llamada
 Busque no Spotify e YouTube por nome ou link. Abra a faixa no app ou navegador.|Search Spotify and YouTube by name or link. Open the track in the app or browser.|Busca en Spotify y YouTube por nombre o enlace. Abre la pista en la app o el navegador.
 Procure a faixa no Spotify|Find the track on Spotify|Busca la pista en Spotify
 Busque no YouTube ou use .play com o link para abrir o player no site|Search YouTube or open the web player with .play and a link|Busca en YouTube o abre el reproductor con .play y un enlace

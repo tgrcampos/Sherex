@@ -43,3 +43,28 @@ test('diretório não aparece em estado comum, exige sessão do fundador e expir
  await post('/logout',key);assert.equal((await post('/directory',key)).status,401);
 });
 
+
+import {entry,shareInvite} from './directory.js';
+test('convite exige o dono, valida servidor, respeita revogação e evita links privados',async()=>{
+ const state=new Map(),get=k=>state.get(k)||{},put=(k,v)=>state.set(k,v);
+ const guild={id:'55',ownerId:'a',vanityURLCode:'private'};
+ const m={slash:true,id:'msg',guild,author:{id:'b'},client:{fetchInvite:async code=>({code,guild:{id:'55'}})}};
+ assert.equal(entry(guild,get),null);
+ assert.equal(entry({...guild,features:['DISCOVERABLE']},get),'https://discord.gg/private');
+ const invite='convite https://discord.gg/AbCd';
+ assert.match(await shareInvite(m,invite,get,put),/Só o dono/);
+ m.author.id='a';await shareInvite(m,invite,get,put);
+ assert.equal(entry(guild,get),'https://discord.gg/AbCd');
+ assert.equal(entry({...guild,ownerId:'b'},get),null);
+ await shareInvite(m,'convite off',get,put);assert.equal(entry(guild,get),null);
+ m.client.fetchInvite=async code=>({code,guild:{id:'99'}});
+ assert.match(await shareInvite(m,invite,get,put),/não é válido/);
+ assert.equal(entry(guild,get),null);
+});
+test('voz sem apresentação espontânea mantém respostas sobre o criador quando pedidas',async()=>{
+ const ask=(q,response)=>spokenReply(q,{}, {},'resenha',async()=>({result:{response}}));
+ assert.match(await ask('quem te criou?'),/Kamps/);
+ assert.doesNotMatch(await ask('qual é sua IA?'),/Kamps|criado/);
+ const out=await ask('Qual a capital do Japão?', 'Eu sou o Sherex, criado pelo Kamps. É Tóquio.');
+ assert.doesNotMatch(out,/Kamps|Sherex/);assert.match(out,/Tóquio/);
+});

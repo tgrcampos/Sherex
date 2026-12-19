@@ -13,7 +13,9 @@
 
 ## Sherex 5.1
 
-Use `/painel` e o botão **Painel web**. A aba **Servidores** fica disponível apenas para a conta proprietária do aplicativo. Os links abrem o Discord e respeitam a associação e as permissões existentes. Nenhum convite é criado.
+Use `/painel` e o botão **Painel web**. A aba **Servidores** fica disponível apenas para a conta proprietária do aplicativo. **Abrir** leva ao Discord e respeita suas permissões. **Entrar** aparece para comunidades com descoberta e URL personalizada ou quando o dono compartilha um link. Nenhum convite é criado automaticamente. O dono do servidor pode usar `/configurar` com `convite https://discord.gg/CODIGO` para compartilhar um convite existente só com o fundador por até sete dias. Use `convite off` para retirar o link. Apenas o Discord pode confirmar se o convite ainda é válido e se a entrada está liberada.
+
+Use `.call` para conectar em silêncio, sem ouvir ninguém. Com `.ouvir`, a ficha da call indica o tempo e o estado da conversa. Quem perguntou e quem iniciou podem usar **Pular resposta** sem encerrar a escuta. Use `.sair` para desconectar.
 
 ## Comunidade
 

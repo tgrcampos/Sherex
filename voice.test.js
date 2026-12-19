@@ -147,3 +147,31 @@ test('músicas entram em ordem, nota muda e é limpa, pular avança',async()=>{
  assert.deepEqual(notes,['🎵 Hava Nagila',null,'🎵 Sherex Funk',null]);
  await call(m,'sair');await done;global.idleGate=null;
 });
+
+test('call entra em silêncio e pular a resposta retorna à escuta',async()=>{
+ const client=new EventEmitter(),guild={id:'805',members:{me:{voice:{channelId:'2'}}}};
+ const room={id:'2',type:2,permissionsFor:()=>({has:()=>true}),members:[{user:{bot:false}}]};
+ const m={guildId:guild.id,guild,client,member:{id:'08',voice:{channelId:'2',channel:room}}};
+ global.conn=Object.assign(new EventEmitter(),{state:{status:1},joinConfig:{selfDeaf:true},rejoin(x){this.joinConfig=x},subscribe(){},destroy(){this.state.status=2}});
+ let plays=0,asked=0,done;
+ global.ready=Promise.resolve();global.synthesized=[];
+ global.idleGate=new Promise(r=>done=r);
+ global.player=Object.assign(new EventEmitter(),{play(){plays++},stop(){done()}});
+ const job=call(m,'call');
+ await new Promise(setImmediate);
+ assert.equal(plays,0);assert.equal(global.conn.joinConfig.selfDeaf,true);
+ global.voiceAnswer=async(receiver,id,signal,notify,valid,env,mode,session)=>{
+  if(++asked>1)return;
+  session.current=id;session.resume=true;return 'Uma resposta. Outra frase.';
+ };
+ const env={CF_ACCOUNT_ID:'x',CF_API_TOKEN:'x'},notify=async()=>{};
+ await call(m,'ouvir','',notify,env,{continuous:true,notice:'n'});
+ await new Promise(setImmediate);
+ assert.equal(plays,1);
+ const skip=who=>call(who,'ouvir','',notify,env,{joinOnly:'n',skipAnswer:true});
+ assert.match(await skip({...m,member:{...m.member,id:'09'}}),/Só quem/);
+ assert.match(await skip(m),/interrompida/);
+ await new Promise(setImmediate);
+ assert.equal(asked,2);assert.equal(plays,1);
+ await call(m,'sair');await job;global.idleGate=null;
+});

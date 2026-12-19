@@ -1,3 +1,4 @@
+import {entry} from './directory.js';
 import {community} from './community.js';
 import {alerts} from './lives.js';
 import {cleanup,purgeClick} from './limpeza.js';
@@ -177,13 +178,13 @@ export function club(client,env,bot){
   delete u.partner;delete u.duoScore;put(key(g,id),u);
  }
  client.on('interactionCreate',async i=>{
- if(i.isButton()&&['group:join','group:leave'].includes(i.customId)){
+ if(i.isButton()&&['group:join','group:leave','group:skip'].includes(i.customId)){
   const g=i.guildId,room=i.member?.voice?.channelId;
   const canListen=()=>!get(g).voice&&i.member?.voice?.channelId===room&&i.member.id===i.user.id;
   const respond=content=>i.reply({content,flags:64}).catch(()=>{});
   if(!room||!canListen()||env.GUILD_ID&&g!==env.GUILD_ID)return respond('Entre na mesma call com voz ativa.');
   const u=get(key(g,i.user.id));
-  const result=await call(i,'ouvir',i.customId==='group:join'?'':'sair',respond,env,{joinOnly:i.message.id,continuous:true,canListen,style:u.style,mode:u.mode||get(g).personality}).catch(()=>null);
+  const result=await call(i,'ouvir',i.customId==='group:leave'?'sair':'',respond,env,{skipAnswer:i.customId==='group:skip',joinOnly:i.message.id,continuous:true,canListen,style:u.style,mode:u.mode||get(g).personality}).catch(()=>null);
   return respond(result||'Sessão indisponível.');
  }
  if(i.isButton()&&i.customId.startsWith('sxdraw:'))return hub.click(i).catch(()=>{});
@@ -254,11 +255,11 @@ export function club(client,env,bot){
  if(i.customId==='sx:web')return await i.reply({content:site.issue(i.guildId,i.channelId,i.user.id),flags:64});
  const f=get(i.guildId),k=i.customId.slice(3);
  if(/^servers-\d+$/.test(k)){
-  const list=[...client.guilds.cache].map(([id,g])=>({id,name:g.name||'Servidor indisponível',memberCount:g.memberCount})).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+  const list=[...client.guilds.cache].map(([id,g])=>({id,name:g.name||'Servidor indisponível',memberCount:g.memberCount,invite:entry(g,get)})).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
   const pages=Math.max(1,Math.ceil(list.length/8)),page=Math.min(pages-1,Number(k.slice(8)));
   const nav=(label,n)=>({type:2,style:2,label,custom_id:'sx:servers-'+(n<0?pages+1:n),disabled:n<0||n>=pages});
-  const description=list.slice(page*8,page*8+8).map(x=>'['+(x.name.replace(/[^\p{L}\p{N} .-]/gu,' ').trim()||'Servidor')+'](https://discord.com/channels/'+x.id+') · '+(x.memberCount??0)+' membros').join('\n\n');
-  const result={embeds:[{color:0x5865f2,title:'Sherex 5.1 • '+list.length+' servidores',description:description||'Sem servidores disponíveis.',footer:{text:'Só você • '+(page+1)+'/'+pages+' • Links sem convite'}}],components:pages>1?[{type:1,components:[nav('Anterior',page-1),nav('Próxima',page+1)]}]:[]};
+  const description=list.slice(page*8,page*8+8).map(x=>'['+(x.name.replace(/[^\p{L}\p{N} .-]/gu,' ').trim()||'Servidor')+'](https://discord.com/channels/'+x.id+') · '+(x.memberCount??0)+' membros'+(x.invite?' · [Entrar]('+x.invite+')':' · Sem convite')).join('\n\n');
+  const result={embeds:[{color:0x5865f2,title:'Sherex 5.1 • '+list.length+' servidores',description:description||'Sem servidores disponíveis.',footer:{text:'Só você • '+(page+1)+'/'+pages+' • Abrir ou entrar com convite'}}],components:pages>1?[{type:1,components:[nav('Anterior',page-1),nav('Próxima',page+1)]}]:[]};
   if(i.message?.flags?.has?.(64)&&i.message?.embeds?.length)return await i.update(result);
   return await i.reply({...result,flags:64});
  }
@@ -526,11 +527,20 @@ export function club(client,env,bot){
   if(/@|<[^>]+>/.test(arg))return 'Use .ouvir sem marcar ninguém. A pessoa pode entrar pelo botão Participar.';
   if(/https?:|\d{7,}/i.test(arg)||arg.length>600)return 'Manda uma pergunta de até 600 caracteres sem links ou dados pessoais.';
   if(/^sair$/i.test(arg))return call(m,cmd,'sair',async()=>{},env,{continuous:true});
-  const intro='🎙️ **Sherex 5.1 • Conversa em grupo**\nUse .ouvir ou Participar para ativar seu microfone nesta sessão de até 5 min. Uma pessoa por vez, 12 s por pergunta. Envio o áudio à Cloudflare para transcrição e resposta e o texto ao Google ou à Microsoft para gerar a voz. A call ouve a resposta. Não salvo gravações. Evite dados pessoais e vozes ao fundo. Use .ouvir sair para sair ou .parar para encerrar.';
-  const notice=await m.reply({content:intro+'\nConectando… aguarde o aviso de falar.',allowedMentions:{parse:[]}});
+  const intro='🎙️ **Conversa em grupo**  ·  12 s por pergunta';
+  const until=Math.floor(Date.now()/1000)+300;
+  const card=(title,color)=>({color,title,description:'Use **Participar** para incluir seu microfone. Uma pessoa por vez. Todos na call ouvem a resposta.\n\nÁudio e pergunta enviados à Cloudflare. Texto enviado ao Google ou à Microsoft para gerar a voz. Sem gravações salvas pelo bot. Evite dados pessoais.',fields:[{name:'Tempo de sessão',value:'Até <t:'+until+':R>',inline:true},{name:'Encerrar',value:'.parar',inline:true}],footer:{text:'Sherex 5.1  •  Voz'}});
+  const notice=await m.reply({content:intro,embeds:[card('Conectando…',0x5865f2)],allowedMentions:{parse:[]}});
   const canListen=()=>!get(g).voice&&m.member.voice?.channelId===room&&m.member.id===id;
   const buttons=[{type:1,components:[{type:2,style:3,label:'Participar',custom_id:'group:join'},{type:2,style:2,label:'Sair da conversa',custom_id:'group:leave'}]}];
-  const notify=async text=>notice.edit({components:/^(🎙️|🔊|Preparando)/.test(text)?buttons:[],content:intro+'\n'+(text.startsWith('🔊')?'🔊 Respondendo na call…':text),allowedMentions:{parse:[]}});
+  const notify=async text=>{
+   const talking=text.startsWith('🔊'),listening=text.startsWith('🎙️'),thinking=text.startsWith('Preparando');
+   const live=talking||listening||thinking;
+   const title=talking?'Respondendo na call':listening?'Pode falar':thinking?'Preparando a resposta…':text;
+   const controls=buttons[0].components.slice();
+   if(talking)controls.splice(1,0,{type:2,style:1,label:'Pular resposta',custom_id:'group:skip'});
+   return notice.edit({components:live?[{type:1,components:controls}]:[],content:live?intro:text,embeds:live?[card(title,listening?0x57f287:talking?0x5865f2:0xf3bd64)]:[],allowedMentions:{parse:[]}});
+  };
   if(!canListen()){await notify('A call mudou ou a voz foi desligada.');return true}
   const result=await call(m,cmd,arg,notify,env,{...u,notice:notice.id,speaker:'sherex',mode:u.mode||f.personality,continuous:true,canListen});
   if(result)await notify(result);

@@ -1,3 +1,4 @@
+import {shareInvite} from './directory.js';
 // Optional modules. No extra gateway intents or server-wide administrator permission.
 export function tools(client,get,put,env){
  const bursts=new Map(),locks=new Set(),pending=new Map();
@@ -36,7 +37,8 @@ export function tools(client,get,put,env){
    return true;
   }
   if(cmd==='configurar'){
-   if(!f.management||id!==m.guild.ownerId)return 'Configuração disponível ao dono do servidor após autorização no painel do Kamps.';
+   if(/^convite(?:\s|$)/i.test(arg))return shareInvite(m,arg,get,put);
+   if(!f.management||id!==m.guild.ownerId)return 'Configuração disponível ao dono do servidor após autorização no painel do fundador.';
    const [feature,action]=arg.toLowerCase().split(/\s+/);
    if(!['tickets','antispam','boasvindas','salas'].includes(feature)||!['on','off'].includes(action))return 'Use .configurar tickets on neste canal. Opções • tickets, antispam, boasvindas, salas. Use off para desligar.';
    if(action==='on'&&m.channel.type!==0)return 'Escolha um canal de texto comum.';

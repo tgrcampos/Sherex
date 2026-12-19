@@ -303,18 +303,24 @@ const $ = s => document.querySelector(s);
         watcher.observe(controls,{childList:true});
         title.textContent=choose('Somente você','Only you','Solo tú')+'  ·  '+servers.length+' '+choose('servidores','servers','servidores');
         const help=document.createElement('p');
-        help.textContent=choose('Links diretos. O Discord só abre servidores a que você tem acesso.','Direct links require existing access in Discord.','Los enlaces requieren acceso previo en Discord.');
+        help.textContent=choose('Abra seu servidor ou entre com um convite disponível. Sem convite, peça acesso à equipe do servidor.','Open a server or join with an available invite. Otherwise ask its staff.','Abre un servidor o entra con una invitación disponible.');
         const search=document.createElement('input');
         search.type='search';search.placeholder=choose('Buscar servidor','Find a server','Buscar servidor');
         search.setAttribute('aria-label',search.placeholder);
         search.style.cssText='width:100%;margin:14px 0;border:1px solid #464e78;background:#111426;color:white;padding:12px;border-radius:12px';
         const list=document.createElement('div');
         list.style.cssText='max-height:410px;overflow:auto;display:grid;gap:8px';
-        box.append(help,search,list);
+        const filter=document.createElement('button');
+        filter.type='button';filter.setAttribute('aria-pressed','false');
+        const count=servers.filter(x=>x.invite).length;
+        filter.textContent=choose('Com convite','With invite','Con invitación')+' · '+count;
+        filter.style.cssText='margin:12px 0 0;cursor:pointer;border-radius:20px;background:#252c47;color:#cdd7ff;padding:8px 14px;border:1px solid #3e4972';
+        filter.onclick=()=>{const selected=filter.getAttribute('aria-pressed')!=='true';filter.setAttribute('aria-pressed',String(selected));filter.style.background=selected?'#4856ce':'#252c47';draw()};
+        box.append(help,filter,search,list);
         const draw=()=>{
           list.replaceChildren();
           const term=search.value.trim().toLowerCase();
-          for(const row of servers.filter(x=>x.name.toLowerCase().includes(term)||x.id.includes(term))){
+          for(const row of servers.filter(x=>(filter.getAttribute('aria-pressed')==='false'||x.invite)&&(x.name.toLowerCase().includes(term)||x.id.includes(term)))){
             const a=document.createElement('a');
             a.href='https://discord.com/channels/'+row.id;a.target='_blank';a.rel='noopener noreferrer';
             a.style.cssText='display:flex;align-items:center;gap:12px;padding:15px;background:#191e36;border:1px solid #343c64;border-radius:13px;color:white;overflow-wrap:anywhere';
@@ -322,7 +328,19 @@ const $ = s => document.querySelector(s);
             const total=document.createElement('span');
             total.style.cssText='margin-left:auto;font-size:13px;color:#a6b5ff;flex-shrink:0';
             total.textContent=(row.available?row.members.toLocaleString()+choose(' membros',' members',' miembros'):choose('Indisponível','Unavailable','No disponible'))+'  ↗';
-            a.append(name,total);list.append(a);
+            const item=document.createElement('div');
+            item.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;background:linear-gradient(110deg,#1d2341,#121625);border-radius:14px;border:1px solid #343c64';
+            const badge=document.createElement('span');
+            badge.textContent=Array.from(row.name.trim())[0]?.toUpperCase()||'#';
+            badge.style.cssText='width:40px;line-height:40px;text-align:center;background:#36417d;border-radius:13px;font-weight:800;color:white';
+            a.style.cssText='display:grid;min-width:100px;flex:1;gap:3px;overflow-wrap:anywhere;color:#fff';
+            total.style.marginLeft='0';total.textContent=total.textContent.replace('  ↗','')+' · '+choose('Abrir','Open','Abrir')+' ↗';
+            a.append(name,total);
+            const action=document.createElement(row.invite?'a':'span');
+            action.style.cssText='font-size:13px;border-radius:10px;padding:9px 12px;font-weight:700;'+(row.invite?'background:#57f287;color:#102818':'color:#b0b9d5;background:#252b40');
+            action.textContent=row.invite?choose('Entrar ↗','Join ↗','Entrar ↗'):choose('Sem convite','No invite','Sin invitación');
+            if(row.invite){action.href=row.invite;action.target='_blank';action.rel='noopener noreferrer'}
+            item.append(badge,a,action);list.append(item);
           }
           if(!list.childElementCount)list.textContent=choose('Nenhum servidor encontrado.','No servers found.','No hay resultados.');
         };
@@ -651,7 +669,7 @@ const $ = s => document.querySelector(s);
         ['.volume 80', 'Ajuste sua voz neural de 10 a 100%'],
         ['.velocidade 75', 'Padrão de 75% • ajuste até 125% com /velocidade'],
         ['.soundboard', 'Escolha um dos 12 efeitos'],
-        ['.call', 'Toque a apresentação'],
+        ['.call', 'Entre em silêncio na call'],
         ['.play Blinding Lights', 'Na call, toque uma versão disponível por nome, link ou MP3 anexado.'],
         ['.fila','Veja as próximas músicas'],
         ['.fila 2','Consulte a segunda página da fila'],
@@ -761,7 +779,7 @@ const $ = s => document.querySelector(s);
     }
     const notes = {
       Conversa: 'Chame o Sherex em qualquer parte da frase e continue por 3 min a cada resposta. Com .papo, a conversa fica ligada até .fim, com histórico separado em cada canal público. A Cloudflare pode receber suas mensagens e até seis trocas anteriores por 30 minutos. Evite dados pessoais.',
-      Voz: 'Use .ouvir para iniciar e .parar para encerrar. Quem estiver na call pode clicar em Participar. Uma pessoa fala por vez. Use .ouvir sair para sair. A pergunta vai para a Cloudflare. O texto vai para o serviço de voz configurado. A resposta é audível para todos na call.',
+      Voz: 'Use .call para entrar em silêncio e .ouvir para conversar. Pular resposta mantém a sessão. Use .parar para encerrar. Quem estiver na call pode clicar em Participar. Uma pessoa fala por vez. Use .ouvir sair para sair. A pergunta vai para a Cloudflare. O texto vai para o serviço de voz configurado. A resposta é audível para todos na call.',
       Perfil: 'As moedas são virtuais e só compram títulos no bot. O dia vira à meia-noite de Brasília.',
       Pesquisa: 'Mwmbl recebe o tema de “sherex web”. A Wikipédia atende pesquisas e serve de reserva. Imagens e resumos autorizados são processados na Cloudflare.'
     };
@@ -1026,6 +1044,22 @@ const $ = s => document.querySelector(s);
       resenha: '“Eita que o papo rendeu hoje! Chama a galera que a zoeira ainda nem começou.”'
     };
     let activeMode = 'gamer';
+    const deckButtons=[...document.querySelectorAll('#voiceDeck .deckTabs button')];
+    function selectVoice(index){
+      const [title,description,example]=[
+       [choose('Entrada silenciosa','Silent entry','Entrada silenciosa'),choose('O Sherex entra na call sem falar nem escutar. Use .sair para desconectar.','Join without speaking or listening. Use .sair to disconnect.','Entra sin hablar ni escuchar. Usa .sair para desconectar.'),'.call'],
+       [choose('Conversa em grupo','Group conversation','Conversación en grupo'),choose('Cada pessoa entra com Participar. Falem por vez. Pular resposta corta a fala e mantém a conversa.','Click Join and take turns. Skip a reply without ending the session.','Pulsa Participar y hablad por turnos. Puedes saltar una respuesta sin cerrar la sesión.'),'.ouvir'],
+       [choose('Leia em voz alta','Read aloud','Leer en voz alta'),choose('Escreva a frase depois do comando. O Sherex lê o texto na call sem ligar a escuta.','Type a sentence after the command to read it aloud without listening.','Escribe una frase para leerla en la llamada sin activar la escucha.'),'.fala Bora jogar mais uma?']
+      ][index];
+      deckButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+      $('#deckTitle').textContent=title;$('#deckInfo').textContent=description;$('#deckText').textContent=example;
+      $('#deckCopy').textContent=choose('Copiar','Copy','Copiar');
+    }
+    if(deckButtons.length){
+      deckButtons.forEach((button,i)=>button.onclick=()=>selectVoice(i));
+      $('#deckCopy').onclick=()=>copyCommand($('#deckText').textContent);
+      selectVoice(1);
+    }
     document.querySelectorAll('#modeTabs button').forEach(btn => {
       btn.addEventListener('click', () => {
         activeMode = btn.dataset.mode;
@@ -1217,6 +1251,7 @@ for(const b of document.querySelectorAll('[data-lang]'))b.onclick=()=>{
  if(currentSounds.length&&playing===-1)renderSounds(currentSounds,!!signature);
  $('#demoTabs button[aria-pressed="true"]').click();
  $('#modeTabs button[aria-pressed="true"]').click();
+ $('#voiceDeck button[aria-pressed="true"]')?.click();
  $('#question50').textContent=t(practiceRounds[round][0]);
  $('#practiceResult').textContent='';
  $('#msg').textContent='';
