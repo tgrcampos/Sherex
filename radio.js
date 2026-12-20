@@ -66,16 +66,33 @@ export function publicAudio(site,query,artist,signal,offset=0){
  });
 }
 
-export async function firstAvailable(q,artist,reader,signal){
- const controllers=[new AbortController(),new AbortController()];
- const calls=['sc','ym'].map(async(site,i)=>{
-  const r=await reader(site,q,artist,AbortSignal.any([signal,controllers[i].signal]));
-  if(!r)throw Error('indisponível');
-  return {r,i};
+async function fastAudius(q,artist,signal){
+ const track=await playable(artist?q+' | '+artist:q,signal,'audius');
+ if(!track)return;
+ const source=await trackStream(track,signal);
+ if(!source.readableLength)await new Promise((resolve,reject)=>{
+  source.once('readable',resolve);
+  source.once('close',reject);
+  source.once('error',reject);
+ });
+ if(source.readableLength)return {track,source};
+}
+export async function firstAvailable(q,artist,reader,signal,extra=reader===publicAudio?fastAudius:null){
+ const sites=['sc','ym'];
+ if(extra)sites.push('audius');
+ const controllers=sites.map(()=>new AbortController());
+ const calls=sites.map(async(site,i)=>{
+  const combined=AbortSignal.any([signal,controllers[i].signal]);
+  const deadline=site==='audius'?setTimeout(()=>controllers[i].abort(),8500):null;
+  try{
+   const r=await (site==='audius'?extra(q,artist,combined):reader(site,q,artist,combined));
+   if(!r||combined.aborted)throw Error('offline');
+   return {r,i};
+  }catch(e){controllers[i].abort();throw e}finally{clearTimeout(deadline)}
  });
  try{
   const {r,i}=await Promise.any(calls);
-  controllers[1-i].abort();
+  controllers.forEach((c,j)=>{if(i!==j)c.abort()});
   return r;
  }catch{return}
 }
@@ -130,7 +147,7 @@ export async function playback(arg,options,signal,reader=publicAudio){
   if(yt||signal.aborted)return yt;
  }
  const query=artist?q+' | '+artist:q;
- const candidate=await playable(query,AbortSignal.any([signal,AbortSignal.timeout(13000)])).catch(()=>null);
+ const candidate=await playable(query,AbortSignal.any([signal,AbortSignal.timeout(13000)]),data.y?'all':'archive').catch(()=>null);
  if(candidate){if(data.y)candidate.alternate=true;return ordinary(candidate)}
 
 }

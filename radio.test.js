@@ -71,3 +71,24 @@ test('DJ • usa YouTube Music e cancela a busca que ficou para trás',async()=>
  const r=await playback('https://music.youtube.com/watch?v=bESGLojNYSo',{},signal,async site=>({site}));
  assert.equal(r.site,'music');
 });
+test('DJ cancela as duas buscas lentas quando a terceira inicia',async()=>{
+ const {firstAvailable}=await import('./radio.js');
+ const cancelled=[];
+ const result=await firstAvailable('Mds','Kawe',(site,q,a,sig)=>new Promise(resolve=>{
+  sig.onabort=()=>{cancelled.push(site);resolve()};
+ }),signal,async(q,a,sig)=>({q,a,sig}));
+ assert.deepEqual(cancelled,['sc','ym']);
+ assert.equal(result.sig.aborted,false);
+});
+test('Audius recusa remix e artista errado antes da disputa',async()=>{
+ const {playable}=await import('./music.js');
+ const previous=global.fetch;
+ const row={title:'Mds',user:{name:'Kawe'},duration:126,is_streamable:true,id:'abc'};
+ const rows=[{...row,title:'Mds remix'},{...row,user:{name:'Kawe Cover'}}];
+ global.fetch=async()=>({ok:true,json:async()=>({data:rows})});
+ try{
+  assert.equal(await playable('Mds | Kawe',signal,'audius'),undefined);
+  rows.push(row);
+  assert.equal((await playable('Mds | Kawe',signal,'audius')).audius,'abc');
+ }finally{global.fetch=previous}
+});

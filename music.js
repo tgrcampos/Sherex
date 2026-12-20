@@ -48,7 +48,7 @@ export async function findTrack(arg,signal){
   return {url:root+'/download/'+id+'/'+encodeURIComponent(file.name),name:clean(file.title||doc.title)+' · '+clean(doc.creator)+'\n<'+root+'/details/'+id+'> · <'+license+'>'};
  }
 }
-export async function playable(arg,signal){
+export async function playable(arg,signal,mode='all'){
  if(/^arquivo\s/i.test(arg))return findTrack(arg.replace(/^arquivo\s+/i,''),signal);
  if(/^(?:hava nagila|israel|funk|sherex funk)$/i.test(arg))return findTrack(arg,signal);
  const {songTitle}=await import('./busca-musica.js');
@@ -70,16 +70,24 @@ export async function playable(arg,signal){
    const sameTitle=norm(name)===norm(title);
    const version=norm(name).startsWith(norm(title)+' ')&&/^(?:remix|cover|ao vivo|live|acustico|versao|sped up|slowed|remaster)\b/.test(norm(name).slice(norm(title).length+1));
    if(pct<0.8||!matchesAuthor(name+' '+artist)||tokens.length===1&&!author&&!sameTitle&&!version||!tokens.some(w=>norm(name).split(' ').includes(w)))continue;
+   if(mode==='audius'){
+    const variant=/\b(remix|cover|live|ao vivo|acustico|versao|sped up|slowed|instrumental|karaoke|edit|bootleg|mashup|preview|snippet)\b/g;
+    if(!t.duration||t.duration<45||pct<1||!artist||author&&norm(artist)!==norm(author))continue;
+    if((norm(name).match(variant)||[]).some(v=>!norm(query).includes(v)))continue;
+    if(!sameTitle&&![name+' '+artist,artist+' '+name].some(v=>norm(v)===norm(title)))continue;
+   }
    const score=pct*10+(norm(name)===norm(title)?5:0)+(artist&&norm(query).includes(norm(artist))?3:0);
    const link=/^\/[\w.-]+\/[\w.-]+$/.test(t.permalink)?'\n<https://audius.co'+t.permalink+'>':'';
-   rows.push({score,audius:t.id,name:name+' · '+artist+' (Audius)'+link});
+   rows.push({score,duration:Math.round(t.duration),audius:t.id,name:name+' · '+artist+' (Audius)'+link});
   }
   return rows.sort((a,b)=>b.score-a.score)[0];
  }
+ if(mode!=='archive'){
  const searches=[audio(clean(title+' '+author)).catch(()=>null)];
  if(author)searches.push(audio(title).catch(()=>null));
  const [hit]= (await Promise.all(searches)).filter(Boolean).sort((a,b)=>b.score-a.score);
- if(hit)return hit;
+ if(hit||mode==='audius')return hit;
+ }
  const candidate=await findTrack(author?'('+title+') ('+author+')':title,signal);
  if(!candidate)return;
  const line=candidate.name.split('\n')[0];
