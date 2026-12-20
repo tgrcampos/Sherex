@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {formatVoice,natural} from './sounds.js';
-import {readFileSync} from 'node:fs';
+
 const raw=Buffer.alloc(48000);
 for(let i=0;i<24000;i++)raw.writeInt16LE(Math.round(Math.sin(i*440*Math.PI/12000)*9000),2*i);
 test('voz mono 24k vira estéreo 48k, 75%, sem estalo final',async()=>{
@@ -13,7 +13,16 @@ test('voz mono 24k vira estéreo 48k, 75%, sem estalo final',async()=>{
  for(let i=0;i<pcm.length;i+=4)assert.equal(pcm.readInt16LE(i),pcm.readInt16LE(i+2));
 });
 test('decodifica WAV com metadados e rejeita PCM incompleto',async()=>{
- const source=readFileSync('mel.wav');
+ // WAVE mono com um bloco JUNK para testar o deslocamento dos dados.
+ const header=Buffer.alloc(56);
+ header.write('RIFF');header.writeUInt32LE(raw.length+48,4);
+ header.write('WAVEfmt ',8);header.writeUInt32LE(16,16);
+ header.writeUInt16LE(1,20);header.writeUInt16LE(1,22);
+ header.writeUInt32LE(24000,24);header.writeUInt32LE(48000,28);
+ header.writeUInt16LE(2,32);header.writeUInt16LE(16,34);
+ header.write('JUNK',36);header.writeUInt32LE(4,40);
+ header.write('data',48);header.writeUInt32LE(raw.length,52);
+ const source=Buffer.concat([header,raw]);
  const out=await formatVoice(source);
  assert.ok(out.length>48000);
  assert.ok(out.subarray(-19200).every(b=>!b));
