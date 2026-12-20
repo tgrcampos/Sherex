@@ -59,11 +59,14 @@ async function geminiTTS(clean,options){
  return formatVoice(raw,options);
 }
 const pronounce=new Map(Object.entries({
- 'rgk':'érre gê cá','ia':'i á','fps':'éfe pê ésse','cpu':'cê pê u','gpu':'gê pê u','pc':'pê cê','xp':'xis pê','gb':'giga bytes','br':'bê érre','discord':'Discórdi','online':'on láine','afk':'á éfe cá','pvp':'pê vê pê','pq':'por que','vlw':'valeu','pfv':'por favor','msg':'mensagem','vdd':'verdade','hj':'hoje','vc':'você','vcs':'vocês','tbm':'também','dps':'depois','oq':'o que','qnd':'quando','q':'que','kd':'cadê','obg':'obrigado','dnv':'de novo'
+ 'rgk':'érre gê cá','ia':'i á','fps':'éfe pê ésse','cpu':'cê pê u','gpu':'gê pê u','pc':'pê cê','xp':'xis pê','gb':'giga bytes','br':'bê érre','discord':'Discórdi','online':'on láine','afk':'á éfe cá','pvp':'pê vê pê','pq':'por que','vlw':'valeu','pfv':'por favor','msg':'mensagem','vdd':'verdade','hj':'hoje','vc':'você','vcs':'vocês','tbm':'também','dps':'depois','oq':'o que','qnd':'quando','q':'que','kd':'cadê','obg':'obrigado','dnv':'de novo','flw':'falou','slk':'cê é louco','msm':'mesmo','gnt':'gente','cmg':'comigo','ctz':'certeza','pprt':'papo reto','mdss':'meu Deus','ngm':'ninguém','tb':'também','bjs':'beijos'
 }));
 const letters='á bê cê dê é éfe gê agá i jota cá éle ême êne ó pê quê érre ésse tê u vê dáblio xis ípsilon zê'.split(' ');
 export function cleanText(text){
- return text.replace(/\bsoletr(?:a|e|ar)\s+([a-z]{1,28})\b/gi,(_,word)=>word.toLowerCase().split('').map(l=>letters[l.charCodeAt(0)-97]).join(', '))
+ return text.replace(/https?:\/\/\S+|<[@#][!&]?\d+>|<a?:\w+:\d+>/gi,' ')
+ .replace(/\b(\d+)\s*ms\b/gi,'$1 milissegundos')
+ .replace(/\b(\d+)\s*%/g,'$1 por cento')
+ .replace(/\bsoletr(?:a|e|ar)\s+([a-z]{1,28})\b/gi,(_,word)=>word.toLowerCase().split('').map(l=>letters[l.charCodeAt(0)-97]).join(', '))
  .replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g,(_,h,m)=>Number(h)+(Number(h)===1?' hora':' horas')+(Number(m)?' e '+Number(m)+(Number(m)===1?' minuto':' minutos'):''))
  .replace(/\b(\d+)\s*GB\b/gi,'$1 gigabytes')
  .replace(/(?<![\p{L}\d])[a-z]+(?![\p{L}\d])/giu,w=>w.toLowerCase()==='ia'&&w!=='IA'?w:pronounce.get(w.toLowerCase())||w)
@@ -100,7 +103,7 @@ export async function natural(text,options={}){
  const backup=new Promise((resolve,reject)=>{
    let started=false;
    function start(){if(!started){started=true;edge().then(resolve,reject)}}
-   timer=setTimeout(start,550);
+   timer=setTimeout(start,140);
    primary.catch(start);
  });
  try{return await Promise.any([primary,backup])}finally{clearTimeout(timer)}
@@ -108,25 +111,27 @@ export async function natural(text,options={}){
 let resumeAt=0;
 const cache=new Map();
 const lanes=[Promise.resolve(),Promise.resolve()];
-let cursor=0;
+const depth=[0,0];
 export async function speak(text,strict=false,options={}){
- const lane=cursor++%lanes.length;
+ const lane=depth[0]<=depth[1]?0:1;
+ depth[lane]++;
  const job=lanes[lane].then(async()=>{
   let pcm;
-  const key=options.cacheScope&&JSON.stringify([options.cacheScope,text,options.velocidade]);
+  const key=options.cacheScope&&JSON.stringify([options.cacheScope,text,options.velocidade,options.speaker,options.preview]);
   if(key&&cache.has(key))pcm=Buffer.from(cache.get(key));
   else{
    pcm=await natural(text,options);
-   if(key&&pcm.length<900000){
-    if(cache.size>=6)cache.delete(cache.keys().next().value);
-    cache.set(key,Buffer.from(pcm));
-    setTimeout(()=>cache.delete(key),60000).unref();
+   if(key&&pcm.length<=1600000){
+    if(cache.size>=4)cache.delete(cache.keys().next().value);
+    const clip=Buffer.from(pcm);
+    cache.set(key,clip);
+    setTimeout(()=>{if(cache.get(key)===clip)cache.delete(key)},60000).unref();
    }
   }
   const gain=(options.volume??100)/100;
   if(gain<1)for(let i=0;i<pcm.length;i+=2)pcm.writeInt16LE(Math.round(pcm.readInt16LE(i)*gain),i);
   return Readable.from([pcm]);
  });
- lanes[lane]=job.then(()=>{},()=>{});
+ lanes[lane]=job.then(()=>{},()=>{}).finally(()=>{depth[lane]--});
  return job;
 }

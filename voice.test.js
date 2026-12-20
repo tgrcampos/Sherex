@@ -191,8 +191,8 @@ test('DJ • só reutiliza áudio completo no mesmo servidor e detecta cortes',a
  const track={duration:30,publicLink:'https://soundcloud.com/a/b'};
  assert.ok(interrupted(track,20));assert.ok(!interrupted(track,29));
  let count=0;
- const play=async(scope,seconds)=>{
-  const item={scope,arg:'Mds',options:{}};
+ const play=async(scope,seconds,arg='Mds')=>{
+  const item={scope,arg,options:{}};
   const job=prepareTrack(item,async()=>{
    count++;
    const data=Buffer.alloc(40);
@@ -205,4 +205,9 @@ test('DJ • só reutiliza áudio completo no mesmo servidor e detecta cortes',a
  };
  await play('s1',10);await play('s1',30);await play('s1',30);assert.equal(count,2);
  await play('s2',30);assert.equal(count,3);
+ await play('s2',30,'  MDS  ');assert.equal(count,3);
+ await play('s2',30,'https://youtu.be/abcdef12345');
+ await play('s2',30,'https://youtu.be/ABCDEF12345');assert.equal(count,5);
+ delete track.publicLink;track.audius='ABC';
+ await play('s3',30,'Poker  Face');await play('s3',30,'poker face');assert.equal(count,6);
 });

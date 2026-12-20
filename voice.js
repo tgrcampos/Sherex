@@ -16,7 +16,9 @@ const recentTracks=new Map();
 const forget=key=>{clearTimeout(recentTracks.get(key)?.timer);recentTracks.delete(key)};
 export function prepareTrack(item,resolve=playback){
  const ctrl=new AbortController();
- const key=!item.options.saved&&!item.options.attachment&&item.scope&&JSON.stringify([item.scope,item.arg.trim()]);
+ const request=item.arg.trim();
+ const canonical=/https?:|spotify:/i.test(request)?request:request.replace(/\s+/g,' ').toLowerCase();
+ const key=!item.options.saved&&!item.options.attachment&&item.scope&&JSON.stringify([item.scope,canonical]);
  const cached=key&&recentTracks.get(key);
  if(cached)return {ctrl,promise:Promise.resolve({track:cached.track,source:Readable.from(cached.blocks,{objectMode:false})})};
  const promise=resolve(item.arg,item.options,ctrl.signal).then(result=>{
@@ -27,7 +29,7 @@ export function prepareTrack(item,resolve=playback){
   const audio=new Transform({highWaterMark:2*1024*1024,
    transform(chunk,_,done){
     bytes+=chunk.length;
-    if(key&&result.track.publicLink&&bytes<=4000000)blocks.push(chunk);
+    if(key&&(result.track.publicLink||result.track.audius)&&bytes<=4000000)blocks.push(chunk);
     else blocks.length=0;
     done(null,chunk);
    },

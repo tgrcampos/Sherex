@@ -38,3 +38,8 @@ test('pronúncia no contexto, horários, siglas e soletração',async()=>{
  assert.equal(cleanText('soletra RGK'),'érre, gê, cá');
  assert.equal(cleanText('vc tem 28 GB'),'você tem 28 gigabytes');
 });
+
+test('voz lê gírias, latência e porcentagens sem anunciar IDs',async()=>{
+ const {cleanText}=await import('./sounds.js');
+ assert.equal(cleanText('pprt gnt, 20ms e 75% <@123456789>'),'papo reto gente, 20 milissegundos e 75 por cento');
+});

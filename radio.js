@@ -77,18 +77,26 @@ async function fastAudius(q,artist,signal){
  });
  if(source.readableLength)return {track,source};
 }
-export async function firstAvailable(q,artist,reader,signal,extra=reader===publicAudio?fastAudius:null){
+export async function firstAvailable(q,artist,reader,signal,extra=reader===publicAudio?fastAudius:null,preferYT=false){
  const sites=['sc','ym'];
  if(extra)sites.push('audius');
  const controllers=sites.map(()=>new AbortController());
+ let release;
+ const headStart=new Promise(resolve=>{release=resolve});
  const calls=sites.map(async(site,i)=>{
   const combined=AbortSignal.any([signal,controllers[i].signal]);
+  if(site==='ym'&&reader===publicAudio&&!preferYT){
+   // Give the warm reader CPU time before starting a second Python process.
+   const timer=setTimeout(release,4500);
+   try{await headStart}finally{clearTimeout(timer)}
+   combined.throwIfAborted();
+  }
   const deadline=site==='audius'?setTimeout(()=>controllers[i].abort(),8500):null;
   try{
    const r=await (site==='audius'?extra(q,artist,combined):reader(site,q,artist,combined));
    if(!r||combined.aborted)throw Error('offline');
    return {r,i};
-  }catch(e){controllers[i].abort();throw e}finally{clearTimeout(deadline)}
+  }catch(e){controllers[i].abort();throw e}finally{clearTimeout(deadline);if(site==='sc')release()}
  });
  try{
   const {r,i}=await Promise.any(calls);
@@ -136,8 +144,8 @@ export async function playback(arg,options,signal,reader=publicAudio){
  if(!title||signal.aborted)return;
  const [q,who='']=title.split('·').map(x=>x.trim());
  const artist=who.split(',')[0].trim();
- const preferYT=/^(?:yt|youtube)\s+/i.test(arg);
- const sc=await firstAvailable(q,artist,reader,signal);
+ const preferYT=/^(?:ytm|yt|youtube)\s+/i.test(arg);
+ const sc=await firstAvailable(q,artist,reader,signal,undefined,preferYT);
  if(data.y&&sc)sc.track.alternate=true;
  if(sc||signal.aborted)return sc;
  if(!data.y&&!preferYT&&song?.y){

@@ -116,12 +116,15 @@ class Radio(YoutubeDL):
             pool.shutdown(wait=False,cancel_futures=True)
 
 def main():
-    opts = dict(quiet=True, no_warnings=False, logger=Log(), cachedir=False, noplaylist=True,
+    opts = dict(quiet=True, no_warnings=False, logger=Log(), cachedir=str(package.parent / '.radio-cache'), noplaylist=True,
                 outtmpl='-', format='bestaudio/best', socket_timeout=6, retries=2, concurrent_fragment_downloads=3, fragment_retries=1,
                 extractor_retries=0, hls_prefer_native=True, skip_unavailable_fragments=False,
                 js_runtimes={'node':{}}, fixup='never', noprogress=True, extract_flat='in_playlist')
+    opts['extractor_args']={'soundcloud':{'formats':['hls_aac']}}
     with Radio(opts) as app:
         if sys.argv[1]=='wait':
+            # Import the search and track extractors before the first request.
+            from yt_dlp.extractor import soundcloud
             event(ready=True)
             line=sys.stdin.readline()
             if not line: return
@@ -136,7 +139,7 @@ def main():
             if site=='ym':
                 search='https://music.youtube.com/search?q='+quote_plus((query+' '+artist).strip())+'&sp=EgWKAQIIAWoKEAoQAxAEEAkQBQ%3D%3D'
                 app.params['playlistend']=6
-            results=app.extract_info(search, download=False)
+            results=app.extract_info(search, download=False, ie_key='SoundcloudSearch' if site=='sc' else None)
             entries=[x for x in results.get('entries',[]) if x and (rank(x,query,artist)>=0 or site=='ym' and words(x.get('title'))==words(query))]
             urls=[]
             for item in sorted(entries,key=lambda x:rank(x,query,artist),reverse=True):
@@ -150,10 +153,19 @@ def main():
             event(matches=len(urls))
         for url in urls[:2 if site=='sc' else 1]:
             try:
-                app.extract_info(url,download=True)
+                app.extract_info(url,download=True,ie_key='Soundcloud' if site in ('sc','sound') else None)
             except Exception:
                 if app.started: raise
             if app.started: break
+        if not app.started and site in ('sc','sound') and urls:
+            # Some tracks have no AAC rendition. Try the full format set.
+            with Radio(dict(opts, extractor_args={})) as fallback:
+                for url in urls[:2]:
+                    try:
+                        fallback.extract_info(url,download=True,ie_key='Soundcloud')
+                    except Exception:
+                        if fallback.started: raise
+                    if fallback.started: break
 
 try:
     main()
