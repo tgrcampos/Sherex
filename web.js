@@ -1441,10 +1441,22 @@ function drawStudio(){
  }
 }
 drawStudio();
-fetch('/emotes').then(r=>r.json()).then(items=>{
- icons52=items.filter(x=>/^\d+$/.test(x.id)).sort((a,b)=>Number(b.name==='oi')-Number(a.name==='oi'));
- if(tab52===0)drawStudio();
-}).catch(()=>{});
+async function loadStudioEmotes(){
+ for(const delay of [0,4000,10000,22000,35000]){
+  if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+  try{
+   const res=await fetch('/emotes',{cache:'no-store',signal:AbortSignal.timeout(7000)});
+   if(!res.ok)continue;
+   const items=await res.json();
+   if(!Array.isArray(items))continue;
+   icons52=items.filter(x=>/^\d+$/.test(x?.id)).sort((a,b)=>Number(b.name==='oi')-Number(a.name==='oi'));
+  }catch{continue}
+  if(!icons52.length)continue;
+  if(tab52===0)drawStudio();
+  return;
+ }
+}
+void loadStudioEmotes();
 function renderMetrics(d){
  const box=ui52('div','measure52');
  controls.append(box);
