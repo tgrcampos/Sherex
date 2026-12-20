@@ -670,7 +670,10 @@ const $ = s => document.querySelector(s);
         ['.velocidade 75', 'Padrão de 75% • ajuste até 125% com /velocidade'],
         ['.soundboard', 'Escolha um dos 12 efeitos'],
         ['.call', 'Entre em silêncio na call'],
-        ['.play Blinding Lights', 'Na call, toque uma versão disponível por nome, link ou MP3 anexado.'],
+        ['.play Blinding Lights', 'Busque por nome ou anexe áudio e vídeo de até 45 MB'],
+        ['.play Mds | Kawe','Combine o título com o nome do artista'],
+        ['.play youtube (título) (canal)','Tente o áudio de um vídeo na call ou cole o link'],
+        ['.play https://open.spotify.com/track/0QglpM23kl9ldvVdoYNZwF','Identifique uma música do Spotify e busque uma versão disponível'],
         ['.agora','Veja a faixa atual e a próxima'],
         ['.misturar','Embaralhe as músicas da fila'],
         ['.fila','Veja as próximas músicas'],
@@ -704,9 +707,12 @@ const $ = s => document.querySelector(s);
         ['.dica','Peça uma pista no quiz ou na forca'],
         ['.resposta A','Envie seu palpite no quiz'],
         ['.letra a','Tente uma letra ou a palavra inteira'],
+        ['.quiz geo','Escolha geo, ciencia ou contas'],
+        ['.forca gamer','Escolha gamer, comida ou bichos'],
+        ['.batalha md5','Vença três rodadas para ganhar a série'],
         ['.quiz', 'Responda direto no chat em até 90 segundos'],
         ['.forca', 'Adivinhe com .letra a'],
-        ['.stop', 'Ordene os cinco números com .stop 35124 em até 60 segundos'],
+        ['.stop', 'Envie os cinco números no chat em até 60 segundos'],
         ['.casar @amigo', 'Faça um convite fictício com aceite'],
         ['.divorciar', 'Desfaça a dupla'],
         ['.ship @A @B', 'Combine dois amigos'],
@@ -814,7 +820,7 @@ const $ = s => document.querySelector(s);
     };
     let current = 'Conversa';
     const drawArena=(()=>{
-      let kind='velha',board=tabuleiro(kind),timer;
+      let kind='velha',board=tabuleiro(kind),timer,hard=false;
       const scores={velha:[0,0],conecta:[0,0]};
       function reset(k){
         clearTimeout(timer);
@@ -826,10 +832,12 @@ const $ = s => document.querySelector(s);
         if(!board.play(i))return;
         if(board.win.length)scores[kind][board.turn-1]++;
         draw();
-        if(!board.end&&board.turn===2)timer=setTimeout(()=>move(board.suggest()),300);
+        if(!board.end&&board.turn===2)timer=setTimeout(()=>move(board.suggest(hard)),300);
       }
       function draw(){
         const three=kind==='velha',b=board,[me,cpu]=scores[kind];
+        $('#aLevel').textContent=hard?choose('Difícil','Hard','Difícil'):choose('Normal','Normal','Normal');
+        $('#aLevel').setAttribute('aria-pressed',hard);
         $('#aThree').textContent=choose('Jogo da velha','Tic-tac-toe','Tres en raya');
         $('#aFour').textContent=choose('Conecta 4','Connect 4','Conecta 4');
         $('#aThree').setAttribute('aria-pressed',three);
@@ -854,6 +862,7 @@ const $ = s => document.querySelector(s);
           btn.setAttribute('aria-label',choose('Coluna ','Column ','Columna ')+(1+i%b.n)+choose(', linha ',', row ',', fila ')+(1+Math.floor(i/b.n))+' • '+[choose('livre','empty','libre'),choose('você','you','tú'),'Sherex'][p]);
         });
       }
+      $('#aLevel').onclick=()=>{hard=!hard;reset(kind)};
       $('#aAgain').onclick=()=>reset(kind);
       $('#aThree').onclick=()=>{if(kind!=='velha')reset('velha')};
       $('#aFour').onclick=()=>{if(kind!=='conecta')reset('conecta')};
@@ -1097,6 +1106,18 @@ const $ = s => document.querySelector(s);
       resenha: '“Eita que o papo rendeu hoje! Chama a galera que a zoeira ainda nem começou.”'
     };
     let activeMode = 'gamer';
+    function djPanel(){
+      const field=$('#dj51 input');
+      $('#dj51 h3').textContent=choose('Qual vai tocar na call?','What’s playing next?','¿Qué sonará en la llamada?');
+      $('#dj51 p').textContent=choose('Cole o link de uma faixa do Spotify ou de um vídeo do YouTube. Copie o comando para o Discord. Se o original estiver indisponível, confira a fonte da versão encontrada. Para tocar seu arquivo, anexe áudio ou vídeo ao .play.','Paste a Spotify track or YouTube video link. Copy the command to Discord. If the original is unavailable, check the source of the match. You can attach audio or video to .play.','Pega un enlace de Spotify o YouTube. Copia el comando en Discord. Si el original no está disponible, revisa la fuente de la versión encontrada. Puedes adjuntar audio o video a .play.');
+      field.placeholder=choose('Título, artista ou link','Song, artist or link','Canción, artista o enlace');
+      field.setAttribute('aria-label',field.placeholder);
+      $('#dj51 button').textContent=choose('Copiar .play','Copy .play','Copiar .play');
+      $('#dj51 output').textContent='.play '+(field.value.trim().replace(/^\.play\s+/i,'')||'Mds | Kawe');
+    }
+    $('#dj51 input').oninput=djPanel;
+    $('#dj51').onsubmit=e=>{e.preventDefault();copyCommand($('#dj51 output').textContent)};
+    djPanel();
     const deckButtons=[...document.querySelectorAll('#voiceDeck .deckTabs button')];
     function selectVoice(index){
       const [title,description,example]=[
@@ -1207,7 +1228,7 @@ showVideo();
 
     for(const btn of document.querySelectorAll('[data-shortcut]'))btn.addEventListener('click',()=>copyCommand(btn.dataset.shortcut));
     const practiceRounds=[['Quantos segundos tem um minuto?','60'],['Qual é a capital do Brasil?','Brasília'],['Quantos lados tem um hexágono?','6'],['Qual é o planeta vermelho?','Marte'],['Qual é a raiz quadrada de 81?','9']];
-    let round=0;
+    let round=0,chain=0,personal=0;
     $('#practice').addEventListener('submit',event=>{
       event.preventDefault();
       const field=$('#guess50'),feedback=$('#practiceResult');
@@ -1215,6 +1236,8 @@ showVideo();
       if(!field.value.trim())return;
       const correct=normalize(field.value.trim().replace(/[.!?]+$/,''))===normalize(answer);
       feedback.textContent=correct?choose('Acertou! Próxima pergunta 👆','Correct! Next question 👆','¡Correcto! Otra pregunta 👆'):choose('Era '+answer+'. Tente a próxima!','It was '+answer+'. Try the next one!','Era '+answer+'. ¡Prueba otra!');
+      chain=correct?chain+1:0;personal=Math.max(chain,personal);
+      feedback.textContent+=choose(' • Série ',' • Streak ',' • Racha ')+chain+choose(' · Recorde ',' · Best ',' · Récord ')+personal;
       round=(round+1)%practiceRounds.length;
       $('#question50').textContent=t(practiceRounds[round][0]);
       field.value='';field.focus();
@@ -1302,7 +1325,7 @@ for(const b of document.querySelectorAll('[data-lang]'))b.onclick=()=>{
  renderGuide();
  if(lastState&&form.hidden)render(lastState);
  if(currentSounds.length&&playing===-1)renderSounds(currentSounds,!!signature);
- $('#demoTabs button[aria-pressed="true"]').click();drawArena();
+ $('#demoTabs button[aria-pressed="true"]').click();drawArena();djPanel();
  $('#modeTabs button[aria-pressed="true"]').click();
  $('#voiceDeck button[aria-pressed="true"]')?.click();
  $('#question50').textContent=t(practiceRounds[round][0]);

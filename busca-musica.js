@@ -5,8 +5,8 @@ const spotify=id=>'https://open.spotify.com/track/'+id;
 const youtube=id=>'https://www.youtube.com/watch?v='+id;
 const button=(label,url)=>({type:2,style:5,label,url});
 const safe=s=>String(s||'').replace(/[<>@*_~\x60\[\]\\\r\n]/g,' ').replace(/\s+/g,' ').trim().slice(0,110);
-function input(arg){
- const raw=arg.trim().replace(/^(?:spotify|sp|yt|youtube)(?:\s+|$)/i,'').trim().replace(/^<([^>]+)>$/,'$1');
+export function input(arg){
+ const raw=arg.trim().replace(/^<([^>]+)>$/,'$1').replace(/^(?:spotify|sp|yt|youtube)(?:\s+|$)/i,'').trim().replace(/^<([^>]+)>$/,'$1');
  const sp=raw.match(/^(?:https?:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/|spotify:track:)([A-Za-z0-9]{22})(?:[?#].*)?$/i);
  if(sp)return {s:sp[1]};
  if(/^https?:\/\//i.test(raw)){
@@ -68,11 +68,36 @@ async function lookup(data,readText){
   item.s??=html.match(/open\.spotify\.com\/track\/([a-zA-Z0-9]{22})/)?.[1];
   item.y??=html.match(/(?:youtu\.be\/|youtube\.com\/watch\?v=)([\w-]{11})/)?.[1];
   const title=html.match(/<title[^>]*>([^<]+) by ([^<]+)<\/title>/i);
-  if(!item.name&&title)item.name=safe(title[1])+' · '+safe(title[2]);
+  if(!item.name&&title){item.name=safe(title[1])+' · '+safe(title[2]);item.song=true}
  }catch{}
+ if(!item.name&&data.s){
+  try{
+   const html=await readText(spotify(data.s),AbortSignal.timeout(3500));
+   const title=html.match(/<title[^>]*>([^<]+) - song(?: and lyrics)? by ([^<]+) \| Spotify/i);
+   if(title)item.name=safe(title[1])+' · '+safe(title[2]);
+  }catch{}
+ }
  if(!item.name){
   const url=data.s?'https://open.spotify.com/oembed?url='+encodeURIComponent(spotify(data.s)):'https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(youtube(data.y));
-  try{item.name=safe(JSON.parse(await readText(url,signal)).title)}catch{}
+  try{item.name=safe(JSON.parse(await readText(url,AbortSignal.timeout(3000))).title)}catch{}
+ }
+ return item;
+}
+export async function identify(data){
+ const key=JSON.stringify(data);
+ const hit=cache.get(key);
+ if(hit&&hit.until>Date.now())return hit.promise;
+ if(data.s){
+  try{
+   const page=await read(spotify(data.s),AbortSignal.timeout(2600));
+   const found=page.match(/<title[^>]*>([^<]+) - song(?: and lyrics)? by ([^<]+) \| Spotify/i);
+   if(found)return {...data,name:safe(found[1])+' · '+safe(found[2])};
+  }catch{}
+ }
+ const item=await lookup(data,read);
+ if(item.name){
+  if(cache.size>=150)cache.delete(cache.keys().next().value);
+  cache.set(key,{until:Date.now()+600000,promise:Promise.resolve(item)});
  }
  return item;
 }
@@ -83,7 +108,7 @@ export async function songTitle(arg){
   const {title,creator}=parseTrack(arg.replace(/^(?:spotify|sp|youtube|yt)\s+/i,''));
   return creator?title+' · '+creator:data.q;
  }
- const hit=await lookup(data,read);
+ const hit=await identify(data);
  return hit.name||'';
 }
 export async function musicSearch(arg,readText=read,env=process.env){

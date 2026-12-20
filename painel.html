@@ -1097,6 +1097,16 @@
       color: var(--mint-text);
     }
 
+    #dj51{display:grid;grid-template-columns:minmax(110px,25%) minmax(0,1fr);align-items:center;gap:clamp(16px,2vw,26px);padding:clamp(15px,2vw,26px);background:radial-gradient(ellipse at 0 50%,#4334a4aa,transparent 65%),#0d1022;margin-top:22px;border:1px solid #394368;border-radius:23px}
+    #dj51 img{width:100%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 35px #7968f54d}
+    #dj51 h3{margin:0;font-weight:800;font-size:23px;letter-spacing:-.6px}
+    #dj51 small{display:block;font:800 11px monospace;color:#82ffd2;letter-spacing:2px;margin-bottom:6px}
+    #dj51 p{font-size:14px;color:#c5cde6;line-height:1.55;margin:9px 0 15px}
+    #dj51 div div{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    #dj51 input{background:#080c1b;border:1px solid #3a4166;border-radius:11px;color:white;font:inherit;font-size:14px;padding:11px 12px;flex:1 1 180px;min-width:0;width:100%}
+    #dj51 button{border-radius:11px;background:#5865f2;color:white;font-weight:800;cursor:pointer;padding:12px;border:0}
+    #dj51 output{overflow-wrap:anywhere;font:600 12px monospace;display:block;margin-top:10px;color:#93ffcb}
+    @media(max-width:600px){#dj51{display:block}#dj51 img{float:right;width:72px;margin:0 0 8px 10px}}
     #arena51{margin-top:28px;border:1px solid #404977;background:radial-gradient(ellipse at 85% 30%,#414caa55,transparent 56%),linear-gradient(126deg,#12172c,#101123);border-radius:24px;padding:clamp(16px,3vw,40px);display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}
     #arena51>*{min-width:0}
     #arena51 header{display:flex;align-items:center;gap:16px}
@@ -1989,8 +1999,8 @@
       </div>
       <div id="arena51">
         <div>
-          <header><img src="/site-sherex-logo.jpg" alt=""><div><small>SHEREX ✦ 1 × 1</small><h3>Arena</h3></div></header>
-          <nav><button id="aThree">Jogo da velha</button><button id="aFour">Conecta 4</button></nav>
+          <header><img src="/sherex-arcade.png" alt="" loading="lazy"><div><small>SHEREX ✦ 1 × 1</small><h3>Arena</h3></div></header>
+          <nav><button id="aThree">Jogo da velha</button><button id="aFour">Conecta 4</button><button id="aLevel" aria-pressed="false"></button></nav>
           <p id="aRule"></p><div id="aScore"></div>
           <footer><button id="aAgain"></button><button id="aCopy"></button></footer>
         </div>
@@ -2156,6 +2166,13 @@
           </div>
         </div>
         <p class="helper-note">Esta é uma gravação de demonstração. O texto da call é enviado ao serviço de voz configurado. Use <code>.voz off</code> para revogar a autorização. A fala começa em 75%. Ajuste com <code>/velocidade</code> ou <code>.velocidade 75</code> no Discord.</p>
+        <form id="dj51">
+          <img loading="lazy" src="/sherex-dj.png" alt="Sherex DJ">
+          <div><small>SHEREX ✦ DJ</small><h3></h3><p></p>
+            <div><input maxlength="350" autocomplete="off" aria-label="Música"><button type="submit"></button></div>
+            <output></output>
+          </div>
+        </form>
         <div class="mode-sim">
           <div class="mode-head">
             <div class="mode-tabs" id="modeTabs">

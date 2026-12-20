@@ -1,5 +1,5 @@
 import {group} from './voice-group.js';
-import {playable,trackStream} from './music.js';
+import {playback,unavailable} from './radio.js';
 import {speechParts,waitForNext,staysInVoice} from './parts.js';
 import {pickSound,onlineSounds,searchLink} from './effects.js';
 import {Readable} from 'node:stream';
@@ -90,7 +90,7 @@ function end(s){
 }
 export async function call(m,cmd='call',arg='',notify,env=process.env,options={}){
  const room=m.member?.voice.channel;
- if(cmd==='play'&&!options.attachment&&(!arg.trim()||arg.length>350))return 'Use .play música, link ou anexe um MP3.';
+ if(cmd==='play'&&!options.attachment&&(!arg.trim()||arg.length>350))return 'Use .play música, link ou anexe áudio ou vídeo.';
  const isMi=cmd==='mi';
  if(isMi&&/^aleat[oó]rio$/i.test(arg))arg='';
  const choices=isMi||cmd==='meme'?instantChoices(isMi?arg:''):[];
@@ -98,6 +98,11 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  if(isMi&&!room)return choices.length&&arg.startsWith('https:')?'Entre na call pra tocar o link.':searchLink(arg);
  if(!room||room.type!==ChannelType.GuildVoice)return 'Entra numa call de voz normal primeiro.';
  const id=m.guildId,running=sessions.get(id);
+ if(options.trackKey){
+  if(!running?.song||running.room!==room.id||running.song.key!==options.trackKey)return 'Essa faixa já passou ou você está em outra call.';
+  if(cmd==='alternar')cmd=running.paused?'continuar':'pausar';
+  if(cmd==='pular'&&running.song.member.id!==m.member.id&&!room.permissionsFor(m.member)?.has('ManageChannels'))return 'Só quem pediu a faixa ou gerencia a call pode pular pelo cartão.';
+ }
  if(cmd==='call'&&running)return running.room===room.id?'Já estou aqui. Use .ouvir pra conversar.':'Já tô em outra call.';
  if(['pausar','continuar','removerfila'].includes(cmd)){
   if(!running||running.room!==room.id||running.stop)return 'Não estou tocando nessa call.';
@@ -189,7 +194,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  if(options.joinOnly)return 'Sessão encerrada. Use .ouvir para iniciar outra.';
  if(cmd==='ouvir'&&arg==='sair')return 'Você não está em uma sessão.';
  const conversation=cmd==='ouvir'&&options.continuous?group(m.member,options,arg):null;
- const item={label:(options.attachment?.name||options.saved?.label||arg.replace(/[?#].*$/,'').replace(/^https?:\/\/.*$/i,'Link de música')).replace(/[@<>*_~\x60]/g,' ').slice(0,90),cmd,arg,choices,online,member:m.member,notify,options,conversation,memberVoiceError:()=>m.reply('Não consegui gerar a voz agora. Tenta outra frase.')};
+ const item={key:m.id,label:(options.attachment?.name||options.saved?.label||arg.replace(/[?#].*$/,'').replace(/^https?:\/\/.*$/i,'Link de música')).replace(/[@<>*_~\x60]/g,' ').slice(0,90),cmd,arg,choices,online,member:m.member,notify,options,conversation,memberVoiceError:()=>m.reply('Não consegui gerar a voz agora. Tenta outra frase.')};
  if(running){
   if(running.stop||running.room!==room.id)return 'Já tô em outra call.';
   if(cmd==='ouvir'&&(!running.wake||running.queue.length))return 'Já tem um áudio em andamento. Tenta quando acabar.';
@@ -249,22 +254,29 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     let status;
     const setNote=value=>m.client.rest.put('/channels/'+room.id+'/voice-status',{body:{status:value}});
     try{
-     const track=options.saved?.track||options.attachment||await playable(arg,AbortSignal.any([ctrl.signal,AbortSignal.timeout(22000)]));
+     const sig=AbortSignal.any([ctrl.signal,AbortSignal.timeout(1440000)]);
+     const pending=playback(arg,options,sig);
+     let cancel;
+     const aborted=new Promise(resolve=>{cancel=()=>resolve(null);sig.addEventListener('abort',cancel,{once:true})});
+     const hint=setTimeout(()=>{if(!s.skip&&!s.stop)void notify('🔎 Procurando áudio para '+current.label+'… Use .pular para avançar.').catch(()=>{})},3500);
+     let result;
+     try{result=await Promise.race([pending,aborted])}finally{clearTimeout(hint)}
      if(s.skip||s.stop)continue;
-     if(!track){await notify('Não achei uma versão disponível para tocar. Tenta .play com o nome e o artista ou anexa um MP3.');continue}
-     const source=track.file?fileURLToPath(new URL('./'+track.file,import.meta.url)):await trackStream(track,AbortSignal.any([ctrl.signal,AbortSignal.timeout(930000)]));
-     if(s.skip||s.stop)continue;
+     if(!result){await notify(unavailable(arg));continue}
+     const {track,source}=result;
      player.play(createAudioResource(source,{inputType:StreamType.OggOpus}));
-     await entersState(player,A.Playing,14000);
+     await Promise.race([entersState(player,A.Playing,14000),aborted]);
      if(s.skip||s.stop){player.stop(true);continue}
      if(!track.attachment)options.remember?.({cmd,arg,track});
      s.song=current;
      s.now=track.name.split('\n')[0].slice(0,125);
+     const time=track.duration?' • '+Math.floor(track.duration/60)+':'+String(track.duration%60).padStart(2,'0'):'';
+     const origin=track.publicLink&&/spotify/i.test(arg)?' • pedido via Spotify':'';
      if(m.client.rest?.put&&!s.skip&&!s.stop)status=setNote(('🎵 '+s.now).slice(0,120)).then(()=>true,()=>{void notify('Sem acesso para definir o status da call.').catch(()=>{});return false});
-     void notify('🎵 Tocando '+track.name).catch(()=>{});
-     await entersState(player,A.Idle,920000);
+     void notify('🎵 Tocando '+track.name.replace(/\n|$/,sep=>time+origin+sep)+(track.alternate?'\nVersão alternativa. O áudio do vídeo original ficou indisponível.':''),current.key).catch(()=>{});
+     await Promise.race([entersState(player,A.Idle,1430000),aborted]);
     }catch{
-     if(!s.skip&&!s.stop)await notify('Não consegui tocar essa faixa. Tenta outro título ou artista.').catch(()=>{});
+     if(!s.skip&&!s.stop)await notify(options.attachment?'Não consegui ler o áudio desse arquivo. Veja se o vídeo tem som ou envie um MP3.':unavailable(arg)).catch(()=>{});
      player.stop(true);
     }finally{
      clearTimeout(s.resumeTimer);s.paused=false;s.song=null;

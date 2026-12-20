@@ -1,6 +1,11 @@
 import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {Readable} from 'node:stream';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {pipeline} from 'node:stream/promises';
+import {createWriteStream} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const bundled=fileURLToPath(new URL('node_modules/@defrex/ffmpeg-linux-x64/ffmpeg',import.meta.url));
 export const ffmpeg=existsSync(bundled)?bundled:process.platform==='win32'?'C:/Program Files/VMS/ffmpeg.exe':'ffmpeg';
@@ -98,16 +103,32 @@ export async function trackStream(track,signal){
   url=new URL(r.headers.get('location'),url).href;
  }
  if(r.status!==200||Number(r.headers.get('content-length'))>45000000)throw Error('arquivo');
- const child=spawn(ffmpeg,['-nostdin','-loglevel','error','-protocol_whitelist','pipe','-threads','1','-i','pipe:0','-vn','-t','600','-ar','48000','-ac','2','-c:a','libopus','-b:a','80k','-threads','1','-f','ogg','pipe:1'],{windowsHide:true,stdio:['pipe','pipe','ignore']});
  const input=Readable.fromWeb(r.body);
- const close=()=>{input.destroy();if(child.exitCode===null)child.kill()};
+ if(track.attachment&&/\.(mp4|mov|m4a)$/i.test(track.name)){
+  // O índice de alguns vídeos fica no final. Um arquivo temporário permite ao FFmpeg voltar ao início.
+  const dir=await mkdtemp(join(tmpdir(),'sherex-'));
+  const clear=()=>rm(dir,{recursive:true,force:true}).catch(()=>{});
+  try{
+   const path=join(dir,'video');
+   let size=0;
+   input.on('data',chunk=>{size+=chunk.length;if(size>45000000)input.destroy(Error('tamanho'))});
+   await pipeline(input,createWriteStream(path,{mode:0o600}),{signal:AbortSignal.any([signal,AbortSignal.timeout(25000)])});
+   return transcode(null,signal,path,clear);
+  }catch(e){await clear();throw e}
+ }
+ return transcode(input,signal);
+}
+export function transcode(input,signal,path,clear){
+ signal.throwIfAborted();
+ const child=spawn(ffmpeg,['-nostdin','-loglevel','error','-protocol_whitelist',path?'file':'pipe',...(path?['-f','mov']:[]),'-threads','1','-i',path||'pipe:0','-vn','-t','1200','-ar','48000','-ac','2','-c:a','libopus','-b:a','80k','-threads','1','-f','ogg','-page_duration','100000','pipe:1'],{windowsHide:true,stdio:['pipe','pipe','ignore']});
+ const close=()=>{input?.destroy();if(child.exitCode===null)child.kill()};
  let size=0;
- input.on('data',b=>{size+=b.length;if(size>45000000)close()});
- input.on('error',close);child.on('error',close);child.stdin.on('error',()=>input.destroy());
+ input?.on('data',b=>{size+=b.length;if(size>90000000)close()});
+ input?.on('error',close);child.on('error',close);child.stdin.on('error',()=>input?.destroy());
  child.stdout.once('close',close);
  signal.addEventListener('abort',close,{once:true});
- child.once('close',()=>signal.removeEventListener('abort',close));
- input.pipe(child.stdin);
+ child.once('close',()=>{signal.removeEventListener('abort',close);clear?.()});
+ if(input)input.pipe(child.stdin);else child.stdin.end();
  return child.stdout;
 }
 

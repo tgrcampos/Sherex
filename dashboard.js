@@ -20,7 +20,7 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
 
  const file=n=>readFileSync(new URL(n,import.meta.url));
 
- const images=new Map(['sherex-hero.png','sherex-icons.png','lua.png','som.png','festa.png','medal-1.jpg','medal-2.jpg','medal-3.jpg','site-sherex-logo.jpg','site-sherex-banner.jpg','site-demo-quiz.jpg','sherex-logo.jpg','sherex-banner.jpg','demo-quiz.jpg','demo-forca.jpg','demo-stop.jpg','demo-loja.jpg'].map(n=>['/'+n,file('./'+n)]));
+ const images=new Map(['sherex-dj.png','sherex-arcade.png','sherex-hero.png','sherex-icons.png','lua.png','som.png','festa.png','medal-1.jpg','medal-2.jpg','medal-3.jpg','site-sherex-logo.jpg','site-sherex-banner.jpg','site-demo-quiz.jpg','sherex-logo.jpg','sherex-banner.jpg','demo-quiz.jpg','demo-forca.jpg','demo-stop.jpg','demo-loja.jpg'].map(n=>['/'+n,file('./'+n)]));
  const clips=Array.from({length:12},(_,i)=>file('./meme'+(i+1)+'.ogg'));
  const server=createServer(async(req,res)=>{
   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");

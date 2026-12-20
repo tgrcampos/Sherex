@@ -11,9 +11,28 @@
   <a href="./Comandos.md">Todos os comandos</a>
 </p>
 
+<p align="center">
+  <a href="https://sherex-rgk.apps.bot-hosting.cloud/#voz"><img src="./sherex-dj.png" alt="Sherex DJ" width="154"></a>
+  <a href="https://sherex-rgk.apps.bot-hosting.cloud/#jogos"><img src="./sherex-arcade.png" alt="Sherex Arcade" width="154"></a>
+</p>
+
+## [Sherex DJ](https://sherex-rgk.apps.bot-hosting.cloud/#voz)
+
+Entre numa call e peça `.play Mds | Kawe`. O cartão mostra a gravação que começou a tocar e tem botões para pausar, retomar, pular e consultar a fila. Os controles ficam vinculados àquela faixa.
+
+| Pedido | Como funciona |
+| --- | --- |
+| `.play título` ou `.play título \| artista` | Procura uma gravação disponível. Confira a fonte no cartão. |
+| `.play` com um link de faixa do Spotify | Identifica a música para procurar outra fonte pública. A gravação pode ser diferente. |
+| `.play` com um link de vídeo do YouTube | Tenta o vídeo original. Se o acesso falhar e houver uma correspondência, indica a versão alternativa. |
+| `.play` com anexo | Reproduz o som de MP3, M4A, WAV, OGG, FLAC, Opus, MP4, MOV ou WebM. Até 45 MB e 20 minutos. |
+| `.buscarplay título` | Abre opções de busca e reprodução no navegador. |
+
+O acesso às plataformas depende da disponibilidade e da rede da hospedagem. Use material autorizado. O leitor aceita vídeos públicos de até 20 minutos e não usa cookies pessoais. Fontes com DRM, conteúdo privado ou transmissões ao vivo ficam de fora. Alguns anexos usam um arquivo temporário para a conversão, removido ao encerrar a reprodução.
+
 ## [Arena Sherex](https://sherex-rgk.apps.bot-hosting.cloud/#jogos)
 
-Treine contra o Sherex no navegador. No Discord, use `.velha @amigo` ou `.conecta @amigo` e espere seu adversário aceitar. Cada turno dura até 90 segundos. Uma vitória vale 3 pontos e um empate dá 1 para cada jogador. Confira o Top 10 do servidor com `.placar`. Partidas em andamento expiram quando o bot reinicia.
+Treine no navegador no nível normal ou difícil. O placar da série acompanha as revanches no Discord. Experimente `.quiz geo`, `.quiz contas`, `.forca gamer` ou `.batalha md5`. No Stop, mande os cinco números direto no canal. Consulte suas vitórias em `.retrospectiva`. No Discord, use `.velha @amigo` ou `.conecta @amigo` e espere seu adversário aceitar. Cada turno dura até 90 segundos. Uma vitória vale 3 pontos e um empate dá 1 para cada jogador. Confira o Top 10 do servidor com `.placar`. Partidas em andamento expiram quando o bot reinicia.
 
 Na call, use `.agora` para conferir a faixa atual e a próxima. Com `.misturar`, você pode embaralhar uma fila de pedidos seus. Para misturar pedidos de outras pessoas, é preciso gerenciar o canal.
 
@@ -55,7 +74,7 @@ Entre na call e mande `.play Blinding Lights`. Enquanto a música toca, abra um 
 <details>
 <summary><strong>Como funcionam a música e a voz?</strong></summary>
 
-A busca por nome procura uma versão disponível para reprodução. Links do Spotify e do YouTube ajudam a identificar a faixa. O áudio encontrado pode ser um remix ou cover. Para escolher uma gravação específica, anexe um MP3 autorizado ao comando `.play`.
+O [painel de música](https://sherex-rgk.apps.bot-hosting.cloud/#voz) monta o comando para copiar e colar no Discord.
 
 Na versão 5.1, `.ouvir olá` abre uma conversa com uma fala inicial. Cada pessoa na mesma call entra com **Participar** ou `.ouvir`. O Sherex processa um microfone por vez, com contexto individual, por até cinco minutos em trechos de até 12 segundos. Use `.ouvir sair` para sair. A saída do anfitrião ou `.parar` encerra a sessão. A resposta é audível na call. A voz e o texto podem ser processados por serviços externos. Evite informações pessoais.
 
@@ -72,7 +91,7 @@ Para gerenciar no Discord, use `.twitch pausar nome`, `.twitch ativar nome`, `.k
 
 ## Desenvolvimento
 
-Use Node.js 24, npm e FFmpeg disponível no ambiente. O bot usa o conteúdo das mensagens e os eventos de voz. Ative **Message Content Intent** na aplicação de teste do Discord.
+Use Node.js 24, npm e FFmpeg disponível no ambiente. Para habilitar o leitor opcional de mídia pública em Linux com Python 3.11 ou posterior, rode `node preparar-video.mjs` na pasta do bot e reinicie. O instalador verifica a distribuição oficial do yt-dlp com a soma SHA-256 publicada junto dela. Teste a conversão com `node testar-anexo.mjs` e a busca externa com `node testar-play.mjs`. O bot usa o conteúdo das mensagens e os eventos de voz. Ative **Message Content Intent** na aplicação de teste do Discord.
 
 1. Instale as dependências com `npm install`.
 2. Copie [o exemplo de configuração](.env.example) para `.env` e preencha `DISCORD_TOKEN`. Para testes, informe o ID de um servidor de desenvolvimento em `GUILD_ID`.

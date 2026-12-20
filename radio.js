@@ -1,0 +1,112 @@
+import {spawn} from 'node:child_process';
+import {existsSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {input,identify,songTitle} from './busca-musica.js';
+import {playable,trackStream,transcode,youtubeReply} from './music.js';
+
+const installed=existsSync(new URL('./video-sherex.pyz',import.meta.url));
+const script=fileURLToPath(new URL('./radio.py',import.meta.url));
+const label=x=>String(x||'').replace(/[@<>*_~\x60[\]\\\r\n]/g,' ').replace(/\s+/g,' ').slice(0,105).trim();
+let youtubeRetry=0,active=0;
+const direct=id=>'https://www.youtube.com/watch?v='+id;
+const linkSC=/^https:\/\/soundcloud\.com\/[\w-]+\/[\w-]+$/;
+export function publicAudio(site,query,artist,signal){
+ const yt=['video','yt'].includes(site);
+ if(!installed||signal.aborted||active>=3||yt&&Date.now()<youtubeRetry)return Promise.resolve();
+ return new Promise(resolve=>{
+  const proc=spawn('python3',['-I',script,site,query,artist],{
+   env:{PATH:process.env.PATH,LANG:'C.UTF-8'},windowsHide:true,stdio:['ignore','pipe','pipe']});
+  active++;
+  let started=false,metadata='',info;
+  const stop=()=>{if(proc.exitCode===null)proc.kill();proc.stdout.destroy()};
+  const timeout=setTimeout(stop,40000);
+  const clean=()=>{active--;clearTimeout(timeout);signal.removeEventListener('abort',stop);if(!started)resolve()};
+  proc.once('close',clean);
+  proc.once('error',stop);
+  proc.stdout.on('error',stop);
+  proc.stdout.once('close',stop);
+  signal.addEventListener('abort',stop,{once:true});
+  function start(){
+   if(started||!info||!proc.stdout.readableLength||signal.aborted)return;
+   const link=yt?(site==='video'?direct(query):info.link):info.link;
+   if(yt?!/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(link):!linkSC.test(link)){stop();return}
+   started=true;clearTimeout(timeout);
+   const name=label(info.title)+' · '+(yt?'YouTube':'SoundCloud')+'\n<'+link+'>';
+   const source=transcode(proc.stdout,signal);
+   source.once('close',stop);
+   resolve({track:{name,publicLink:link,duration:Math.round(info.duration)},source});
+  }
+  proc.stdout.once('readable',start);
+  proc.stderr.setEncoding('utf8');
+  proc.stderr.on('data',chunk=>{
+   const lines=(metadata+chunk).split('\n');
+   metadata=lines.pop().slice(-4096);
+   for(const line of lines){
+    if(!line.startsWith('SHEREX '))continue;
+    let msg;try{msg=JSON.parse(line.slice(7))}catch{continue}
+    if(msg.reason==='login'&&yt)youtubeRetry=Date.now()+15*60000;
+    if(msg.title&&msg.link){info=msg;start()}
+   }
+  });
+ });
+}
+
+export function unavailable(arg){
+ const data=input(arg);
+ if(data?.y)return 'O YouTube não liberou o áudio desse vídeo na call. Anexe o vídeo com .play ou abra o original.\n'+youtubeReply(direct(data.y));
+ if(data?.s)return 'Não achei uma versão pública compatível com essa faixa do Spotify. Tente .play título | artista ou anexe o arquivo.';
+ return 'Não consegui tocar essa faixa. Use .play título | artista ou anexe áudio, MP4 ou WebM.';
+}
+
+export async function playback(arg,options,signal,reader=publicAudio){
+ const saved=options.saved?.track||options.attachment;
+ async function ordinary(track){
+  if(!track||signal.aborted)return;
+  return {track,source:track.file?fileURLToPath(new URL('./'+track.file,import.meta.url)):await trackStream(track,signal)};
+ }
+ if(saved?.publicLink){
+  const link=saved.publicLink;
+  if(linkSC.test(link))return reader('sound',link,'',signal);
+  const data=input(link);
+  if(data?.y)return reader('video',data.y,'',signal);
+  return;
+ }
+ if(saved)return ordinary(saved);
+ if(/^(?:arquivo\s|(?:hava nagila|israel|funk|sherex funk)$)/i.test(arg))return ordinary(await playable(arg,signal));
+ const data=input(arg);
+ if(!data)return;
+ const match=data.y||data.s?identify(data).catch(()=>null):null;
+ let song;
+ if(data.y){
+  const original=await reader('video',data.y,'',signal);
+  if(original||signal.aborted)return original;
+  song=await match;
+  // A video unrelated to a catalogued song must not become a title search.
+  if(!song?.song||!song.name)return;
+ }else if(data.s){
+  song=await match;
+  if(!song?.name)return;
+ }
+ const title=song?.name||await songTitle(arg);
+ if(!title||signal.aborted)return;
+ const [q,who='']=title.split('·').map(x=>x.trim());
+ const artist=who.split(',')[0].trim();
+ const preferYT=/^(?:yt|youtube)\s+/i.test(arg);
+ const search=async site=>reader(site,q,artist,signal);
+ if(preferYT){
+  const yt=await search('yt');
+  if(yt||signal.aborted)return yt;
+ }
+ const sc=await search('sc');
+ if(data.y&&sc)sc.track.alternate=true;
+ if(sc||signal.aborted)return sc;
+ if(data.y&&!song.s)return;
+ if(!data.y&&!preferYT&&song?.y){
+  const yt=await reader('video',song.y,'',signal);
+  if(yt||signal.aborted)return yt;
+ }
+ const query=artist?q+' | '+artist:q;
+ const candidate=await playable(query,AbortSignal.any([signal,AbortSignal.timeout(13000)])).catch(()=>null);
+ if(candidate){if(data.y)candidate.alternate=true;return ordinary(candidate)}
+ if(!data.y&&!preferYT&&!song?.y&&!signal.aborted)return search('yt');
+}

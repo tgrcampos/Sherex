@@ -127,11 +127,15 @@ test('músicas entram em ordem, nota muda e é limpa, pular avança',async()=>{
  let release;
  const played=[];
  global.player=Object.assign(new EventEmitter(),{play(data){played.push(data);global.idleGate=new Promise(res=>release=res)},pause(){return true},unpause(){return true},stop(){release()}});
+ m.id='321';
  const done=call(m,'play','Hava Nagila',async()=>{});
  await new Promise(setImmediate);
  assert.match(await call(m,'play','Sherex Funk',async()=>{}),/posição 1/);
  assert.match(await call(m,'fila'),/Hava Nagila[\s\S]+Sherex Funk/);
  const other={...m,member:{...m.member,id:'b'}};
+ assert.match(await call(m,'fila','',null,{}, {trackKey:'999'}),/passou/);
+ assert.match(await call(other,'pular','',null,{}, {trackKey:'321'}),/Só quem/);
+ assert.match(await call(m,'fila','',null,{}, {trackKey:'321'}),/Hava Nagila/);
  assert.match(await call(other,'pausar'),/Só quem/);
  assert.match(await call(m,'pausar'),/2 minutos/);
  assert.match(await call(m,'fila'),/⏸/);

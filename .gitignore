@@ -37,3 +37,7 @@ LEIA-ME.md
 SHA256SUMS
 NOTICE
 LICENSE
+
+video-sherex.pyz*
+__pycache__/
+.radio-*/

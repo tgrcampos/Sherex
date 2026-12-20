@@ -309,6 +309,14 @@ Alinhe quatro peças para vencer|Connect four pieces to win|Alinea cuatro fichas
 Veja os dez melhores da Arena|See the Arena top ten|Consulta los diez mejores de la Arena
 Veja a faixa atual e a próxima|See current and next tracks|Consulta la pista actual y la siguiente
 Embaralhe as músicas da fila|Shuffle queued tracks|Mezcla las canciones en cola
+Busque por nome ou anexe áudio e vídeo de até 45 MB|Search by name or attach audio or video up to 45 MB|Busca por nombre o adjunta audio o video de hasta 45 MB
+Combine o título com o nome do artista|Enter the title and artist|Combina el título y el artista
+Tente o áudio de um vídeo na call ou cole o link|Try a video's audio in the call or paste a link|Prueba el audio de un video o pega el enlace
+Identifique uma música do Spotify e busque uma versão disponível|Identify a Spotify song and find an available version|Identifica una canción de Spotify y busca una versión disponible
+Escolha geo, ciencia ou contas|Choose geo, ciencia or contas|Elige geo, ciencia o contas
+Escolha gamer, comida ou bichos|Choose gamer, comida or bichos|Elige gamer, comida o bichos
+Vença três rodadas para ganhar a série|Win three rounds to take the series|Gana tres rondas para llevarte la serie
+Envie os cinco números no chat em até 60 segundos|Send the five digits in chat within 60 seconds|Envía los cinco números en el chat en 60 segundos
 Verifique os serviços do bot|Check bot services|Comprueba los servicios del bot`.split('\n').map(line=>{const row=line.split('|');return [row[0],row]}));
 function t(text){return lexicon.has(text)?choose(...lexicon.get(text)):text}
 const labels=[];

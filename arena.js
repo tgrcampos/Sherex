@@ -21,12 +21,13 @@ export function arena(get,put,stats){
   }else if(phase==='closed')description='Desafio encerrado.';
   else{
    const grid=Array.from({length:b.n},(_,r)=>b.cells.slice(r*b.n,(r+1)*b.n).map((p,c)=>b.win.includes(r*b.n+c)?'🟨':['⬛','🟦','🟩'][p]).join('')).join('\n');
-   description='🟦 '+tag(0)+'   ×   🟩 '+tag(1)+'\n\n';
+   description='🟦 '+tag(0)+'   **'+m.series[p[0]]+' × '+m.series[p[1]]+'**   🟩 '+tag(1)+'\n\n';
    if(b.end){
     color=0x57f287;
     description+=grid+'\n\n'+(b.win.length?'🏆 '+tag(b.turn-1)+' venceu! +3 pontos.':'Empate! +1 ponto pra cada um.')+'\nRevanche disponível até '+deadline;
     components=[row([button('Pedir revanche','revanche',1)])];
    }else{
+    if(b.last>=0)description+='Última jogada • linha '+(Math.floor(b.last/b.n)+1)+' · coluna '+(b.last%b.n+1)+'\n';
     description+='Vez de '+tag(b.turn-1)+' • até '+deadline+'\n'+rules;
     if(b.n===5){
      description+='\n\n'+grid;
@@ -40,7 +41,7 @@ export function arena(get,put,stats){
     components.push(row([button('Encerrar sem pontos','encerrar',4)]));
    }
   }
-  return {embeds:[{title:names[m.kind],description,color,author:{name:'SHEREX   /   ARENA  1 × 1'},footer:{text:'Sherex 5.1   •   .placar para ver o ranking'}}],components,allowedMentions:{parse:[]}};
+  return {embeds:[{title:names[m.kind],thumbnail:{url:'https://sherex-rgk.apps.bot-hosting.cloud/sherex-arcade.png'},description,color,author:{name:'SHEREX   /   ARENA  1 × 1'},footer:{text:'Sherex 5.1   •   .placar para ver o ranking'}}],components,allowedMentions:{parse:[]}};
  }
  function open(m,kind){
   const g=m.guildId,me=m.author.id;
@@ -53,7 +54,7 @@ export function arena(get,put,stats){
   if(!target||locked(g,[target.id]))return 'Use .'+kind+' @amigo com dois perfis públicos.';
   cleanup();
   if([...matches.values()].filter(x=>x.g===g&&x.players[0]===me&&x.phase==='invite').length>=3)return 'Você tem três convites pendentes. Espere ou cancele um deles.';
-  const match={g,c:m.channelId,id:m.id,kind,game:tabuleiro(kind),players:[me,target.id],phase:'invite',rev:0,until:Date.now()+90000};
+  const match={g,c:m.channelId,id:m.id,kind,game:tabuleiro(kind),series:{[me]:0,[target.id]:0},players:[me,target.id],phase:'invite',rev:0,until:Date.now()+90000};
   matches.set(match.id,match);
   return render(match);
  }
@@ -76,6 +77,7 @@ export function arena(get,put,stats){
     if(index!==m.game.turn-1)return warn('É a vez do adversário.');
     if(!/^\d$/.test(action)||!m.game.play(Number(action)))return warn('Escolha uma posição livre.');
     if(m.game.end){
+     if(m.game.win.length)m.series[who]++;
      for(const [ix,uid] of m.players.entries()){
       const key=m.g+':'+uid,u=get(key);
       u.arena??={w:0,d:0,l:0};

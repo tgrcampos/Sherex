@@ -11,7 +11,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/aniversario <data>` | Cadastre DD/MM para parabéns públicos ou use apagar |
 | `/aovivo` | Veja as lives detectadas neste canal |
 | `/autocall [on_ou_off]` | Configure a call de entrada para salas temporárias |
-| `/batalha [jogada]` | Dispute uma melhor de três contra o Sherex |
+| `/batalha [jogada]` | Dispute uma melhor de três ou de cinco contra o Sherex |
 | `/bio <texto>` | Edite sua bio |
 | `/buscarplay <titulo_ou_link>` | Busque músicas sem entrar na call |
 | `/call` | Entre em silêncio na call. Use /ouvir para conversar |
@@ -40,7 +40,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/favoritos [numero_ou_acao]` | Liste, toque ou remova favoritos |
 | `/fila [numero] [acao]` | Veja o que toca agora, consulte ou misture a fila |
 | `/fim` | Encerre a conversa |
-| `/forca` | Comece uma forca |
+| `/forca [tema]` | Jogue forca e escolha um tema |
 | `/frase` | Receba uma frase |
 | `/funk` | Toque Sherex Funk |
 | `/gestao` | Abra os controles do servidor |
@@ -69,14 +69,14 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/perfil [pessoa]` | Veja um perfil |
 | `/personalidade [estilo]` | Consulte ou altere o estilo do servidor |
 | `/piada` | Ouça uma piada do Sherex no chat |
-| `/play [titulo_ou_link] [audio]` | Toque uma versão disponível na call usando nome, link ou anexo de áudio |
+| `/play [titulo_ou_link] [audio]` | Toque na call por nome, link de música ou anexo de áudio ou vídeo |
 | `/preferencia <texto>` | Salve uma preferência |
 | `/privado` | Apague seus dados sociais e pause o perfil |
 | `/protecao [on_ou_off]` | Ative ou desligue a proteção contra spam e ataques coordenados |
 | `/publico` | Reative o perfil |
 | `/pular` | Pule a música na sua call |
 | `/qi [pessoa]` | Sorteie um QI de brincadeira |
-| `/quiz` | Comece um quiz |
+| `/quiz [tema]` | Jogue um quiz de geografia, ciência, contas ou temas variados |
 | `/rankcall` | Veja o ranking de tempo em call |
 | `/ranking [categoria]` | Veja a classificação do servidor |
 | `/removerfila <numero>` | Retire o seu pedido pelo número da fila |

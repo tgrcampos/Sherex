@@ -31,15 +31,46 @@ export function tabuleiro(tipo){
   if(!end)turn=3-turn;
   return true;
  }
- function suggest(){
+ function suggest(hard=false){
   const legal=[...new Set(cells.map((_,i)=>target(i)))].filter(x=>x>=0);
   for(const p of [turn,3-turn]){
    const found=legal.find(x=>line(x,p).length);
    if(found!==undefined)return found;
   }
+  if(hard&&n===3){
+   const cache=new Map();
+   const search=(p,depth)=>{
+    const key=cells.join('');
+    if(cache.has(key))return cache.get(key);
+    let best=-100;
+    for(let i=0;i<9;i++)if(!cells[i]){
+     cells[i]=p;
+     const value=line(i,p).length?10-depth:-search(3-p,depth+1);
+     cells[i]=0;
+     best=Math.max(best,value);
+    }
+    if(best===-100)best=0;
+    cache.set(key,best);
+    return best;
+   };
+   return legal.map(pos=>{
+    cells[pos]=turn;const score=-search(3-turn,1);cells[pos]=0;
+    return {pos,score};
+   }).sort((a,b)=>b.score-a.score)[0]?.pos;
+  }
   function score(i){
    const center=(n-1)/2;
-   return Math.random()+n-Math.abs(i%n-center)-Math.abs(Math.floor(i/n)-center)*.3;
+   let bonus=0;
+   if(hard&&n===5){
+    cells[i]=turn;
+    for(let k=0;k<n;k++){
+     const spot=target(k);if(spot<0)continue;
+     if(line(spot,3-turn).length)bonus-=100;
+     if(line(spot,turn).length)bonus+=4;
+    }
+    cells[i]=0;
+   }
+   return bonus+Math.random()+n-Math.abs(i%n-center)-Math.abs(Math.floor(i/n)-center)*.3;
   }
   return legal.map(i=>[i,score(i)]).sort((a,b)=>b[1]-a[1])[0]?.[0];
  }

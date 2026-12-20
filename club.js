@@ -10,7 +10,7 @@ import {musicSearch} from './busca-musica.js';
 import {manageSound} from './effects.js';
 import {overtake,opening} from './social.js';
 import {tools} from './admin.js';
-import {commands,play,quizGuess} from './games.js';
+import {commands,play,quizGuess,stopGuess} from './games.js';
 import {dashboard} from './dashboard.js';
 import {createHash,randomInt} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
@@ -34,15 +34,23 @@ const jokes={
 };
 jokes.verdade.push('Qual foi o tutorial que você fingiu não precisar?', 'Se a call virasse série, qual seria o título de hoje?', 'Qual jogo você comprou e nunca abriu?', 'Que derrota ainda rende história?', 'Qual foi a desculpa mais furada pra sair da partida?');
 jokes.desafio.push('Conta a última partida em três emojis pra turma adivinhar.', 'Inventa um bordão de vitória pro time.', 'Descreve uma comida como se fosse um item lendário.', 'Faz um pedido de pizza com voz de chefe final.', 'Explica o que é ping sem falar internet ou atraso.');
+jokes.verdade.push('Qual música da sua playlist você defenderia no tribunal?','Qual foi a jogada mais absurda que ninguém clipou?','Qual item você comprou no jogo e se arrependeu na hora?','Se a call ganhasse um prêmio hoje, qual seria?');
+jokes.desafio.push('Narre a próxima jogada como se fosse uma final do Brasileirão.','Faça uma propaganda de dez segundos para o botão de mutar.','Imite um GPS levando a equipe à vitória.','Explique um jogo usando só três verbos.');
 function controls(cmd,u,id,c){
  const row=(game,actions)=>game.channel===c&&game.until>Date.now()?[{type:1,components:actions.map(([key,label])=>({type:2,style:key==='d'?2:1,label,custom_id:['arc',id,game.id,key].join(':')}))}]:[];
  if(cmd==='quiz'&&u.quiz)return row(u.quiz,[...u.quiz.choices.map((x,i)=>['q'+i,'ABCD'[i]+' · '+x]),['d','Dica']]);
  if(cmd==='batalha'&&u.duel)return row(u.duel,[['pedra','🪨 Pedra'],['papel','📄 Papel'],['tesoura','✂️ Tesoura']]);
- if(['forca','letra'].includes(cmd)&&u.hang&&!u.hang.hint)return row(u.hang,[['d','Revelar uma letra']]);
+ if(['forca','letra','dica'].includes(cmd)&&u.hang){
+  const actions=[...'aeioubcdfghlmnprst'].filter(x=>!u.hang.letters.includes(x)).map(x=>['h'+x,x.toUpperCase()]);
+  if(!u.hang.hint)actions.push(['d','Dica']);
+  const rows=[];
+  while(actions.length)rows.push(...row(u.hang,actions.splice(0,5)));
+  return rows;
+ }
  return [];
 }
 const modes=['resenha','sério','gamer'];
-const help='**BOAS-VINDAS AO SHEREX**\nUse / ou ponto, como /quiz e .quiz. Para perguntar, use /sherex.\n💬 .papo · .fim · .participar servidor · .sairresenha · .traduzir idioma texto · .status\n🎲 .jogos · .velha @amigo · .conecta @amigo · .placar · .dica · .quiz · .forca · .letra · .stop · .batalha · .expor · .imitar\n🪙 .diario · .missao · .coins · .loja · .comprar · .equipar · .retrospectiva\n🎧 .voz · .velocidade · .volume · .parar · .soundboard\n🎙️ .call · .funk · .israel · .play música/link/MP3 · .fila · .pular · .pausar · .continuar · .agora · .misturar · .removerfila · .buscarplay · .ouvir · .fala texto · .meme · .mi tema · .addmeme (fundador) · .efeitos · .susto · .sair\n💚 .casar @amigo · .divorciar · .ship @A @B · .qi @A · .verdade · .desafio · .frase · .conselho · .desculpa · .piada\n⭐ .favoritar · .favoritos · .rankcall · .conquistas · .personalidade · .modo padrão\n🏆 .perfil · .bio texto · .ranking xp/mensagens/voz · .medalhas · .times 2 @A @B (ou sua call)\n🎂 .aniversario DD/MM ou apagar · .preferencia texto · .amigo @pessoa · .amigos · .modo resenha/sério/gamer\n🎁 .sorteio · .dupla · .memoria · .protecao · .autocall\n🔴 .aovivo · .enquete · .twitch link · .kick link\n🛡️ .limpar · .expulsar @pessoa motivo · .mute @pessoa 10m · .unmute @pessoa\n🛠️ .gestao · .ticket · .denunciar · .sala @amigo · .configurar (dono do servidor)\n🧠 .imagem + foto · .resumo · sherex ajuda · .painel (fundador)\nSons e créditos de .meme em <https://sherex-rgk.apps.bot-hosting.cloud>.\nO serviço de IA recebe o que você pedir pra analisar. Pode perguntar no chat público sem prefixo e até sem ponto de interrogação. Mande “pq”, “e depois” ou “explica melhor” pra seguir o assunto. Resumo e resenha usam só falas de quem usar .participar neste canal. .sairresenha revoga. O ranking do site mostra seu @ do Discord e sua pontuação. .privado apaga seus dados sociais e pausa contagem. .publico reativa. Evite dados pessoais.';
+const help='**BOAS-VINDAS AO SHEREX**\nUse / ou ponto, como /quiz e .quiz. Para perguntar, use /sherex.\n💬 .papo · .fim · .participar servidor · .sairresenha · .traduzir idioma texto · .status\n🎲 .jogos · .velha @amigo · .conecta @amigo · .placar · .dica · .quiz · .forca · .letra · .stop · .batalha · .expor · .imitar\n🪙 .diario · .missao · .coins · .loja · .comprar · .equipar · .retrospectiva\n🎧 .voz · .velocidade · .volume · .parar · .soundboard\n🎙️ .call · .funk · .israel · .play música/link/áudio/vídeo · .fila · .pular · .pausar · .continuar · .agora · .misturar · .removerfila · .buscarplay · .ouvir · .fala texto · .meme · .mi tema · .addmeme (fundador) · .efeitos · .susto · .sair\n💚 .casar @amigo · .divorciar · .ship @A @B · .qi @A · .verdade · .desafio · .frase · .conselho · .desculpa · .piada\n⭐ .favoritar · .favoritos · .rankcall · .conquistas · .personalidade · .modo padrão\n🏆 .perfil · .bio texto · .ranking xp/mensagens/voz · .medalhas · .times 2 @A @B (ou sua call)\n🎂 .aniversario DD/MM ou apagar · .preferencia texto · .amigo @pessoa · .amigos · .modo resenha/sério/gamer\n🎁 .sorteio · .dupla · .memoria · .protecao · .autocall\n🔴 .aovivo · .enquete · .twitch link · .kick link\n🛡️ .limpar · .expulsar @pessoa motivo · .mute @pessoa 10m · .unmute @pessoa\n🛠️ .gestao · .ticket · .denunciar · .sala @amigo · .configurar (dono do servidor)\n🧠 .imagem + foto · .resumo · sherex ajuda · .painel (fundador)\nSons e créditos de .meme em <https://sherex-rgk.apps.bot-hosting.cloud>.\nO serviço de IA recebe o que você pedir pra analisar. Pode perguntar no chat público sem prefixo e até sem ponto de interrogação. Mande “pq”, “e depois” ou “explica melhor” pra seguir o assunto. Resumo e resenha usam só falas de quem usar .participar neste canal. .sairresenha revoga. O ranking do site mostra seu @ do Discord e sua pontuação. .privado apaga seus dados sociais e pausa contagem. .publico reativa. Evite dados pessoais.';
 const when=()=>new Date().toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
 const safe=s=>s.replace(/https?:\/\/\S+|<[^>]+>|@|\d{7,}|\*|_|~|[|\x60]/gi,'').trim();
 export function club(client,env,bot){
@@ -189,6 +197,12 @@ export function club(client,env,bot){
   const result=await call(i,'ouvir',i.customId==='group:leave'?'sair':'',respond,env,{skipAnswer:i.customId==='group:skip',joinOnly:i.message.id,continuous:true,canListen,style:u.style,mode:u.mode||get(g).personality}).catch(()=>null);
   return respond(result||'Sessão indisponível.');
  }
+ if(i.isButton()&&i.customId.startsWith('dj:')){
+  const [,trackKey,cmd]=i.customId.split(':');
+  if(!trackKey||!['fila','alternar','pular'].includes(cmd)||get(i.guildId).voice)return i.reply({flags:64,content:'Controle indisponível.'});
+  const reply=await call(i,cmd,'',null,env,{trackKey}).catch(()=> 'Não consegui usar o controle.');
+  return i.reply({flags:64,content:reply||'⏭️ Próxima faixa!',allowedMentions:{parse:[]}}).catch(()=>{});
+ }
  if(i.isButton()&&i.customId.startsWith('arena:'))return duelArena.click(i).catch(()=>{});
  if(i.isButton()&&i.customId.startsWith('sxdraw:'))return hub.click(i).catch(()=>{});
  if(i.isButton()&&i.customId.startsWith('purge:'))return purgeClick(i).catch(()=>{});
@@ -201,6 +215,7 @@ export function club(client,env,bot){
   let cmd,arg='';
   if(game===u.duel&&['pedra','papel','tesoura'].includes(action)){cmd='batalha';arg=action}
   else if(game===u.quiz&&/^q[0-3]$/.test(action)){cmd='resposta';arg=game.choices[Number(action[1])]}
+  else if(game===u.hang&&/^h[a-z]$/.test(action)){cmd='letra';arg=action[1]}
   else if(action==='d'&&game!==u.duel)cmd='dica';
   else return warn('Jogada inválida.');
   const reply=play(cmd,arg,u,when(),c);put(k,u);
@@ -358,8 +373,9 @@ export function club(client,env,bot){
  if(cmd==='buscarplay')return musicSearch(arg,undefined,env);
  if(!cmd&&!u.hidden&&!f.pause&&!f.fun&&!m.attachments?.size&&(!m.reference||replyToBot)){
   const guess=quizGuess(u,c,raw);
-  if(guess){cmd='resposta';arg=guess}
-  else if(u.hang?.channel===c&&u.hang.until>Date.now()&&/^[a-záéíóúãõâêôç]$/i.test(raw)){cmd='letra';arg=raw}
+  if(stopGuess(c,raw)){cmd='stop';arg=raw}
+  else if(guess){cmd='resposta';arg=guess}
+  else if(u.hang?.channel===c&&u.hang.until>Date.now()&&(/^[a-záéíóúãõâêôç]$/i.test(raw)||raw.localeCompare(u.hang.word,'pt-BR',{sensitivity:'base'})===0)){cmd='letra';arg=raw}
  }
  if(!commands.includes(cmd)&&!['fim','privado'].includes(cmd)){
   const handled=await manage(m,cmd,arg);
@@ -515,13 +531,25 @@ export function club(client,env,bot){
  if(cmd==='play'&&!f.voice){
   const file=m.attachments?.values().next().value;
   if(!m.member?.voice?.channelId)return file?'Entre na call primeiro.':musicSearch(arg,undefined,env);
-  if(file&&(!/\.(mp3|m4a|wav|ogg|flac|opus)$/i.test(file.name)||file.size>45000000||!/^https:\/\/cdn\.discordapp\.com\/attachments\//.test(file.url)))return 'Anexe um áudio de até 45 MB.';
-  const attachment=file?{attachment:file.url,name:file.name.replace(/[@<>*_~\x60]/g,' ').slice(0,100)}:undefined;
+  if(file&&(!/\.(mp3|m4a|wav|ogg|flac|opus|mp4|webm|mov)$/i.test(file.name)||file.size>45000000||!/^https:\/\/cdn\.discordapp\.com\/attachments\//.test(file.url)))return 'Anexe um áudio ou vídeo MP4, MOV ou WebM de até 45 MB.';
+  const attachment=file?{attachment:file.url,name:file.name.replace(/[@<>*_~\x60\r\n]/g,' ').slice(-100)}:undefined;
   if(!file&&!arg)return 'Só o nome já serve! Exemplo: .play Blinding Lights';
-  const notify=async content=>{
+  let pendingCard;
+  const notify=async (content,trackKey)=>{
    const msg={content,allowedMentions:{parse:[]}};
-   if(m.slash&&m.hasReply())return m.channel.send(msg);
-   return m.reply(msg);
+   if(trackKey&&m.channel.permissionsFor?.(m.guild.members.me)?.has('EmbedLinks')){
+    delete msg.content;
+    msg.embeds=[{color:0x5865f2,author:{name:'SHEREX  /  DJ'},title:'Tocando agora',description:content.replace(/^🎵 Tocando /,''),thumbnail:{url:'https://sherex-rgk.apps.bot-hosting.cloud/sherex-dj.png'},footer:{text:'Na call  •  .favoritar para salvar músicas online'}}];
+    msg.components=[{type:1,components:[['alternar','Pausar / retomar'],['pular','Pular'],['fila','Ver fila']].map(([op,label])=>({type:2,style:op==='alternar'?1:2,label,custom_id:'dj:'+trackKey+':'+op}))}];
+   }
+   if(pendingCard){
+    const sent=await pendingCard.catch(()=>null);
+    pendingCard=null;
+    if(sent?.edit){try{return await sent.edit({...msg,content:msg.content||null})}catch{}}
+   }
+   const send=m.slash&&m.hasReply()?m.channel.send(msg):m.reply(msg);
+   if(content.startsWith('🔎'))pendingCard=send;
+   return send;
   };
   return (await call(m,cmd,arg.trim(),notify,env,{...u,attachment,remember:remember(k)}))||true;
  }
@@ -573,15 +601,15 @@ export function club(client,env,bot){
  if(n<2||n>8||group.length<n||group.length>40)return 'Manda .times 2 @A @B ou entra em call. Aceito de 2 a 8 times e até 40 pessoas.';
  for(let i=group.length-1;i;i--){let j=randomInt(i+1);[group[i],group[j]]=[group[j],group[i]]}
  const teams=Array.from({length:n},(_,i)=>group.filter((_,j)=>j%n===i));
- const text=teams.map((team,i)=>'**Time '+(i+1)+'**  '+team.map(x=>'<@'+x.id+'>').join(' · ')).join('\n');
- const label=teams.map((team,i)=>'Time '+(i+1)+' • '+team.map(x=>x.globalName||x.username).join(', ')).join('\n');
+ const text=teams.map((team,i)=>'**Time '+(i+1)+'**  👑 '+team.map(x=>'<@'+x.id+'>').join(' · ')).join('\n');
+ const label=teams.map((team,i)=>'Time '+(i+1)+' • '+team.map((x,j)=>(j?'':'★ ')+(x.globalName||x.username)).join(', ')).join('\n');
  const visual=await gameReply(m,cmd,label);
- return visual.files?{...visual,content:text}:text;
+ return visual.files?{...visual,content:text,allowedMentions:{parse:[]}}:text;
  }
  if(cmd==='ship'&&users.length!==2)return 'Marca duas pessoas diferentes com .ship @A @B';
  const pair=cmd==='ship'?users:[users[0]||m.author];
  const val=createHash('sha256').update(cmd+when()+pair.map(x=>x.id).sort().join(':')).digest().readUInt16LE()% (cmd==='ship'?101:201);
- return card(m,cmd.toUpperCase(),pair,val,cmd==='qi'?(val>150?'Cérebro em modo turbo • zoeira':val>80?'Modo estrategista • zoeira':'Atualizando neurônios • zoeira'):val>80?'Até o algoritmo torce por vocês':val>45?'Tem química nessa dupla':'Deu lag no cupido');
+ return card(m,cmd.toUpperCase(),pair,val,cmd==='qi'?(['Processando o tutorial','Atualizando neurônios','Modo estrategista','Leu a mente do rival','Cérebro em modo turbo'][Math.min(4,Math.floor(val/40))]+' • zoeira'):['O cupido caiu da call','O sinal tá fraco','Tem química nessa dupla','Dupla de lobby e de vida','Até o algoritmo torce por vocês','Sincronia perfeita'][Math.floor(val/20)]);
  }
  if(cmd==='imagem'||cmd==='resumo'){
  if(wait.get('ai'+k)>Date.now()||busy.size>=2)return 'Dá uns segundos pra IA respirar.';
