@@ -23,7 +23,7 @@ export function speechParts(text,limit=62){
  if(line)out.push(line);
  return out.filter(x=>/[\p{L}\p{N}]/u.test(x));
 }
-export function staysInVoice(cmd){return cmd==='meme'||cmd==='funk'}
+export function staysInVoice(cmd){return cmd==='play'||cmd==='meme'||cmd==='funk'}
 export async function waitForNext(s){
  await new Promise(resolve=>{
   let timer;

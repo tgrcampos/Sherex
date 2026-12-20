@@ -28,6 +28,10 @@ Entre numa call e peça `.play Mds | Kawe`. O cartão mostra a gravação que co
 | `.play` com anexo | Reproduz o som de MP3, M4A, WAV, OGG, FLAC, Opus, MP4, MOV ou WebM. Até 45 MB e 20 minutos. |
 | `.buscarplay título` | Abre opções de busca e reprodução no navegador. |
 
+Use `.play ytm Poker Face | Lady Gaga` ou cole um link de music.youtube.com. A busca musical consulta o YouTube Music e o SoundCloud em paralelo e usa a primeira fonte disponível. O cartão identifica a origem. A primeira busca depende da rede. A próxima faixa é preparada durante a atual. Até quatro faixas públicas completas de até 4 MB podem ficar em memória por cinco minutos, separadas por servidor.
+
+Se o áudio acabar antes da duração prevista, o DJ tenta retomar a mesma gravação uma vez. Após a fila, o Sherex aguarda na sala até ela esvaziar ou alguém mandar `.sair`.
+
 O acesso às plataformas depende da disponibilidade e da rede da hospedagem. Use material autorizado. O leitor aceita vídeos públicos de até 20 minutos e não usa cookies pessoais. Fontes com DRM, conteúdo privado ou transmissões ao vivo ficam de fora. Alguns anexos usam um arquivo temporário para a conversão, removido ao encerrar a reprodução.
 
 ## [Arena Sherex](https://sherex-rgk.apps.bot-hosting.cloud/#jogos)

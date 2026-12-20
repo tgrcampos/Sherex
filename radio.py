@@ -1,5 +1,6 @@
 """Leitor isolado de áudio público. stdout é reservado para a mídia."""
 import sys
+from urllib.parse import quote_plus
 import json
 import re
 import unicodedata
@@ -22,7 +23,7 @@ def words(text):
 
 def rank(entry, query, artist):
     title = words(entry.get('title'))
-    user = words(entry.get('uploader') or entry.get('channel'))
+    user = words(entry.get('uploader') or entry.get('channel') or entry.get('artist') or ' '.join(entry.get('artists') or []))
     all_words = set(title + user)
     terms = words(query)
     owner = words(artist)
@@ -53,6 +54,8 @@ class Radio(YoutubeDL):
             return
         if info.get('availability') in ('premium_only','subscriber_only','needs_auth','private') or (info.get('age_limit') or 0)>=18:
             return
+        if sys.argv[1]=='ym' and rank(info,sys.argv[2],sys.argv[3])<0:
+            return
         self.started = True
         event(title=info.get('title','')[:150], artist=(info.get('uploader') or '')[:70],
               duration=info.get('duration'), link=info.get('webpage_url',''))
@@ -61,26 +64,31 @@ class Radio(YoutubeDL):
 def main():
     site, query, artist = sys.argv[1:4]
     opts = dict(quiet=True, no_warnings=True, logger=Log(), cachedir=False, noplaylist=True,
-                outtmpl='-', format='bestaudio/best', socket_timeout=6, retries=1, fragment_retries=1,
+                outtmpl='-', format='bestaudio/best', socket_timeout=6, retries=1, fragment_retries=4,
                 extractor_retries=0, hls_prefer_native=True, skip_unavailable_fragments=False,
                 js_runtimes={'node':{}}, fixup='never', noprogress=True, extract_flat='in_playlist')
     with Radio(opts) as app:
-        if site=='video' and re.fullmatch(r'[\w-]{11}', query):
-            urls=['https://www.youtube.com/watch?v='+query]
+        if site in ('video','music') and re.fullmatch(r'[\w-]{11}', query):
+            urls=[('https://music.youtube.com/watch?v=' if site=='music' else 'https://www.youtube.com/watch?v=')+query]
         elif site=='sound' and re.fullmatch(r'https://soundcloud\.com/[\w-]+/[\w-]+', query):
             urls=[query]
-        elif site in ('sc','yt'):
+        elif site in ('sc','yt','ym'):
             search=('scsearch8:' if site=='sc' else 'ytsearch5:')+(query+' '+artist).strip()
+            if site=='ym':
+                search='https://music.youtube.com/search?q='+quote_plus((query+' '+artist).strip())+'&sp=EgWKAQIIAWoKEAoQAxAEEAkQBQ%3D%3D'
+                app.params['playlistend']=6
             results=app.extract_info(search, download=False)
-            entries=[x for x in results.get('entries',[]) if x and rank(x,query,artist)>=0]
+            entries=[x for x in results.get('entries',[]) if x and (rank(x,query,artist)>=0 or site=='ym' and words(x.get('title'))==words(query))]
             urls=[]
             for item in sorted(entries,key=lambda x:rank(x,query,artist),reverse=True):
-                if site=='yt' and re.fullmatch(r'[\w-]{11}', item.get('id','')):
-                    urls.append('https://www.youtube.com/watch?v='+item['id'])
+                if site in ('yt','ym') and re.fullmatch(r'[\w-]{11}', item.get('id','')):
+                    urls.append(('https://music.youtube.com/watch?v=' if site=='ym' else 'https://www.youtube.com/watch?v=')+item['id'])
                 elif site=='sc' and re.fullmatch(r'https://api\.soundcloud\.com/tracks/(?:soundcloud%3Atracks%3A)?\d+',item.get('url','')):
                     urls.append(item['url'])
         else:
             return
+        if site=='ym':
+            event(matches=len(urls))
         for url in urls[:2 if site=='sc' else 1]:
             try:
                 app.extract_info(url,download=True)

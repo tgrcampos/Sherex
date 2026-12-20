@@ -10,8 +10,9 @@ const label=x=>String(x||'').replace(/[@<>*_~\x60[\]\\\r\n]/g,' ').replace(/\s+/
 let youtubeRetry=0,active=0;
 const direct=id=>'https://www.youtube.com/watch?v='+id;
 const linkSC=/^https:\/\/soundcloud\.com\/[\w-]+\/[\w-]+$/;
-export function publicAudio(site,query,artist,signal){
- const yt=['video','yt'].includes(site);
+export function publicAudio(site,query,artist,signal,offset=0){
+ const music=['ym','music'].includes(site);
+ const yt=music||['video','yt'].includes(site);
  if(!installed||signal.aborted||active>=3||yt&&Date.now()<youtubeRetry)return Promise.resolve();
  return new Promise(resolve=>{
   const proc=spawn('python3',['-I',script,site,query,artist],{
@@ -28,11 +29,11 @@ export function publicAudio(site,query,artist,signal){
   signal.addEventListener('abort',stop,{once:true});
   function start(){
    if(started||!info||!proc.stdout.readableLength||signal.aborted)return;
-   const link=yt?(site==='video'?direct(query):info.link):info.link;
-   if(yt?!/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(link):!linkSC.test(link)){stop();return}
+   const link=music?String(site==='music'?direct(query):info.link).replace('www.youtube.com','music.youtube.com'):yt&&site==='video'?direct(query):info.link;
+   if(yt?!/^https:\/\/(?:www|music)\.youtube\.com\/watch\?v=[\w-]{11}$/.test(link):!linkSC.test(link)){stop();return}
    started=true;clearTimeout(timeout);
-   const name=label(info.title)+' · '+(yt?'YouTube':'SoundCloud')+'\n<'+link+'>';
-   const source=transcode(proc.stdout,signal);
+   const name=label(info.title)+' · '+(music?'YouTube Music':yt?'YouTube':'SoundCloud')+'\n<'+link+'>';
+   const source=transcode(proc.stdout,signal,undefined,undefined,offset);
    source.once('close',stop);
    resolve({track:{name,publicLink:link,duration:Math.round(info.duration)},source});
   }
@@ -51,6 +52,19 @@ export function publicAudio(site,query,artist,signal){
  });
 }
 
+export async function firstAvailable(q,artist,reader,signal){
+ const controllers=[new AbortController(),new AbortController()];
+ const calls=['ym','sc'].map(async(site,i)=>{
+  const r=await reader(site,q,artist,AbortSignal.any([signal,controllers[i].signal]));
+  if(!r)throw Error('indisponível');
+  return {r,i};
+ });
+ try{
+  const {r,i}=await Promise.any(calls);
+  controllers[1-i].abort();
+  return r;
+ }catch{return}
+}
 export function unavailable(arg){
  const data=input(arg);
  if(data?.y)return 'O YouTube não liberou o áudio desse vídeo na call. Anexe o vídeo com .play ou abra o original.\n'+youtubeReply(direct(data.y));
@@ -66,9 +80,9 @@ export async function playback(arg,options,signal,reader=publicAudio){
  }
  if(saved?.publicLink){
   const link=saved.publicLink;
-  if(linkSC.test(link))return reader('sound',link,'',signal);
+  if(linkSC.test(link))return reader('sound',link,'',signal,options.offset);
   const data=input(link);
-  if(data?.y)return reader('video',data.y,'',signal);
+  if(data?.y)return reader(/music\.youtube\.com/i.test(link)?'music':'video',data.y,'',signal,options.offset);
   return;
  }
  if(saved)return ordinary(saved);
@@ -78,7 +92,7 @@ export async function playback(arg,options,signal,reader=publicAudio){
  const match=data.y||data.s?identify(data).catch(()=>null):null;
  let song;
  if(data.y){
-  const original=await reader('video',data.y,'',signal);
+  const original=await reader(/music\.youtube\.com/i.test(arg)?'music':'video',data.y,'',signal);
   if(original||signal.aborted)return original;
   song=await match;
   // A video unrelated to a catalogued song must not become a title search.
@@ -93,11 +107,7 @@ export async function playback(arg,options,signal,reader=publicAudio){
  const artist=who.split(',')[0].trim();
  const preferYT=/^(?:yt|youtube)\s+/i.test(arg);
  const search=async site=>reader(site,q,artist,signal);
- if(preferYT){
-  const yt=await search('yt');
-  if(yt||signal.aborted)return yt;
- }
- const sc=await search('sc');
+ const sc=data.y?await search('sc'):await firstAvailable(q,artist,reader,signal);
  if(data.y&&sc)sc.track.alternate=true;
  if(sc||signal.aborted)return sc;
  if(data.y&&!song.s)return;
@@ -108,5 +118,5 @@ export async function playback(arg,options,signal,reader=publicAudio){
  const query=artist?q+' | '+artist:q;
  const candidate=await playable(query,AbortSignal.any([signal,AbortSignal.timeout(13000)])).catch(()=>null);
  if(candidate){if(data.y)candidate.alternate=true;return ordinary(candidate)}
- if(!data.y&&!preferYT&&!song?.y&&!signal.aborted)return search('yt');
+
 }

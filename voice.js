@@ -2,7 +2,7 @@ import {group} from './voice-group.js';
 import {playback,unavailable} from './radio.js';
 import {speechParts,waitForNext,staysInVoice} from './parts.js';
 import {pickSound,onlineSounds,searchLink} from './effects.js';
-import {Readable} from 'node:stream';
+import {Transform,Readable} from 'node:stream';
 import {instant,instantChoices,scare} from './instants.js';
 import {speak} from './sounds.js';
 import {answer} from './listen.js';
@@ -11,6 +11,53 @@ import {joinVoiceChannel,createAudioPlayer,createAudioResource,StreamType,AudioP
 import {fileURLToPath} from 'node:url';
 
 const sessions=new Map();
+const recentTracks=new Map();
+const forget=key=>{clearTimeout(recentTracks.get(key)?.timer);recentTracks.delete(key)};
+export function prepareTrack(item,resolve=playback){
+ const ctrl=new AbortController();
+ const key=!item.options.saved&&!item.options.attachment&&item.scope&&JSON.stringify([item.scope,item.arg.trim()]);
+ const cached=key&&recentTracks.get(key);
+ if(cached)return {ctrl,promise:Promise.resolve({track:cached.track,source:Readable.from(cached.blocks,{objectMode:false})})};
+ const promise=resolve(item.arg,item.options,ctrl.signal).then(result=>{
+  if(!result||typeof result.source==='string')return result;
+  const raw=result.source;
+  const blocks=[];
+  let bytes=0;
+  const audio=new Transform({highWaterMark:2*1024*1024,
+   transform(chunk,_,done){
+    bytes+=chunk.length;
+    if(key&&result.track.publicLink&&bytes<=4000000)blocks.push(chunk);
+    else blocks.length=0;
+    done(null,chunk);
+   },
+   flush(done){
+    if(blocks.length&&!ctrl.signal.aborted){
+     const tail=Buffer.concat(blocks.slice(-3)),pos=tail.lastIndexOf('OggS');
+     if(pos>=0&&tail.length>=pos+27&&(tail[pos+5]&4)&&Number(tail.readBigInt64LE(pos+6))/48000>=result.track.duration-1){
+      if(recentTracks.size>=4)forget(recentTracks.keys().next().value);
+      forget(key);
+      const timer=setTimeout(()=>forget(key),300000);
+      timer.unref();recentTracks.set(key,{blocks,track:result.track,timer});
+     }
+    }
+    done();
+   }
+  });
+  raw.on('error',()=>audio.end());
+  ctrl.signal.addEventListener('abort',()=>{raw.destroy();audio.destroy()},{once:true});
+  raw.pipe(audio);
+  return {...result,source:audio};
+ }).catch(()=>null);
+ return {ctrl,promise};
+}
+function ahead(s){
+ const next=s.queue[0];
+ if(s.warm&&s.warm!==next){s.warm.load.ctrl.abort();delete s.warm.load;s.warm=null}
+ if(!s.stop&&s.song&&next?.cmd==='play'&&!next.load){
+  next.load=prepareTrack(next);s.warm=next;
+ }
+}
+export const interrupted=(track,elapsed)=>!!track.publicLink&&track.duration>0&&Number.isFinite(elapsed)&&elapsed+3<track.duration;
 // Preserve soft consonants. Allow Discord to open the voice path before the first sample.
 export function speechStart(stream){
  if(!stream?.[Symbol.asyncIterator])return stream;
@@ -71,7 +118,7 @@ async function disconnect(s){
  if(s.closing)return s.closing;
  const active=s.player?.state?.status===A.Playing;
  if(s.paused)s.player.stop(true);
- s.stop=true;s.skip=true;s.queue.length=0;
+ s.stop=true;s.warm?.load?.ctrl.abort();s.skip=true;s.queue.length=0;
  s.closing=(async()=>{
   if(active){
    s.player.stop(false);
@@ -84,7 +131,7 @@ async function disconnect(s){
 }
 function end(s){
  if(s.stop)return;
- s.music?.abort();s.stop=true;s.queue.length=0;s.capture?.abort();s.wake?.();
+ s.music?.abort();s.stop=true;s.warm?.load?.ctrl.abort();s.queue.length=0;s.capture?.abort();s.wake?.();
  s.player?.stop(true);
  if(s.conn.state.status!==V.Destroyed)s.conn.destroy();
 }
@@ -112,7 +159,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    const item=list[Number(arg)-1];
    if(!/^[1-9]\d?$/.test(arg)||!item)return 'Veja a posição em .fila e use .removerfila 2, por exemplo.';
    if(!allowed(item))return 'Só quem pediu a faixa ou gerencia a call pode removê-la.';
-   running.queue.splice(running.queue.indexOf(item),1);
+   running.queue.splice(running.queue.indexOf(item),1);ahead(running);
    return 'Removi da fila • '+item.label;
   }
   if(!running.music||!running.song||running.skip)return 'Não tem música tocando agora.';
@@ -144,7 +191,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    }
    if(mix.every((x,i)=>x===list[i]))mix.push(mix.shift());
    let next=0;
-   running.queue.forEach((x,i)=>{if(x.cmd==='play')running.queue[i]=mix[next++]});
+   running.queue.forEach((x,i)=>{if(x.cmd==='play')running.queue[i]=mix[next++]});ahead(running);
    return '🔀 Misturei '+mix.length+' músicas. A seguir • '+mix[0].label;
   }
   const pages=Math.max(1,Math.ceil(list.length/12)),page=arg?Number(arg):1;
@@ -155,6 +202,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  if(cmd==='pular'&&(!running||running.room!==room.id||!running.music))return 'Não tem música tocando agora.';
  if(cmd==='parar'||cmd==='pular'){
   if(!running||running.room!==room.id||running.wake)return 'Nada tocando aqui.';
+  if(running.music&&running.requester!==m.member.id&&room.members.some(x=>x.id===running.requester)&&!room.permissionsFor(m.member)?.has('ManageChannels'))return 'Só quem pediu ou gerencia a call pode interromper essa faixa.';
   running.skip=true;running.music?.abort();running.capture?.abort();running.player?.stop(!!running.paused);return;
  }
  if(cmd==='sair'){
@@ -194,7 +242,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  if(options.joinOnly)return 'Sessão encerrada. Use .ouvir para iniciar outra.';
  if(cmd==='ouvir'&&arg==='sair')return 'Você não está em uma sessão.';
  const conversation=cmd==='ouvir'&&options.continuous?group(m.member,options,arg):null;
- const item={key:m.id,label:(options.attachment?.name||options.saved?.label||arg.replace(/[?#].*$/,'').replace(/^https?:\/\/.*$/i,'Link de música')).replace(/[@<>*_~\x60]/g,' ').slice(0,90),cmd,arg,choices,online,member:m.member,notify,options,conversation,memberVoiceError:()=>m.reply('Não consegui gerar a voz agora. Tenta outra frase.')};
+ const item={scope:id,key:m.id,label:(options.attachment?.name||options.saved?.label||arg.replace(/[?#].*$/,'').replace(/^https?:\/\/.*$/i,'Link de música')).replace(/[@<>*_~\x60]/g,' ').slice(0,90),cmd,arg,choices,online,member:m.member,notify,options,conversation,memberVoiceError:()=>m.reply('Não consegui gerar a voz agora. Tenta outra frase.')};
  if(running){
   if(running.stop||running.room!==room.id)return 'Já tô em outra call.';
   if(cmd==='ouvir'&&(!running.wake||running.queue.length))return 'Já tem um áudio em andamento. Tenta quando acabar.';
@@ -202,7 +250,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
   if(cmd==='fala'&&!running.queue.length&&(running.wake||running.lastPart))item.synthesis=startSpeech(arg,options);
   if(conversation)running.group=conversation;
   else if(running.group&&running.capture&&!running.group.current)running.capture.abort();
-  running.queue.push(item);running.wake?.();return cmd==='play'?'🎶 Pedido na fila • posição '+running.queue.filter(x=>x.cmd==='play').length:undefined;
+  running.queue.push(item);ahead(running);running.wake?.();return cmd==='play'?'🎶 Pedido na fila • posição '+running.queue.filter(x=>x.cmd==='play').length:undefined;
  }
  const conn=joinVoiceChannel({channelId:room.id,guildId:id,adapterCreator:m.guild.voiceAdapterCreator,selfDeaf:cmd!=='ouvir',selfMute:false});
  if(cmd==='fala')item.synthesis=startSpeech(arg,options);
@@ -210,6 +258,13 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  if(cmd==='meme')item.prepared=nextMeme(id);
  const s={conn,guild:id,room:room.id,queue:[item],group:conversation};
  sessions.set(id,s);
+ if(cmd==='play'){
+  item.load=prepareTrack(item);s.warm=item;
+  if(notify&&!options.attachment&&!/^(funk|sherex funk|israel|hava nagila)$/i.test(arg)){
+   item.announced=true;
+   void Promise.resolve(notify('🔎 Buscando '+item.label+'…')).catch(()=>{});
+  }
+ }
  const me=m.guild.members.me;
  const humans=()=>room.members.some(x=>!x.user.bot);
  const change=(old,v)=>{
@@ -223,10 +278,14 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  m.client.on('voiceStateUpdate',change);
  conn.on('error',()=>console.warn('Voz: falha na conexão'));
  conn.once(V.Destroyed,()=>end(s));
- conn.on(V.Disconnected,()=>end(s));
+ conn.on(V.Disconnected,()=>{
+  if(s.stop||s.recovering)return;
+  s.recovering=true;
+  entersState(conn,V.Ready,15000).catch(()=>end(s)).finally(()=>{s.recovering=false});
+ });
  try{
   await entersState(conn,V.Ready,20000);
-  const player=s.player=createAudioPlayer();
+  const player=s.player=createAudioPlayer({behaviors:{maxMissedFrames:500}});
   player.on('error',()=>console.warn('Voz: falha na reprodução'));
   conn.subscribe(player);
   while(!s.stop&&me.voice.channelId===room.id&&humans()){
@@ -249,38 +308,54 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     continue;
    }
    if(cmd==='play'){
-    const ctrl=s.music=new AbortController();
+    const job=current.load||prepareTrack(current);
+    if(current===s.warm)s.warm=null;
+    const ctrl=s.music=job.ctrl;
+    s.requester=member.id;
     s.now='Buscando '+current.label;
     let status;
     const setNote=value=>m.client.rest.put('/channels/'+room.id+'/voice-status',{body:{status:value}});
     try{
      const sig=AbortSignal.any([ctrl.signal,AbortSignal.timeout(1440000)]);
-     const pending=playback(arg,options,sig);
+     const pending=job.promise;
      let cancel;
      const aborted=new Promise(resolve=>{cancel=()=>resolve(null);sig.addEventListener('abort',cancel,{once:true})});
-     const hint=setTimeout(()=>{if(!s.skip&&!s.stop)void notify('🔎 Procurando áudio para '+current.label+'… Use .pular para avançar.').catch(()=>{})},3500);
+     const hint=current.announced?null:setTimeout(()=>{if(!s.skip&&!s.stop)void notify('🔎 Procurando áudio para '+current.label+'… Use .pular para avançar.').catch(()=>{})},120);
      let result;
      try{result=await Promise.race([pending,aborted])}finally{clearTimeout(hint)}
      if(s.skip||s.stop)continue;
      if(!result){await notify(unavailable(arg));continue}
      const {track,source}=result;
-     player.play(createAudioResource(source,{inputType:StreamType.OggOpus}));
+     let resource=createAudioResource(source,{inputType:StreamType.OggOpus});
+     player.play(resource);
      await Promise.race([entersState(player,A.Playing,14000),aborted]);
      if(s.skip||s.stop){player.stop(true);continue}
      if(!track.attachment)options.remember?.({cmd,arg,track});
-     s.song=current;
+     s.song=current;ahead(s);
      s.now=track.name.split('\n')[0].slice(0,125);
      const time=track.duration?' • '+Math.floor(track.duration/60)+':'+String(track.duration%60).padStart(2,'0'):'';
      const origin=track.publicLink&&/spotify/i.test(arg)?' • pedido via Spotify':'';
      if(m.client.rest?.put&&!s.skip&&!s.stop)status=setNote(('🎵 '+s.now).slice(0,120)).then(()=>true,()=>{void notify('Sem acesso para definir o status da call.').catch(()=>{});return false});
      void notify('🎵 Tocando '+track.name.replace(/\n|$/,sep=>time+origin+sep)+(track.alternate?'\nVersão alternativa. O áudio do vídeo original ficou indisponível.':''),current.key).catch(()=>{});
-     await Promise.race([entersState(player,A.Idle,1430000),aborted]);
+     let offset=0;
+     for(let attempt=0;attempt<2;attempt++){
+      await Promise.race([entersState(player,A.Idle,1430000),aborted]);
+      offset+=resource.playbackDuration/1000;
+      if(sig.aborted||s.skip||s.stop||!interrupted(track,offset))break;
+      if(attempt)throw Error('stream interrompido');
+      await notify('O áudio falhou. Retomando a mesma faixa em '+Math.floor(offset)+' s…').catch(()=>{});
+      const retry=await Promise.race([playback(arg,{saved:{track},offset},sig),aborted]);
+      if(!retry||sig.aborted)throw Error('indisponível');
+      resource=createAudioResource(retry.source,{inputType:StreamType.OggOpus});
+      player.play(resource);
+      await Promise.race([entersState(player,A.Playing,18000),aborted]);
+     }
     }catch{
      if(!s.skip&&!s.stop)await notify(options.attachment?'Não consegui ler o áudio desse arquivo. Veja se o vídeo tem som ou envie um MP3.':unavailable(arg)).catch(()=>{});
      player.stop(true);
     }finally{
      clearTimeout(s.resumeTimer);s.paused=false;s.song=null;
-     ctrl.abort();s.music=null;s.now=null;
+     ctrl.abort();s.requester=null;s.music=null;s.now=null;
      if(status&&await status)await setNote(null).catch(()=>{});
     }
     continue;

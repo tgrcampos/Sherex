@@ -184,3 +184,25 @@ test('call entra em silêncio e pular a resposta retorna à escuta',async()=>{
  assert.equal(asked,2);assert.equal(plays,1);
  await call(m,'sair');await job;global.idleGate=null;
 });
+
+test('DJ • só reutiliza áudio completo no mesmo servidor e detecta cortes',async()=>{
+ const {prepareTrack,interrupted}=await import('./voice.js');
+ const {Readable}=await import('node:stream');
+ const track={duration:30,publicLink:'https://soundcloud.com/a/b'};
+ assert.ok(interrupted(track,20));assert.ok(!interrupted(track,29));
+ let count=0;
+ const play=async(scope,seconds)=>{
+  const item={scope,arg:'Mds',options:{}};
+  const job=prepareTrack(item,async()=>{
+   count++;
+   const data=Buffer.alloc(40);
+   data.write('OggS');data[5]=4;data.writeBigInt64LE(BigInt(48000*seconds),6);
+   return {track,source:Readable.from([data])};
+  });
+  const result=await job.promise;
+  for await(const buf of result.source)assert.equal(buf.length,40);
+  job.ctrl.abort();
+ };
+ await play('s1',10);await play('s1',30);await play('s1',30);assert.equal(count,2);
+ await play('s2',30);assert.equal(count,3);
+});

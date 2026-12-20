@@ -118,9 +118,9 @@ export async function trackStream(track,signal){
  }
  return transcode(input,signal);
 }
-export function transcode(input,signal,path,clear){
+export function transcode(input,signal,path,clear,offset=0){
  signal.throwIfAborted();
- const child=spawn(ffmpeg,['-nostdin','-loglevel','error','-protocol_whitelist',path?'file':'pipe',...(path?['-f','mov']:[]),'-threads','1','-i',path||'pipe:0','-vn','-t','1200','-ar','48000','-ac','2','-c:a','libopus','-b:a','80k','-threads','1','-f','ogg','-page_duration','100000','pipe:1'],{windowsHide:true,stdio:['pipe','pipe','ignore']});
+ const child=spawn(ffmpeg,['-nostdin','-loglevel','error','-protocol_whitelist',path?'file':'pipe',...(path?['-f','mov']:[]),'-threads','1','-i',path||'pipe:0',...(offset>0?['-ss',String(offset)]:[]),'-vn','-t','1200','-ar','48000','-ac','2','-c:a','libopus','-b:a','80k','-threads','1','-f','ogg','-page_duration','100000','pipe:1'],{windowsHide:true,stdio:['pipe','pipe','ignore']});
  const close=()=>{input?.destroy();if(child.exitCode===null)child.kill()};
  let size=0;
  input?.on('data',b=>{size+=b.length;if(size>90000000)close()});

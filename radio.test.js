@@ -9,7 +9,7 @@ const signal=new AbortController().signal;
 test('Spotify internacional, vídeo exato, vídeo indisponível e retorno da faixa salva',async()=>{
  const original=global.fetch;
  const log=[];
- const pick=async(...args)=>{log.push(args.slice(0,3));return {track:{name:'teste'}}};
+ const pick=async(...args)=>{if(args[0]==='ym')return;log.push(args.slice(0,3));return {track:{name:'teste'}}};
  global.fetch=async url=>({ok:true,text:async()=>url.includes('spotify.com')?'<title>Mds - song and lyrics by Kawe, MC | Spotify</title>':'{"title":"Dicas de futebol"}'});
  try{
   await playback('https://open.spotify.com/intl-pt/track/0QglpM23kl9ldvVdoYNZwF?si=x',{},signal,pick);
@@ -58,4 +58,16 @@ test('Modo difícil evita a derrota e preserva o tabuleiro durante a análise',(
   assert.ok(b.play(choice));
   if(kind==='velha')assert.equal(choice,4);
  }
+});
+
+test('DJ • usa YouTube Music e cancela a busca que ficou para trás',async()=>{
+ const {firstAvailable}=await import('./radio.js');
+ let cancelled=false;
+ const hit=await firstAvailable('Poker Face','Lady Gaga',async(site,q,a,sig)=>{
+  if(site==='ym')return {site};
+  sig.addEventListener('abort',()=>cancelled=true);
+ },signal);
+ assert.equal(hit.site,'ym');assert.ok(cancelled);
+ const r=await playback('https://music.youtube.com/watch?v=bESGLojNYSo',{},signal,async site=>({site}));
+ assert.equal(r.site,'music');
 });
