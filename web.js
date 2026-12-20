@@ -489,6 +489,7 @@ const $ = s => document.querySelector(s);
       const nav=document.createElement('div');
       nav.className='panelNav';
       const sections=[['modules',choose('Módulos','Modules','Módulos')],['live',choose('Lives','Streams','Directos')+' · '+(d.lives||[]).length],['stats',choose('Estatísticas','Stats','Estadísticas')],['log',choose('Atividade','Activity','Actividad')]];
+      sections.splice(1,0,['dj','Sherex DJ'],['probes',choose('Desempenho','Performance','Rendimiento')]);
       if(d.master&&!demoMode)sections.push(['directory',choose('Servidores','Servers','Servidores')]);
       for(const [value,text] of sections){
         const b=document.createElement('button');b.type='button';b.textContent=text;
@@ -501,6 +502,8 @@ const $ = s => document.querySelector(s);
       nav.append(reload);
       controls.append(nav);
       if(sectionName==='directory'&&d.master&&!demoMode){void renderDirectory();return}
+      if(sectionName==='dj'){openDeck();return}
+      if(sectionName==='probes'){renderMetrics(d);return}
       if(sectionName==='stats'){renderStats(d);return}
       if(sectionName==='live'){renderLives(d);return}
       if(sectionName==='log'){
@@ -670,6 +673,8 @@ const $ = s => document.querySelector(s);
         ['.velocidade 75', 'Padrão de 75% • ajuste até 125% com /velocidade'],
         ['.soundboard', 'Escolha um dos 12 efeitos'],
         ['.call', 'Entre em silêncio na call'],
+        ['.playlist','Liste músicas favoritas'],
+        ['.playlist tocar','Toque as favoritas em sequência na sua call'],
         ['.play Blinding Lights', 'Busque por nome ou anexe áudio e vídeo de até 45 MB'],
         ['.play Mds | Kawe','Combine o título com o nome do artista'],
         ['.play youtube (título) (canal)','Tente o áudio de um vídeo na call ou cole o link'],
@@ -703,6 +708,13 @@ const $ = s => document.querySelector(s);
         ['.velha @amigo','Desafie alguém no jogo da velha'],
         ['.conecta @amigo','Alinhe quatro peças para vencer'],
         ['.placar','Veja os dez melhores da Arena'],
+        ['.pescaria','Pesque até oito vezes ao dia e ganhe moedas'],
+        ['.aquario','Veja sua coleção de sete espécies'],
+        ['.pet','Confira a evolução do seu companheiro'],
+        ['.pet alimentar','Troque cinco moedas por quatro pontos de evolução'],
+        ['.21','Chegue perto de 21 sem passar. Use .21 pedir ou .21 parar'],
+        ['.fofoca','Solte uma notícia fictícia da resenha'],
+        ['.duelo @amigo','Desafie um amigo para o jogo da velha'],
         ['.jogos','Abra o menu de jogos'],
         ['.dica','Peça uma pista no quiz ou na forca'],
         ['.resposta A','Envie seu palpite no quiz'],
@@ -778,6 +790,7 @@ const $ = s => document.querySelector(s);
         ['.sala @amigo', 'Abra uma sala temporária'],
         ['.ajuda', 'Consulte o menu no Discord'],
         ['.painel', 'Controle exclusivo do fundador'],
+        ['.diagnostico','Veja os tempos de voz e música como responsável do servidor'],
         ['.status', 'Verifique os serviços do bot']
       ]
     };
@@ -1276,12 +1289,13 @@ function navigate(scroll=true){
  const page=pages.includes(hash)?hash:'topo';
  $('#pages').hidden=page==='topo';
  $('#home').hidden=page!=='topo';
+ if(page!=='topo')$('#mix52 audio')?.pause();
  for(const key of pages)$('#'+key).hidden=key!==page;
  $('.credits').hidden=page!=='sons';
  $('.highlights').hidden=page!=='jogos';
  if(page!=='topo')$('#pageName').textContent=$('#'+page+' h2').textContent;
  for(const link of document.querySelectorAll('#mainNav>a,.dash,#browse')){
-   const active=link.id==='browse'?['recursos','sons','voz','jogos'].includes(hash):link.hash==='#'+page&&hash!=='recursos';
+   const active=hash==='studio'?link.hash==='#studio':link.id==='browse'?['recursos','sons','voz','jogos'].includes(hash):link.hash==='#'+page&&hash!=='recursos';
    if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
  }
  if(page==='guia'&&scroll){
@@ -1292,7 +1306,7 @@ function navigate(scroll=true){
  if(page!=='sons'&&playing!==-1)stop();
  if(page!=='voz')$('#voz audio').pause();
  if(scroll&&!hash.startsWith('youtube=')){
-  if(hash==='recursos')$('#recursos').scrollIntoView();
+  if(hash==='recursos'||hash==='studio')$('#'+hash).scrollIntoView();
   else window.scrollTo(0,0);
  }
 }
@@ -1320,6 +1334,7 @@ for(const b of document.querySelectorAll('[data-lang]'))b.onclick=()=>{
  lang=b.dataset.lang;
  try{localStorage.setItem('sherex_language',lang)}catch{}
  setLabels();
+ drawStudio();
  if(lastCount!==undefined)showServers(lastCount);
  for(const tab of $('#tabs').children)tab.textContent=tab.dataset.category===slashTab?'/ Discord · '+slashRows.length:t(tab.dataset.category);
  renderGuide();
@@ -1349,4 +1364,165 @@ for(const [x,y,size,color] of [[4,26,19,'#8b90ff'],[33,7,13,'#9695fa'],[43,28,29
  dot.className=x>15&&x<85?'spark middle':'spark';
  dot.style.cssText='width:'+size+'px;height:'+size*1.18+'px;left:'+x+'%;top:'+y+'%;color:'+color+';animation-delay:-'+rand()*5+'s';
  sky.append(dot);
+}
+
+/* Sherex Studio */
+const ui52=(tag,cls='',text='')=>{const element=document.createElement(tag);element.className=cls;element.textContent=text;return element};
+const btn52=(label,click)=>{const b=ui52('button','btn52',label);b.type='button';b.onclick=click;return b};
+const pad52=n=>String(n).padStart(2,'0');
+const clock52=s=>Math.floor(s/60)+':'+pad52(Math.floor(s%60));
+const emote52=e=>'https://cdn.discordapp.com/emojis/'+e.id+'.webp?size=128&quality=lossless';
+let mood52='oi',icons52=[],tab52=0;
+function drawStudio(){
+ const pane=$('#mix52'),nav=$('#studioNav');
+ pane.querySelector('audio')?.pause();
+ pane.replaceChildren();nav.replaceChildren();
+ $('#studioTitle').textContent=choose('Estúdio do Sherex','Sherex Studio','Estudio de Sherex');
+ const tabs=[choose('Reações','Reactions','Reacciones'),'DJ',choose('Jogos','Games','Juegos')];
+ tabs.forEach((label,i)=>{
+  const b=btn52(label,()=>{tab52=i;drawStudio();nav.children[i].focus({preventScroll:true})});
+  b.setAttribute('aria-pressed',String(tab52===i));nav.append(b);
+ });
+ pane.dataset.view=tab52;
+ const visual=ui52('div','scene52'),right=ui52('div','side52'),art=ui52('img','hero52');
+ art.alt='';art.src=['/sherex-hero.png','/sherex-dj.png','/sherex-arcade.png'][tab52];
+ visual.append(art);pane.append(visual,right);
+ const tag=ui52('small','cap52','SHEREX  /  0'+(tab52+1)),heading=ui52('h3'),details=ui52('p');
+ right.append(tag,heading,details);
+ const cmds=(...names)=>{const group=ui52('div','cmds52');for(const name of names)group.append(btn52(name,()=>copyCommand(name)));right.append(group)};
+ if(tab52===0){
+  const face=icons52.find(x=>x.name===mood52)||icons52[0];
+  if(!face){
+   heading.textContent=choose('Qual é a sua vibe?','What’s your vibe?','¿Cómo estás hoy?');
+   details.textContent=choose('Chama a galera pra resenha no Discord.','Bring the crew to Discord.','Reúne a tus amigos en Discord.');
+   cmds('.papo','.fofoca');return;
+  }
+  tag.textContent=icons52.length+choose(' EMOJIS ORIGINAIS',' ORIGINAL EMOJIS',' EMOJIS ORIGINALES');
+  heading.textContent=choose('Qual é a vibe de hoje?','What’s your mood today?','¿Cómo estás hoy?');
+  details.remove();art.src=emote52(face);
+  const caption=ui52('b','caption52'),grid=ui52('div','grid52');
+  visual.append(caption);right.append(grid);
+  function select(e){
+   mood52=e.name;art.src=emote52(e);caption.textContent=':sherex_'+e.name+':';
+   for(const b of grid.children)b.setAttribute('aria-pressed',String(b.title===caption.textContent));
+  }
+  for(const e of icons52){
+   const b=btn52('',()=>select(e)),thumb=ui52('img');
+   thumb.src=emote52(e);thumb.alt=b.title=':sherex_'+e.name+':';b.append(thumb);grid.append(b);
+  }
+  select(face);
+  right.append(btn52(choose('Sortear uma reação','Pick a reaction','Reacción al azar')+'  ↝',()=>{
+   const other=icons52.filter(e=>e.name!==mood52);
+   select(other[Math.floor(Math.random()*other.length)]||face);
+  }));
+ }else if(tab52===1){
+  tag.textContent='SHEREX DJ  /  5.2';
+  heading.textContent=choose('A fila é da galera.','Your crew, your queue.','La fila es de todos.');
+  details.textContent=choose('Peça uma faixa com .play, salve com .favoritar e toque sua seleção inteira com .playlist tocar.','Request a track with .play, save it with .favoritar and play your picks with .playlist tocar.','Pide un tema con .play, guárdalo con .favoritar y toca tu lista con .playlist tocar.');
+  const audio=ui52('audio'),player=ui52('div','preview52'),wave=ui52('input'),time=ui52('span','','0:00');
+  audio.preload='none';audio.src='/sherex-voz.wav';
+  const button=btn52('▶',()=>{if(audio.paused){stop();$('#voz audio').pause();audio.play().catch(()=>showToast(choose('Áudio indisponível','Audio unavailable','Audio no disponible')))}else audio.pause()});
+  button.setAttribute('aria-label',choose('Ouvir voz do Sherex','Preview voice','Escuchar la voz'));
+  audio.onplay=()=>{button.textContent='Ⅱ';visual.classList.add('spinning')};
+  audio.onpause=()=>{button.textContent='▶';visual.classList.remove('spinning')};
+  wave.type='range';wave.min=0;wave.max=100;wave.value=0;wave.setAttribute('aria-label','Sherex');
+  audio.ontimeupdate=()=>{wave.value=100*audio.currentTime/(audio.duration||1);time.textContent=clock52(audio.currentTime)};
+  wave.oninput=()=>{if(audio.duration)audio.currentTime=wave.value*audio.duration/100};
+  player.append(audio,button,ui52('b','',choose('Voz do Sherex','Sherex voice','Voz de Sherex')),wave,time);right.append(player);
+  cmds('.play ','.playlist tocar');
+  const link=ui52('a','',choose('Abrir painel','Open dashboard','Abrir panel')+' ↗');link.href='#painel';right.lastChild.append(link);
+ }else{
+  tag.textContent='ARCADE  /  5.2';
+  heading.textContent=choose('Do lago ao dragão.','From pond to dragon.','Del lago al dragón.');
+  details.textContent=choose('Você tem oito iscas por dia. Pesque sete espécies, junte moedas e alimente seu pet. Cada vitória também ajuda ele a evoluir.','Eight casts a day. Collect seven species, earn coins and feed your pet. Wins help it grow too.','Ocho intentos al día. Colecciona siete especies, gana monedas y alimenta a tu mascota. Cada victoria le ayuda a crecer.');
+  cmds('.pescaria','.aquario','.pet','.21');
+  const train=btn52(choose('Jogar 21 aqui','Play 21 here','Jugar 21 aquí')+'  ↗',()=>practice52(right));train.classList.add('link52');right.append(train);
+  const link=ui52('a','link52',choose('Treinar na Arena','Try the Arena','Entrenar en la Arena')+' →');link.href='#jogos';right.append(link);
+ }
+}
+drawStudio();
+fetch('/emotes').then(r=>r.json()).then(items=>{
+ icons52=items.filter(x=>/^\d+$/.test(x.id)).sort((a,b)=>Number(b.name==='oi')-Number(a.name==='oi'));
+ if(tab52===0)drawStudio();
+}).catch(()=>{});
+function renderMetrics(d){
+ const box=ui52('div','measure52');
+ controls.append(box);
+ for(const x of d.metrics||[{type:'play'},{type:'fala'}]){
+  const card=ui52('div'),title=ui52('b','','.'+x.type);
+  card.append(title,ui52('strong','',x.median==null?'—':(x.median/1000).toFixed(2)+' s'),ui52('p','',(x.count||0)+choose(' pedidos • ',' requests • ',' solicitudes • ')+(x.failed||0)+choose(' falhas',' failures',' fallos')));
+  box.append(card);
+ }
+ controls.append(ui52('p','',choose('Tempo mediano até iniciar o áudio ou gerar a primeira fala. Últimos 64 pedidos deste servidor desde o reinício.','Median time to start audio or synthesize the first phrase. Last 64 server requests since restart.','Tiempo mediano para iniciar audio o generar la primera frase. Últimas 64 solicitudes desde el reinicio.')));
+}
+function openDeck(){
+ const deck=ui52('section','deck52'),cover=ui52('img'),side=ui52('div'),head=ui52('h3'),timer=ui52('p'),bar=ui52('progress'),actions=ui52('div','cmds52'),queue=ui52('ol'),info=ui52('p');
+ cover.src='/sherex-dj.png';cover.alt='';bar.max=1;bar.value=0;
+ side.append(ui52('small','cap52',demoMode?'SHEREX DJ  /  DEMO':'SHEREX DJ'),head,timer,bar,actions,info,queue);
+ deck.append(cover,side);controls.append(deck);
+ let busy=false,last;
+ const demo={connected:true,title:'Sherex Funk',key:'demo',paused:false,elapsed:24,duration:95,queue:['Hava Nagila','Sherex Funk']};
+ async function refresh(op='state'){
+  if(!deck.isConnected||busy||document.hidden||location.hash!=='#painel')return;
+  busy=true;
+  try{
+   let data=demo;
+   if(!demoMode){
+    const auth=token;
+    const request=async path=>{
+     const r=await fetch('/dj/'+path,{method:'POST',headers:{Authorization:'Bearer '+auth},signal:AbortSignal.timeout(5000)});
+     if(r.status===401&&token===auth)clearSession();
+     if(!r.ok)throw Error();return r.json()
+    };
+    if(op!=='state'){
+     const result=await request(op+'/'+encodeURIComponent(last.key));
+     info.textContent=result.message||choose('A fila mudou.','Queue changed.','La fila cambió.');
+    }
+    data=await request('state');
+   }else if(op!=='state'){
+    if(op==='pular'){demo.title=demo.queue.shift()||'';demo.elapsed=0;demo.paused=false;demo.key=demo.title?'demo':null}
+    if(op==='misturar')demo.queue.reverse();
+    if(op==='pausar'||op==='continuar')demo.paused=op==='pausar';
+   }
+   if(!deck.isConnected)return;
+   last=data;
+   head.textContent=data.connected?(data.title||choose('Fila vazia','Queue empty','Fila vacía')):choose('Entre na mesma call do Sherex','Join Sherex’s voice channel','Entra en la sala de Sherex');
+   bar.max=data.duration||1;bar.value=data.elapsed||0;
+   timer.textContent=data.key?clock52(data.elapsed)+' / '+(data.duration?clock52(data.duration):'—'):' .play + '+choose('nome da música','song name','nombre de la canción');
+   actions.replaceChildren();queue.replaceChildren();
+   if(data.key){
+    actions.append(btn52(data.paused?choose('Retomar','Resume','Reanudar'):choose('Pausar','Pause','Pausar'),()=>refresh(data.paused?'continuar':'pausar')),btn52(choose('Pular','Skip','Saltar'),()=>refresh('pular')));
+    if(data.queue.length>1)actions.append(btn52(choose('Misturar','Shuffle','Mezclar'),()=>refresh('misturar')));
+   }
+   for(const x of data.queue||[])queue.append(ui52('li','',x));
+  }catch{head.textContent=choose('DJ indisponível','DJ unavailable','DJ no disponible');actions.replaceChildren();queue.replaceChildren()}
+  finally{busy=false}
+ }
+ refresh();
+ const poll=setInterval(()=>{if(!deck.isConnected)clearInterval(poll);else if(!demoMode)refresh()},4000);
+}
+
+function practice52(right){
+ const draw=()=>Math.min(10,1+Math.floor(Math.random()*13)),sum=a=>a.reduce((v,n)=>v+n,0);
+ const cards=[draw(),draw()],table=[draw()];
+ function show(end=false){
+  const x=sum(cards);end=end||x>=21;
+  if(end)while(sum(table)<17)table.push(draw());
+  const y=sum(table),win=x<=21&&(x>y||y>21);
+  const label=win?choose('Você ganhou!','You win!','¡Ganaste!'):x===y&&x<=21?choose('Empate!','Tie!','¡Empate!'):choose('A mesa levou!','Dealer wins!','¡Gana la mesa!');
+  right.replaceChildren(ui52('small','cap52',choose('TREINO  /  SEM MOEDAS','PRACTICE  /  NO COINS','PRÁCTICA  /  SIN MONEDAS')),ui52('h3','',end?label:choose('Chegue perto de 21','Get close to 21','Acércate a 21')));
+  const line=(txt,values)=>{
+   const row=ui52('div','hand52');row.append(ui52('span','',txt));
+   for(const v of values)row.append(ui52('b',v==='?'?'back52':'',String(v)));
+   right.append(row);
+  };
+  line(choose('Mesa','Dealer','Mesa')+(end?' · '+y:''),end?table:[table[0],'?']);
+  line(choose('Você','You','Tú')+' · '+x,cards);
+  const actions=ui52('div','cmds52');
+  if(end)actions.append(btn52(choose('Outra rodada','Play again','Otra ronda'),()=>practice52(right)));
+  else actions.append(btn52(choose('Pedir','Hit','Pedir'),()=>{cards.push(draw());show()}),btn52(choose('Parar','Stand','Plantarse'),()=>show(true)));
+  actions.append(btn52(choose('Voltar','Back','Volver'),drawStudio));
+  right.append(actions);
+ }
+ show();
 }

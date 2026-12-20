@@ -9,11 +9,11 @@ export function messages(text,limit=2000){
  if(text)out.push(text);
  return out;
 }
-export function speechParts(text,limit=62){
+export function speechParts(text,limit=62,clauses=false){
  const out=[];
  let line='';
  for(const word of text.trim().split(/\s+/)){
-  if(line&&(line.length+word.length>=limit||/[.!?]$/.test(line))){
+  if(line&&(line.length+word.length>=limit||/[.!?]$/.test(line)||clauses&&line.length>=40&&/[,;:]$/.test(line))){
    out.push(line);line='';
   }
   const parts=messages(word,limit);

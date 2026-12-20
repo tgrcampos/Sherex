@@ -105,6 +105,10 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/voz [opcao]` | Consulte a voz ou revogue a autorização com off |
 | `/web <busca>` | Pesquise na internet |
 
+## Novidades com ponto na 5.2
+
+.playlist lista as músicas favoritas e .playlist tocar coloca a seleção na fila. .diagnostico mostra desempenho aos responsáveis. Use .pescaria, .aquario, .pet, .pet alimentar, .21, .21 pedir, .21 parar, .fofoca e .duelo @amigo.
+
 ## Atalhos de chat
 
 Use .velha @amigo e .conecta @amigo para desafiar alguém e .placar para consultar a Arena. Na call, use .agora e .misturar. Use .help ou .comandos para abrir a ajuda, .buscar para pesquisar e .pararconversa para encerrar o papo. .desmutar equivale a .unmute e .conquista aceita o número do card. O fundador pode consultar .restaurar.

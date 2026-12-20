@@ -1,3 +1,4 @@
+import {measure} from './release.js';
 import {group} from './voice-group.js';
 import {playback,unavailable,warmRadio} from './radio.js';
 import {speechParts,waitForNext,staysInVoice} from './parts.js';
@@ -11,6 +12,18 @@ import {joinVoiceChannel,createAudioPlayer,createAudioResource,StreamType,AudioP
 import {fileURLToPath} from 'node:url';
 
 const sessions=new Map();
+export async function remoteDJ(guild,user,action='state',key=''){
+ const s=sessions.get(guild.id),member=guild.members.cache.get(user);
+ if(!s||s.stop||!member||member.voice?.channelId!==s.room)return {connected:false};
+ if(action!=='state'){
+  if(!['pausar','continuar','pular','misturar'].includes(action)||!s.song||s.song.key!==key)return {changed:true};
+  const result=await call({guildId:guild.id,guild,member},action==='misturar'?'fila':action,action==='misturar'?'misturar':'',undefined,process.env,{trackKey:key});
+  return {message:result||'Faixa pulada.'};
+ }
+ return {connected:true,key:s.song?.key||null,title:s.now||'',paused:!!s.paused,
+  elapsed:Math.floor((s.resource?.playbackDuration||0)/1000+(s.offset||0)),duration:s.duration||0,
+  queue:s.queue.filter(x=>x.cmd==='play').map(x=>x.label)};
+}
 const updates=new Map();
 // Preserve Discord status order without blocking audio on REST rate limits.
 export function updateNote(room,send){
@@ -78,10 +91,15 @@ export function speechStart(stream){
   yield* stream;
  })(),{objectMode:false});
 }
-const prepareSpeech=(part,options,first=false)=>speak(part,false,options).then(stream=>({stream:first?speechStart(stream):stream}),error=>({error}));
+const prepareSpeech=async(part,options,first=false)=>{
+ const start=Date.now();
+ try{const stream=await speak(part,false,options);if(first)measure(options.metricsGuild,'fala',start,true);return {stream:first?speechStart(stream):stream}}
+ catch(error){if(first)measure(options.metricsGuild,'fala',start,false);return {error}}
+};
 function startSpeech(speech,options){
    const limit=100;
-   const parts=speech?speechParts(speech,limit):[null];
+   // Preserve short clauses instead of breaking a long sentence mid-phrase.
+   const parts=speech?speechParts(speech,limit,true):[null];
    if(speech){
     for(let j=1;j<parts.length;){
      if(j===1&&speech.length>limit&&parts[0].length>=35){j++;continue}
@@ -234,7 +252,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
   if(isMi&&!online.length)return 'Não achei esse som disponível na mesa do servidor. '+searchLink(arg);
   if(m.member.voice.channelId!==room.id||sessions.get(id)!==running)return 'A call mudou. Manda o comando de novo.';
  }
- if(cmd==='fala')options={...options,cacheScope:id+':'+m.member.id};
+ if(cmd==='fala')options={...options,metricsGuild:id,cacheScope:id+':'+m.member.id};
  if(cmd==='ouvir'&&running?.group&&running.room===room.id&&!running.stop&&Date.now()<running.group.until){
   const live=running.group;
   if(options.joinOnly&&options.joinOnly!==live.notice)return 'Esse botão expirou. Use .ouvir.';
@@ -256,20 +274,21 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  if(cmd==='ouvir'&&arg==='sair')return 'Você não está em uma sessão.';
  const conversation=cmd==='ouvir'&&options.continuous?group(m.member,options,arg):null;
  const item={scope:id,key:m.id,label:(options.attachment?.name||options.saved?.label||arg.replace(/[?#].*$/,'').replace(/^https?:\/\/.*$/i,'Link de música')).replace(/[@<>*_~\x60]/g,' ').slice(0,90),cmd,arg,choices,online,member:m.member,notify,options,conversation,memberVoiceError:()=>m.reply('Não consegui gerar a voz agora. Tenta outra frase.')};
+ const batch=(options.batch||[]).map((saved,i)=>({...item,key:m.id+'-'+i,arg:saved.arg,label:saved.label,options:{...options,saved,batch:undefined}}));
  if(running){
   if(running.stop||running.room!==room.id)return 'Já tô em outra call.';
   if(cmd==='ouvir'&&(!running.wake||running.queue.length))return 'Já tem um áudio em andamento. Tenta quando acabar.';
-  if(running.queue.length>=50)return 'Fila cheia. Já tem 50 pedidos aguardando.';
+  if(running.queue.length+batch.length>=50)return 'Fila cheia. Já tem 50 pedidos aguardando.';
   if(cmd==='fala'&&!running.queue.length&&(running.wake||running.lastPart))item.synthesis=startSpeech(arg,options);
   if(conversation)running.group=conversation;
   else if(running.group&&running.capture&&!running.group.current)running.capture.abort();
-  running.queue.push(item);ahead(running);running.wake?.();return cmd==='play'?'🎶 Pedido na fila • posição '+running.queue.filter(x=>x.cmd==='play').length:undefined;
+  running.queue.push(item,...batch);ahead(running);running.wake?.();return cmd==='play'?'🎶 Pedido na fila • posição '+running.queue.filter(x=>x.cmd==='play').length:undefined;
  }
  const conn=joinVoiceChannel({channelId:room.id,guildId:id,adapterCreator:m.guild.voiceAdapterCreator,selfDeaf:cmd!=='ouvir',selfMute:false});
  if(cmd==='fala')item.synthesis=startSpeech(arg,options);
  if(cmd==='susto')item.prepared=scare(id);
  if(cmd==='meme')item.prepared=nextMeme(id);
- const s={conn,guild:id,room:room.id,queue:[item],group:conversation};
+ const s={conn,guild:id,room:room.id,queue:[item,...batch],group:conversation};
  sessions.set(id,s);
  if(cmd==='play'){
   item.load=prepareTrack(item);s.warm=item;
@@ -321,6 +340,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     continue;
    }
    if(cmd==='play'){
+    const begun=Date.now();let played=false;
     const job=current.load||prepareTrack(current);
     if(current===s.warm)s.warm=null;
     const ctrl=s.music=job.ctrl;
@@ -344,6 +364,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      await Promise.race([entersState(player,A.Playing,14000),aborted]);
      if(s.skip||s.stop){player.stop(true);continue}
      if(!track.attachment)options.remember?.({cmd,arg,track});
+     s.resource=resource;s.duration=track.duration;s.offset=0;played=true;measure(id,'play',begun,true);
      s.song=current;if(liveRadio)warmRadio();ahead(s);
      s.now=track.name.split('\n')[0].slice(0,125);
      const time=track.duration?' • '+Math.floor(track.duration/60)+':'+String(track.duration%60).padStart(2,'0'):'';
@@ -366,6 +387,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
       const retry=await Promise.race([playback(arg,{saved:{track},offset},sig).catch(()=>null),aborted]);
       if(!retry||sig.aborted)throw Error('indisponível');
       resource=createAudioResource(retry.source,{inputType:StreamType.OggOpus});
+      s.resource=resource;s.offset=offset;
       player.play(resource);
       await Promise.race([entersState(player,A.Playing,18000),aborted]);
      }
@@ -373,7 +395,8 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      if(!s.skip&&!s.stop)await notify(options.attachment?'Não consegui ler o áudio desse arquivo. Veja se o vídeo tem som ou envie um MP3.':unavailable(arg)).catch(()=>{});
      player.stop(true);
     }finally{
-     clearTimeout(s.resumeTimer);s.paused=false;s.song=null;
+     if(!played&&!s.skip&&!s.stop)measure(id,'play',begun,false);
+     s.resource=null;s.duration=0;s.offset=0;clearTimeout(s.resumeTimer);s.paused=false;s.song=null;
      ctrl.abort();if(liveRadio)warmRadio();s.requester=null;s.music=null;s.now=null;
      if(status)void updateNote(room.id,async()=>await status&&setNote(null));
     }

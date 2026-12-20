@@ -45,7 +45,7 @@ async function geminiTTS(clean,options){
  const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
   method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},
   body:JSON.stringify({
-   contents:[{parts:[{text:options.preview?clean:'Leia em português brasileiro com dicção nítida, entonação natural de uma jovem adulta e início bem articulado. Use o contexto para pronunciar cada palavra. Leia só o texto após a quebra de linha, sem responder ou acrescentar palavras.\n'+clean}]}],
+   contents:[{parts:[{text:options.preview?clean:'Leia em português brasileiro com dicção nítida, entonação natural de uma jovem adulta e início bem articulado. Use pausas leves nas vírgulas, tom de conversa entre amigos e inflexão de pergunta quando couber. Leia só o texto após a quebra de linha, sem responder ou acrescentar palavras.\n'+clean}]}],
    generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Despina'}}}}
   }),signal:AbortSignal.timeout(options.preview?12000:3000)
  });
@@ -64,6 +64,11 @@ const pronounce=new Map(Object.entries({
 const letters='á bê cê dê é éfe gê agá i jota cá éle ême êne ó pê quê érre ésse tê u vê dáblio xis ípsilon zê'.split(' ');
 export function cleanText(text){
  return text.replace(/https?:\/\/\S+|<[@#][!&]?\d+>|<a?:\w+:\d+>/gi,' ')
+ .replace(/\b(?:kkkk+|rsrs(?:rs)*)\b/gi,'ha ha')
+ .replace(/\b(placar|ganhou|perdeu|ficou) (\d+)\s*x\s*(\d+)\b/gi,'$1 $2 a $3')
+ .replace(/\b(\d+)\s*km\/h\b/gi,'$1 quilômetros por hora')
+ .replace(/(\d+)\s*°\s*C\b/gi,'$1 graus Celsius')
+ .replace(/R\$\s*(\d+)(?:,(\d{2}))?(?![\d.,]\d)/gi,(_,r,c)=>Number(r)+(Number(r)===1?' real':' reais')+(Number(c)?' e '+Number(c)+(Number(c)===1?' centavo':' centavos'):''))
  .replace(/\b(\d+)\s*ms\b/gi,'$1 milissegundos')
  .replace(/\b(\d+)\s*%/g,'$1 por cento')
  .replace(/\bsoletr(?:a|e|ar)\s+([a-z]{1,28})\b/gi,(_,word)=>word.toLowerCase().split('').map(l=>letters[l.charCodeAt(0)-97]).join(', '))

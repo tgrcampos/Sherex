@@ -49,7 +49,7 @@ export function play(cmd,arg,u,day,channel,now=Date.now()){
  if(u.day!==day){u.day=day;u.wins=0;u.claimed=false;u.daily=false}
  u.coins??=0;u.items??=[];
  const balance=()=>u.coins+' Sherex Coins';
- if(cmd==='jogos')return '**🎮 Arcade do Sherex**\n.velha @amigo • três em linha\n.conecta @amigo • quatro em linha\n.placar • Top 10 da Arena\n.quiz • geral, geo, ciencia ou contas\n.forca • geral, gamer, comida ou bichos\n.dica • uma pista por rodada\n.stop • corrida de cinco categorias, responda só com os números\n.batalha • melhor de três ou .batalha md5\n.verdade · .desafio · .imitar · .expor · .ship · .qi · .times\n.missao · .retrospectiva · .loja';
+ if(cmd==='jogos')return '**🎮 Arcade do Sherex**\n.pescaria · .aquario · .pet · .21 · .duelo @amigo\n.velha @amigo • três em linha\n.conecta @amigo • quatro em linha\n.placar • Top 10 da Arena\n.quiz • geral, geo, ciencia ou contas\n.forca • geral, gamer, comida ou bichos\n.dica • uma pista por rodada\n.stop • corrida de cinco categorias, responda só com os números\n.batalha • melhor de três ou .batalha md5\n.verdade · .desafio · .imitar · .expor · .ship · .qi · .times\n.missao · .retrospectiva · .loja';
  if(cmd==='retrospectiva')return '📊 Seu histórico aqui • '+(u.msg||0)+' mensagens · '+Math.floor((u.ms||0)/60000)+' min de voz · '+(u.xp||0)+' XP · '+(u.victories||0)+' vitórias · recorde de '+(u.best||0)+' seguidas'+(u.arcadeWins?'\n'+Object.entries(u.arcadeWins).map(([k,v])=>k+' '+v).join(' · '):'');
  if(cmd==='coins')return '🪙 '+balance();
  if(cmd==='diario'){

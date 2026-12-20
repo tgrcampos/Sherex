@@ -4,7 +4,7 @@ import {writeFileSync} from 'node:fs';
 import {createAudioResource,StreamType} from '@discordjs/voice';
 import {speak} from './sounds.js';
 export async function check(env,owner){
- console.log('Sherex 5.1 | painel '+(owner?.id?'OK':'sem dono'));
+ console.log('Sherex 5.2 | painel '+(owner?.id?'OK':'sem dono'));
  try{writeFileSync('.check-preview-br-d3','ok',{flag:'wx'})}catch{return}
  try{
  const media=spawnSync(ffmpeg,['-v','error','-i','israel.ogg','-t','0.1','-f','null','-'],{timeout:6000,windowsHide:true});

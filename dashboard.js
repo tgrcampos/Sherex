@@ -6,7 +6,7 @@ import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 const origin='https://sherex-rgk.apps.bot-hosting.cloud';
-export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts,report=()=>[]){
+export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts,report=()=>[],release={}){
  const keys=new Map();
  const count=()=>client.isReady()?client.guilds.cache.size:null;
  const watchers=new Set();
@@ -23,13 +23,18 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
  const images=new Map(['sherex-dj.png','sherex-arcade.png','sherex-hero.png','sherex-icons.png','lua.png','som.png','festa.png','medal-1.jpg','medal-2.jpg','medal-3.jpg','site-sherex-logo.jpg','site-sherex-banner.jpg','site-demo-quiz.jpg','sherex-logo.jpg','sherex-banner.jpg','demo-quiz.jpg','demo-forca.jpg','demo-stop.jpg','demo-loja.jpg'].map(n=>['/'+n,file('./'+n)]));
  const clips=Array.from({length:12},(_,i)=>file('./meme'+(i+1)+'.ogg'));
  const server=createServer(async(req,res)=>{
-  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://cdn.discordapp.com/emojis/; media-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
   const send=(status,data='',type='application/json')=>{res.writeHead(status,{'Content-Type':type});res.end(data)};
   try{
    if(req.method==='GET'||req.method==='HEAD'){
+    if(req.url==='/emotes'){
+     const items=await release.art?.catalog()||[];
+     res.setHeader('Cache-Control','public, max-age=300');
+     return send(200,JSON.stringify(items));
+    }
     if(req.url==='/ranking-sons')return brazil().then(()=>send(200,JSON.stringify(chartDetails())));
     const sound=req.url.match(/^\/previa\/([a-z0-9_-]{1,180})\.mp3$/i);
     if(sound)return preview(sound[1]).then(bytes=>{
@@ -90,6 +95,13 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
     keys.set('Bearer '+token,{g,c,user:s.user,exp:Date.now()+1800000});
    }else if(s.once)return send(401);
    else if(req.url==='/logout'){keys.delete(key);return send(204)}
+   else if(req.url.startsWith('/dj/')){
+    const task=req.url.match(/^\/dj\/(state|pular|pausar|continuar|misturar)(?:\/([\w-]{1,80}))?$/);
+    if(!task||!release.remoteDJ)return send(404);
+    if(get(g).voice)return send(403);
+    const result=await release.remoteDJ(guild,s.user,task[1],task[2]);
+    return send(200,JSON.stringify(result));
+   }
    else if(req.url==='/directory'){
     if(!master)return send(403);
     const servers=[...client.guilds.cache].map(([id,x])=>({id,name:x.name||'Servidor indisponível',members:x.memberCount??0,available:x.available!==false,invite:entry(x,get)}))
@@ -115,7 +127,7 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
    const f=get(g);
    const state={notices:!f.notices,management:!!f.management,talk:!f.talk,auto:f.auto!==null,bday:!!f.bday,voice:!f.voice,pause:!f.pause,fun:!f.fun};
    const channel=id=>guild.channels.cache.get(id)?.name||'canal indisponível';
-   send(200,JSON.stringify({token,master,canPing,activity:report(g),guard:!!f.guard,autocall:!!f.lobby,lives:liveAlerts?.rows(g,c)||[],state,ranks:{semana:ranking(g,'semana'),mes:ranking(g,'mes')},log:f.log||[],memory:Math.round(process.memoryUsage().rss/1048576),latency:client.ws?.ping,guild:guild.name,online:client.isReady(),channel:channel(c),auto:f.auto===undefined?'canais com participantes':channel(f.auto),bday:channel(f.bday),members:guild.memberCount}));
+   send(200,JSON.stringify({token,master,canPing,metrics:release.performanceReport?.(g),activity:report(g),guard:!!f.guard,autocall:!!f.lobby,lives:liveAlerts?.rows(g,c)||[],state,ranks:{semana:ranking(g,'semana'),mes:ranking(g,'mes')},log:f.log||[],memory:Math.round(process.memoryUsage().rss/1048576),latency:client.ws?.ping,guild:guild.name,online:client.isReady(),channel:channel(c),auto:f.auto===undefined?'canais com participantes':channel(f.auto),bday:channel(f.bday),members:guild.memberCount}));
   }catch{send(500)}
  });
  server.on('error',e=>console.warn('Painel web '+e.code));

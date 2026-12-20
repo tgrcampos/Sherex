@@ -16,6 +16,12 @@
   <a href="https://sherex-rgk.apps.bot-hosting.cloud/#jogos"><img src="./sherex-arcade.png" alt="Sherex Arcade" width="154"></a>
 </p>
 
+## [Novidades da 5.2](https://sherex-rgk.apps.bot-hosting.cloud/#studio)
+
+Escolha a sua reação do Sherex, ouça a voz do bot e conheça o Arcade no Estúdio. O painel privado tem uma aba de DJ para quem está na mesma call e outra de desempenho. A mediana usa pedidos bem-sucedidos entre as últimas 64 tentativas de música e fala do servidor, em memória até o reinício. O tempo de preparação de músicas que já estavam na fila pode ser menor.
+
+No Discord, use `.playlist tocar` para ouvir suas músicas favoritas em sequência. Pesque com `.pescaria`, confira seu `.aquario` e troque moedas por pontos com `.pet alimentar`. No jogo `.21`, use `.21 pedir` ou `.21 parar`. Não há apostas.
+
 ## [Sherex DJ](https://sherex-rgk.apps.bot-hosting.cloud/#voz)
 
 Digite `/play` sem opções para abrir o formulário de busca. Também dá para preencher o título no próprio comando ou escolher um anexo. Entre numa call e peça `.play Mds | Kawe`. O cartão mostra a gravação que começou a tocar e tem botões para pausar, retomar, pular e consultar a fila. Os controles ficam vinculados àquela faixa.
@@ -30,7 +36,7 @@ Digite `/play` sem opções para abrir o formulário de busca. Também dá para 
 
 Use `.play ytm Poker Face | Lady Gaga` ou cole um link de music.youtube.com. A busca musical consulta o YouTube Music e o SoundCloud em paralelo e usa a primeira fonte disponível. O cartão identifica a origem. A primeira busca depende da rede. A próxima faixa é preparada durante a atual. Até quatro faixas públicas completas de até 4 MB podem ficar em memória por cinco minutos, separadas por servidor.
 
-Se o áudio acabar antes da duração prevista, o DJ tenta retomar a mesma gravação uma vez. Após a fila, o Sherex aguarda na sala até ela esvaziar ou alguém mandar `.sair`.
+Se o áudio acabar antes da duração prevista, o DJ tenta retomar a mesma gravação até duas vezes. Após a fila, o Sherex aguarda na sala até ela esvaziar ou alguém mandar `.sair`.
 
 O acesso às plataformas depende da disponibilidade e da rede da hospedagem. Use material autorizado. O leitor aceita vídeos públicos de até 20 minutos e não usa cookies pessoais. Fontes com DRM, conteúdo privado ou transmissões ao vivo ficam de fora. Alguns anexos usam um arquivo temporário para a conversão, removido ao encerrar a reprodução.
 
@@ -40,7 +46,7 @@ Treine no navegador no nível normal ou difícil. O placar da série acompanha a
 
 Na call, use `.agora` para conferir a faixa atual e a próxima. Com `.misturar`, você pode embaralhar uma fila de pedidos seus. Para misturar pedidos de outras pessoas, é preciso gerenciar o canal.
 
-## Sherex 5.1
+## Sherex 5.2
 
 Use `/painel` e o botão **Painel web**. A aba **Servidores** fica disponível apenas para a conta proprietária do aplicativo. **Abrir** leva ao Discord e respeita suas permissões. **Entrar** aparece para comunidades com descoberta e URL personalizada ou quando o dono compartilha um link. Nenhum convite é criado automaticamente. O dono do servidor pode usar `/configurar` com `convite https://discord.gg/CODIGO` para compartilhar um convite existente só com o fundador por até sete dias. Use `convite off` para retirar o link. Apenas o Discord pode confirmar se o convite ainda é válido e se a entrada está liberada.
 
