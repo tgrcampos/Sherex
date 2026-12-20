@@ -127,7 +127,7 @@ export async function playback(arg,options,signal,reader=publicAudio){
   if(original||signal.aborted)return original;
   song=await match;
   // A video unrelated to a catalogued song must not become a title search.
-  if(!song?.song||!song.name)return;
+  if(!song?.song||!song.s||!song.name)return;
  }else if(data.s){
   song=await match;
   if(!song?.name)return;
@@ -137,17 +137,15 @@ export async function playback(arg,options,signal,reader=publicAudio){
  const [q,who='']=title.split('·').map(x=>x.trim());
  const artist=who.split(',')[0].trim();
  const preferYT=/^(?:yt|youtube)\s+/i.test(arg);
- const search=async site=>reader(site,q,artist,signal);
- const sc=data.y?await search('sc'):await firstAvailable(q,artist,reader,signal);
+ const sc=await firstAvailable(q,artist,reader,signal);
  if(data.y&&sc)sc.track.alternate=true;
  if(sc||signal.aborted)return sc;
- if(data.y&&!song.s)return;
  if(!data.y&&!preferYT&&song?.y){
   const yt=await reader('video',song.y,'',signal);
   if(yt||signal.aborted)return yt;
  }
  const query=artist?q+' | '+artist:q;
- const candidate=await playable(query,AbortSignal.any([signal,AbortSignal.timeout(13000)]),data.y?'all':'archive').catch(()=>null);
+ const candidate=await playable(query,AbortSignal.any([signal,AbortSignal.timeout(13000)]),'archive').catch(()=>null);
  if(candidate){if(data.y)candidate.alternate=true;return ordinary(candidate)}
 
 }

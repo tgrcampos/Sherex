@@ -91,7 +91,12 @@ export async function identify(data){
   try{
    const page=await read(spotify(data.s),AbortSignal.timeout(2600));
    const found=page.match(/<title[^>]*>([^<]+) - song(?: and lyrics)? by ([^<]+) \| Spotify/i);
-   if(found)return {...data,name:safe(found[1])+' · '+safe(found[2])};
+   if(found){
+    const item={...data,name:safe(found[1])+' · '+safe(found[2])};
+    if(cache.size>=150)cache.delete(cache.keys().next().value);
+    cache.set(key,{until:Date.now()+600000,promise:Promise.resolve(item)});
+    return item;
+   }
   }catch{}
  }
  const item=await lookup(data,read);

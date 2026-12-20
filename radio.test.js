@@ -92,3 +92,13 @@ test('Audius recusa remix e artista errado antes da disputa',async()=>{
   assert.equal((await playable('Mds | Kawe',signal,'audius')).audius,'abc');
  }finally{global.fetch=previous}
 });
+
+test('DJ ignora título de vídeo sem correspondência musical',async()=>{
+ const previous=global.fetch;
+ global.fetch=async()=>({ok:true,text:async()=>'<title>Me at the zoo by jawed</title>'});
+ try{
+  const calls=[];
+  await playback('https://youtu.be/jNQXAC9IVRw',{},signal,async site=>{calls.push(site)});
+  assert.deepEqual(calls,['video']);
+ }finally{global.fetch=previous}
+});
