@@ -33,7 +33,7 @@ export function publicAudio(site,query,artist,signal,offset=0){
   active++;
   let started=false,metadata='',info;
   const stop=()=>{if(proc.exitCode===null)proc.kill();proc.stdout.destroy()};
-  const timeout=setTimeout(stop,40000);
+  const timeout=setTimeout(stop,yt?18000:15000);
   const clean=()=>{active--;clearTimeout(timeout);signal.removeEventListener('abort',stop);if(!started)resolve()};
   proc.once('close',clean);
   proc.once('error',stop);
@@ -87,8 +87,9 @@ export async function firstAvailable(q,artist,reader,signal,extra=reader===publi
   const combined=AbortSignal.any([signal,controllers[i].signal]);
   if(site==='ym'&&reader===publicAudio&&!preferYT){
    // Give the warm reader CPU time before starting a second Python process.
-   const timer=setTimeout(release,4500);
-   try{await headStart}finally{clearTimeout(timer)}
+   const timer=setTimeout(release,420);
+   combined.addEventListener('abort',release,{once:true});
+   try{await headStart}finally{clearTimeout(timer);combined.removeEventListener('abort',release)}
    combined.throwIfAborted();
   }
   const deadline=site==='audius'?setTimeout(()=>controllers[i].abort(),8500):null;

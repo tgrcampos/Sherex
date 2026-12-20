@@ -228,3 +228,28 @@ test('DJ detecta cortes de Audius e mantém atualizações de cada call em ordem
  await Promise.all([first,clear,next]);
  assert.deepEqual(events,['other','first','clear','next']);
 });
+
+test('DJ conserva a música após falha no carregamento antecipado',async()=>{
+ const {ahead}=await import('./voice.js');
+ const next={cmd:'play'},s={queue:[next],song:{}};
+ const ctrl=new AbortController();
+ ahead(s,()=>({ctrl,promise:Promise.resolve(null)}));
+ await new Promise(setImmediate);
+ assert.equal(next.load,undefined);
+ assert.equal(s.queue[0],next);
+ assert.ok(ctrl.signal.aborted);
+});
+test('sair encerra escuta com resposta de rede pendente',async()=>{
+ const client=new EventEmitter(),guild={id:'806',members:{me:{voice:{channelId:'2'}}}};
+ const room={id:'2',type:2,permissionsFor:()=>({has:()=>true}),members:[{user:{bot:false}}]};
+ const m={guildId:guild.id,guild,client,member:{id:'08',voice:{channelId:'2',channel:room}}};
+ global.conn=Object.assign(new EventEmitter(),{state:{status:1},joinConfig:{selfDeaf:false},rejoin(x){this.joinConfig=x},subscribe(){},destroy(){this.state.status=2}});
+ global.player=Object.assign(new EventEmitter(),{play(){assert.fail()},stop(){}});
+ global.ready=Promise.resolve();
+ let started=false;
+ global.voiceAnswer=()=>{started=true;return new Promise(()=>{})};
+ const job=call(m,'ouvir','',async()=>{},{CF_ACCOUNT_ID:'x',CF_API_TOKEN:'x'},{continuous:true});
+ await new Promise(setImmediate);assert.ok(started);
+ await call(m,'sair');await job;
+ assert.equal(client.listenerCount('voiceStateUpdate'),0);
+});

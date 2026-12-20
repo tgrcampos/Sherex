@@ -14,7 +14,7 @@ export {autoQuestion} from './resenha.js';
 export async function request(url,params={},options={}) {
   const target=new URL(url);
   for (const [k,v] of Object.entries(params)) target.searchParams.set(k,v);
-  const r=await fetch(target,{...options,redirect:'error',signal:AbortSignal.timeout(16000)});
+  const r=await fetch(target,{...options,redirect:'error',signal:options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(16000)]):AbortSignal.timeout(16000)});
   if (!r.ok && r.status===403 && target.hostname==='api.cloudflare.com' && (await r.json().catch(()=>null))?.errors?.some(e=>Number(e.code)===3036)) throw Object.assign(new Error('Cota'),{status:429,quota:true});
   if (!r.ok) throw Object.assign(new Error('API indisponível'),{status:r.status});
   return r.json();

@@ -19,10 +19,10 @@ export async function transcribe(pcm,env,get=request){
  return data.result?.text?.trim()||'';
 }
 
-async function capture(input,signal,valid,session){
+export async function capture(input,signal,valid,session){
  const decoder=new Opus(16000,1,Opus.Application.VOIP);
  const close=()=>input.destroy(),parts=[];
- let size=0,silence;
+ let size=0,silence=setTimeout(close,1200);
  const timer=setTimeout(close,Math.min(12000,session.until-Date.now()));
  session.interrupt=close;
  signal.addEventListener('abort',close,{once:true});
@@ -30,10 +30,11 @@ async function capture(input,signal,valid,session){
   if(!valid())return;
   for await(const packet of input){
    if(!valid())return;
-   const block=Buffer.from(decoder.decode(packet));
+   let block;
+   try{block=Buffer.from(decoder.decode(packet))}catch{continue}
    parts.push(block);size+=block.length;
    if(size>=384000)break;
-   clearTimeout(silence);silence=setTimeout(close,680);
+   clearTimeout(silence);silence=setTimeout(close,size<16000?560:440);
   }
  }catch(e){if(e.code!=='ERR_STREAM_PREMATURE_CLOSE')throw e}
  finally{
@@ -57,9 +58,10 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
  let announced=false;
  while(valid()&&!signal.aborted&&Date.now()<session.until){
   session.current=null;
-  if(!announced)await notify('🎙️ Pode falar! Uma pessoa por vez. Para entrar, use .ouvir ou clique em Participar.');
+  const ready=nextSpeaker(receiver,session,signal,valid);
+  if(!announced)void Promise.resolve().then(()=>valid()&&!signal.aborted&&notify('🎙️ Pode falar! Uma pessoa por vez. Para entrar, use .ouvir ou clique em Participar.')).catch(()=>{});
   announced=true;
-  const turn=await nextSpeaker(receiver,session,signal,valid);
+  const turn=await ready;
   if(!turn)return;
   session.current=turn.id;
   const active=()=>valid()&&!signal.aborted&&session.users.get(turn.id)===turn.profile&&turn.profile.allowed();
@@ -67,7 +69,7 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
   if(!pcm||!active())continue;
   announced=false;
   void Promise.resolve(notify('Preparando a resposta…')).catch(()=>{});
-  const text=await transcribe(pcm,env);
+  const text=await transcribe(pcm,env,(url,params,opts)=>request(url,params,{...opts,signal}));
   if(!active())continue;
   if(!text||/\d{7,}|https?:|@/i.test(text)){
    session.resume=true;

@@ -75,11 +75,17 @@ export function prepareTrack(item,resolve=playback){
  }).catch(()=>null);
  return {ctrl,promise};
 }
-function ahead(s){
+export function ahead(s,prepare=prepareTrack){
  const next=s.queue[0];
  if(s.warm&&s.warm!==next){s.warm.load.ctrl.abort();delete s.warm.load;s.warm=null}
  if(!s.stop&&s.song&&next?.cmd==='play'&&!next.load){
-  next.load=prepareTrack(next);s.warm=next;
+  const job=next.load=prepare(next);s.warm=next;
+  // A transient miss during prefetch must not discard a queued request.
+  job.promise.then(result=>{
+   if(!result&&s.warm===next&&next.load===job){
+    s.warm=null;delete next.load;job.ctrl.abort();
+   }
+  });
  }
 }
 export const interrupted=(track,elapsed)=>!!(track.publicLink||track.audius)&&track.duration>0&&Number.isFinite(elapsed)&&elapsed+3<track.duration;
@@ -291,7 +297,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  const s={conn,guild:id,room:room.id,queue:[item,...batch],group:conversation};
  sessions.set(id,s);
  if(cmd==='play'){
-  item.load=prepareTrack(item);s.warm=item;
+  item.begun=Date.now();item.load=prepareTrack(item);s.warm=item;
   if(notify&&!options.attachment&&!/^(funk|sherex funk|israel|hava nagila)$/i.test(arg)){
    item.announced=true;
    void Promise.resolve(notify('🔎 Buscando '+item.label+'…')).catch(()=>{});
@@ -340,7 +346,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     continue;
    }
    if(cmd==='play'){
-    const begun=Date.now();let played=false;
+    const begun=current.begun??Date.now();let played=false;
     const job=current.load||prepareTrack(current);
     if(current===s.warm)s.warm=null;
     const ctrl=s.music=job.ctrl;
@@ -352,12 +358,12 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      const sig=AbortSignal.any([ctrl.signal,AbortSignal.timeout(1440000)]);
      const pending=job.promise;
      let cancel;
-     const aborted=new Promise(resolve=>{cancel=()=>resolve(null);sig.addEventListener('abort',cancel,{once:true})});
+     const aborted=new Promise(resolve=>{cancel=()=>resolve(null);if(sig.aborted)cancel();else sig.addEventListener('abort',cancel,{once:true})});
      const hint=current.announced?null:setTimeout(()=>{if(!s.skip&&!s.stop)void notify('🔎 Procurando áudio para '+current.label+'… Use .pular para avançar.').catch(()=>{})},120);
      let result;
      try{result=await Promise.race([pending,aborted])}finally{clearTimeout(hint)}
      if(s.skip||s.stop)continue;
-     if(!result){await notify(unavailable(arg));continue}
+     if(!result){void Promise.resolve(notify(unavailable(arg))).catch(()=>{});continue}
      const {track,source}=result;
      let resource=createAudioResource(source,{inputType:StreamType.OggOpus});
      player.play(resource);
@@ -392,7 +398,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
       await Promise.race([entersState(player,A.Playing,18000),aborted]);
      }
     }catch{
-     if(!s.skip&&!s.stop)await notify(options.attachment?'Não consegui ler o áudio desse arquivo. Veja se o vídeo tem som ou envie um MP3.':unavailable(arg)).catch(()=>{});
+     if(!s.skip&&!s.stop)void notify(options.attachment?'Não consegui ler o áudio desse arquivo. Veja se o vídeo tem som ou envie um MP3.':unavailable(arg)).catch(()=>{});
      player.stop(true);
     }finally{
      if(!played&&!s.skip&&!s.stop)measure(id,'play',begun,false);
@@ -411,7 +417,12 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     try{
      if(conn.joinConfig.selfDeaf)conn.rejoin({selfDeaf:false});
      await entersState(conn,V.Ready,12000);
-     if(valid())speech=await answer(conn.receiver,member.id,s.capture.signal,notify,valid,env,options.mode,conversation);
+     if(valid()){
+      let stop;
+      const cancelled=new Promise(resolve=>{stop=()=>resolve(null);capture.signal.addEventListener('abort',stop,{once:true})});
+      try{speech=await Promise.race([answer(conn.receiver,member.id,capture.signal,notify,valid,env,options.mode,conversation),cancelled])}
+      finally{capture.signal.removeEventListener('abort',stop)}
+     }
     }catch(e){
      console.warn('Pergunta de voz: '+(e.status||e.name));
      if(valid()){
@@ -422,7 +433,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      if(speech&&valid())synthesis=startSpeech(speech,options);
      if(!s.stop&&!conn.joinConfig.selfDeaf)conn.rejoin({selfDeaf:true});
     }
-    if(!speech||!valid()){s.group=null;if(conversation)await notify('Escuta encerrada. Use .ouvir para começar de novo.').catch(()=>{});continue;}
+    if(!speech||!valid()){s.group=null;if(conversation)void notify('Escuta encerrada. Use .ouvir para começar de novo.').catch(()=>{});continue;}
     await entersState(conn,V.Ready,12000);
     if(!valid()){s.group=null;continue;}
     if(conversation)conversation.replying=true;
@@ -459,7 +470,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     const ready=speech?await (next??prepare(parts[j])):null;
     if(!active()||conversation?.cut)break;
     if(ready?.error){
-     if(conversation)conversation.resume=false;
+     if(conversation)conversation.resume=Date.now()<conversation.until&&!s.stop&&!s.skip;
      console.warn('Falha de síntese neural');
      if(notify)await notify('Não consegui gerar a voz agora.').catch(()=>{});
      else await memberVoiceError().catch(()=>{});
@@ -470,7 +481,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      const queued=s.queue[0];queued.synthesis??=startSpeech(queued.arg,queued.options);
     }
     player.play(speech||effect?.stream?createAudioResource(ready?.stream||speechStart(effect.stream),{inputType:StreamType.Raw,silencePaddingFrames:5}):createAudioResource(fileURLToPath(new URL('./'+file,import.meta.url)),{inputType:StreamType.OggOpus}));
-    try{await entersState(player,A.Playing,6000)}catch(e){if(s.skip||conversation?.cut)break;throw e}
+    try{await entersState(player,A.Playing,6000)}catch(e){if(s.skip||conversation?.cut)break;if(conversation){player.stop(true);break}throw e}
     if(!speech&&active())options.remember?.({cmd,arg,effect});
     if(cmd==='meme'&&active())warmUp(id);
     if(j+1<parts.length&&active())next=prepare(parts[j+1]);
