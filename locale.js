@@ -304,6 +304,11 @@ Ative a proteção contra spam e ataques coordenados|Enable anti-spam and coordi
 Use sua call atual como entrada de salas temporárias|Use your voice channel as the lobby for temporary rooms|Usa tu canal de voz como entrada para salas temporales
 Veja a afinidade e envie presentes com .dupla flor|See affinity and send gifts with .dupla flor|Consulta la afinidad y envía regalos con .dupla flor
 Consulte ou redefina seu estilo de resposta|Check or reset your reply style|Consulta o restablece el estilo de respuesta
+Desafie alguém no jogo da velha|Challenge someone to tic-tac-toe|Desafía a alguien al tres en raya
+Alinhe quatro peças para vencer|Connect four pieces to win|Alinea cuatro fichas para ganar
+Veja os dez melhores da Arena|See the Arena top ten|Consulta los diez mejores de la Arena
+Veja a faixa atual e a próxima|See current and next tracks|Consulta la pista actual y la siguiente
+Embaralhe as músicas da fila|Shuffle queued tracks|Mezcla las canciones en cola
 Verifique os serviços do bot|Check bot services|Comprueba los servicios del bot`.split('\n').map(line=>{const row=line.split('|');return [row[0],row]}));
 function t(text){return lexicon.has(text)?choose(...lexicon.get(text)):text}
 const labels=[];

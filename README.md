@@ -11,6 +11,12 @@
   <a href="./Comandos.md">Todos os comandos</a>
 </p>
 
+## [Arena Sherex](https://sherex-rgk.apps.bot-hosting.cloud/#jogos)
+
+Treine contra o Sherex no navegador. No Discord, use `.velha @amigo` ou `.conecta @amigo` e espere seu adversário aceitar. Cada turno dura até 90 segundos. Uma vitória vale 3 pontos e um empate dá 1 para cada jogador. Confira o Top 10 do servidor com `.placar`. Partidas em andamento expiram quando o bot reinicia.
+
+Na call, use `.agora` para conferir a faixa atual e a próxima. Com `.misturar`, você pode embaralhar uma fila de pedidos seus. Para misturar pedidos de outras pessoas, é preciso gerenciar o canal.
+
 ## Sherex 5.1
 
 Use `/painel` e o botão **Painel web**. A aba **Servidores** fica disponível apenas para a conta proprietária do aplicativo. **Abrir** leva ao Discord e respeita suas permissões. **Entrar** aparece para comunidades com descoberta e URL personalizada ou quando o dono compartilha um link. Nenhum convite é criado automaticamente. O dono do servidor pode usar `/configurar` com `convite https://discord.gg/CODIGO` para compartilhar um convite existente só com o fundador por até sete dias. Use `convite off` para retirar o link. Apenas o Discord pode confirmar se o convite ainda é válido e se a entrada está liberada.

@@ -128,6 +128,20 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  if(cmd==='fila'){
   if(!running||running.room!==room.id)return 'Nenhuma música nesta call.';
   const list=running.queue.filter(x=>x.cmd==='play');
+  if(arg==='agora')return [(running.paused?'⏸️ ':'🎧 ')+(running.now||'Nenhuma música tocando'),list.length?'A seguir • '+list[0].label+' · '+list.length+' na fila':'Fila vazia.'].join('\n');
+  if(arg==='misturar'){
+   if(list.length<2)return 'Coloque pelo menos duas músicas na fila.';
+   if(!list.every(x=>x.member.id===m.member.id)&&!room.permissionsFor(m.member)?.has('ManageChannels'))return 'Só quem gerencia a call pode misturar pedidos de outras pessoas.';
+   const mix=list.slice();
+   for(let k=mix.length-1;k>0;k--){
+    const j=Math.floor(Math.random()*(k+1));
+    [mix[k],mix[j]]=[mix[j],mix[k]];
+   }
+   if(mix.every((x,i)=>x===list[i]))mix.push(mix.shift());
+   let next=0;
+   running.queue.forEach((x,i)=>{if(x.cmd==='play')running.queue[i]=mix[next++]});
+   return '🔀 Misturei '+mix.length+' músicas. A seguir • '+mix[0].label;
+  }
   const pages=Math.max(1,Math.ceil(list.length/12)),page=arg?Number(arg):1;
   if(!Number.isInteger(page)||page<1||page>pages)return 'Escolha uma página entre 1 e '+pages+'.';
   const start=(page-1)*12;

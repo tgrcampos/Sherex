@@ -36,7 +36,7 @@ export function play(cmd,arg,u,day,channel,now=Date.now()){
  if(u.day!==day){u.day=day;u.wins=0;u.claimed=false;u.daily=false}
  u.coins??=0;u.items??=[];
  const balance=()=>u.coins+' Sherex Coins';
- if(cmd==='jogos')return '**🎮 Arcade do Sherex**\n.quiz • responda no chat ou pelos botões\n.forca • .letra a ou a palavra inteira\n.dica • uma pista por rodada\n.stop • corrida de cinco categorias no canal\n.batalha • pedra, papel ou tesoura, melhor de três\n.verdade · .desafio · .imitar · .expor · .ship · .qi · .times\n.missao · .retrospectiva · .loja';
+ if(cmd==='jogos')return '**🎮 Arcade do Sherex**\n.velha @amigo • três em linha\n.conecta @amigo • quatro em linha\n.placar • Top 10 da Arena\n.quiz • responda no chat ou pelos botões\n.forca • .letra a ou a palavra inteira\n.dica • uma pista por rodada\n.stop • corrida de cinco categorias no canal\n.batalha • pedra, papel ou tesoura, melhor de três\n.verdade · .desafio · .imitar · .expor · .ship · .qi · .times\n.missao · .retrospectiva · .loja';
  if(cmd==='retrospectiva')return '📊 Seu histórico aqui • '+(u.msg||0)+' mensagens · '+Math.floor((u.ms||0)/60000)+' min de voz · '+(u.xp||0)+' XP · '+(u.victories||0)+' vitórias · recorde de '+(u.best||0)+' seguidas';
  if(cmd==='coins')return '🪙 '+balance();
  if(cmd==='diario'){

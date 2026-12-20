@@ -1,5 +1,5 @@
 const moderation={expulsar:'Expulse um membro com motivo',mute:'Aplique timeout de texto e voz por 10 minutos ou duração escolhida',unmute:'Remova o timeout de um membro'};
-const catalog={...moderation,sorteio:'Crie um sorteio com botões. Exemplo: 30m Nitro',protecao:'Ative ou desligue a proteção contra spam e ataques coordenados',autocall:'Configure a call de entrada para salas temporárias',dupla:'Veja a afinidade ou presenteie com flor, chocolate ou estrela',memoria:'Consulte, apague ou desative o estilo aprendido',pausar:'Pause a música por até dois minutos',continuar:'Retome a música pausada',removerfila:'Retire o seu pedido pelo número da fila',aovivo:'Veja as lives detectadas neste canal',enquete:'Crie uma votação de 24 horas com até dez opções',fila:'Veja a música atual e a fila da call',pular:'Pule a música na sua call',buscarplay:'Busque músicas sem entrar na call',twitch:'Cadastre, liste ou remova alertas de live da Twitch neste canal',kick:'Cadastre, liste ou remova alertas de live da Kick neste canal',limpar:'Apague mensagens anteriores neste canal após confirmar. Preserva as fixadas',jogos:'Veja os jogos e como jogar',dica:'Receba uma pista no quiz ou na forca',piada:'Ouça uma piada do Sherex no chat',
+const catalog={...moderation,sorteio:'Crie um sorteio com botões. Exemplo: 30m Nitro',protecao:'Ative ou desligue a proteção contra spam e ataques coordenados',autocall:'Configure a call de entrada para salas temporárias',dupla:'Veja a afinidade ou presenteie com flor, chocolate ou estrela',memoria:'Consulte, apague ou desative o estilo aprendido',pausar:'Pause a música por até dois minutos',continuar:'Retome a música pausada',removerfila:'Retire o seu pedido pelo número da fila',aovivo:'Veja as lives detectadas neste canal',enquete:'Crie uma votação de 24 horas com até dez opções',fila:'Veja o que toca agora, consulte ou misture a fila',pular:'Pule a música na sua call',buscarplay:'Busque músicas sem entrar na call',twitch:'Cadastre, liste ou remova alertas de live da Twitch neste canal',kick:'Cadastre, liste ou remova alertas de live da Kick neste canal',limpar:'Apague mensagens anteriores neste canal após confirmar. Preserva as fixadas',jogos:'Desafie alguém na Arena, veja o placar ou conheça os jogos',dica:'Receba uma pista no quiz ou na forca',piada:'Ouça uma piada do Sherex no chat',
  ajuda:'Veja os comandos do Sherex',sherex:'Faça uma pergunta',clima:'Confira a previsão para uma cidade brasileira',web:'Pesquise na internet',traduzir:'Traduza um texto',papo:'Ative a conversa contínua',fim:'Encerre a conversa',participar:'Autorize o contexto coletivo neste canal ou servidor',sairresenha:'Saia das conversas coletivas',resumo:'Resuma o papo dos participantes',imagem:'Pergunte sobre uma imagem enviada ao serviço de IA',status:'Veja o estado do bot',
  fala:'Fale com a voz do Sherex na call',voz:'Consulte a voz ou revogue a autorização com off',velocidade:'Ajuste a fala de 75 a 125% (padrão 75%)',volume:'Ajuste o volume da fala',ouvir:'Entre na conversa da call ou faça uma pergunta. Use sair para desligar seu microfone',call:'Entre em silêncio na call. Use /ouvir para conversar',sair:'Desconecte o bot da sua call',parar:'Interrompa o áudio',funk:'Toque Sherex Funk',israel:'Toque Hava Nagila',play:'Toque uma versão disponível na call usando nome, link ou anexo de áudio',meme:'Toque um meme aleatório',mi:'Procure um meme por tema ou link',susto:'Toque um efeito de susto',soundboard:'Abra os botões de som',efeitos:'Veja as opções de efeitos',favoritar:'Salve seu último som',favoritos:'Liste, toque ou remova favoritos',
  quiz:'Comece um quiz',resposta:'Envie seu palpite no quiz',forca:'Comece uma forca',letra:'Tente uma letra ou a palavra inteira',stop:'Comece o Stop ou envie a ordem dos cinco números',batalha:'Dispute uma melhor de três contra o Sherex',expor:'Invente uma fofoca de brincadeira',imitar:'Imite uma frase',diario:'Resgate as moedas de hoje',missao:'Veja a missão diária',coins:'Consulte seu saldo',loja:'Veja os títulos',comprar:'Compre um título pelo número',equipar:'Equipe um título ou use zero para tirar',retrospectiva:'Confira seu histórico',ship:'Combine duas pessoas',qi:'Sorteie um QI de brincadeira',times:'Divida sua call em equipes',verdade:'Sorteie uma pergunta',desafio:'Sorteie um desafio',frase:'Receba uma frase',conselho:'Receba um conselho',desculpa:'Invente uma desculpa',
@@ -24,6 +24,11 @@ export const definitions=Object.entries(catalog).map(([name,description])=>{
   const [minValue,maxValue]=numbers[name];add(4,'numero',!['times','conquistas','fila'].includes(name),{minValue,maxValue});
  }
  if(name==='enquete')options[0].description='Exemplo: Qual jogo? | Valorant | Minecraft';
+ if(name==='jogos'){
+  add(3,'modo',false,{choices:['velha','conecta','placar'].map(value=>({name:value,value}))});
+  add(6,'adversario');
+ }
+ if(name==='fila')add(3,'acao',false,{choices:['agora','misturar'].map(value=>({name:value,value}))});
  if(name==='play')add(11,'audio');
  if(name==='ship'){add(6,'primeiro',true);add(6,'segundo',true)}
  if('amigo casar sala perfil qi medalhas conquistas'.split(' ').includes(name))add(6,'pessoa',['amigo','casar'].includes(name));
@@ -38,7 +43,7 @@ export async function register(client,guild){
  else for(const d of commands){
   const old=before.find(c=>c.type===1&&c.name===d.name);
   if(!old)await manager.create(d);
-  else if(manager.edit&&['call','fala','letra','batalha','stop','ouvir','play','fila'].includes(d.name)&&(old.description!==d.description||old.options?.[0]?.name!==d.options[0]?.name))await manager.edit(old.id,{description:d.description,options:d.options});
+  else if(manager.edit&&['call','fala','letra','batalha','stop','ouvir','play','jogos','fila'].includes(d.name)&&(old.description!==d.description||old.options?.[0]?.name!==d.options[0]?.name))await manager.edit(old.id,{description:d.description,options:d.options});
  }
  const live=await manager.fetch();
  console.log('Descrição de /fala atualizada '+live.some(c=>c.name==='fala'&&c.description===catalog.fala));
@@ -54,6 +59,8 @@ export function asMessage(i,Collection){
   else if(o.name==='duracao'&&!/^\d{1,5}[mhd]?$/i.test(o.value))args.push('0m');
   else args.push(String(o.value));
  }
+ const action=i.commandName==='fila'&&i.options.data.find(x=>x.name==='acao');
+ if(action)args.splice(0,args.length,action.value);
  const prefix=({sherex:'sherex',clima:'sherex clima em'})[i.commandName]||'.'+i.commandName;
  let sent=false;
  const reply=async data=>{

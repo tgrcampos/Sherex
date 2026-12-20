@@ -671,6 +671,8 @@ const $ = s => document.querySelector(s);
         ['.soundboard', 'Escolha um dos 12 efeitos'],
         ['.call', 'Entre em silêncio na call'],
         ['.play Blinding Lights', 'Na call, toque uma versão disponível por nome, link ou MP3 anexado.'],
+        ['.agora','Veja a faixa atual e a próxima'],
+        ['.misturar','Embaralhe as músicas da fila'],
         ['.fila','Veja as próximas músicas'],
         ['.fila 2','Consulte a segunda página da fila'],
         ['.removerfila 2','Retire seu pedido pela posição na fila'],
@@ -695,6 +697,9 @@ const $ = s => document.querySelector(s);
         ['.sair', 'Saia da call e limpe a fila']
       ],
       'Jogos': [
+        ['.velha @amigo','Desafie alguém no jogo da velha'],
+        ['.conecta @amigo','Alinhe quatro peças para vencer'],
+        ['.placar','Veja os dez melhores da Arena'],
         ['.jogos','Abra o menu de jogos'],
         ['.dica','Peça uma pista no quiz ou na forca'],
         ['.resposta A','Envie seu palpite no quiz'],
@@ -808,6 +813,54 @@ const $ = s => document.querySelector(s);
  Perfil:['Virtual coins only buy titles in the bot. Daily reset at midnight in Brasília.','Las monedas virtuales solo compran títulos en el bot. El día se reinicia a medianoche en Brasilia.']
     };
     let current = 'Conversa';
+    const drawArena=(()=>{
+      let kind='velha',board=tabuleiro(kind),timer;
+      const scores={velha:[0,0],conecta:[0,0]};
+      function reset(k){
+        clearTimeout(timer);
+        kind=k;
+        board=tabuleiro(k);
+        draw();
+      }
+      function move(i){
+        if(!board.play(i))return;
+        if(board.win.length)scores[kind][board.turn-1]++;
+        draw();
+        if(!board.end&&board.turn===2)timer=setTimeout(()=>move(board.suggest()),300);
+      }
+      function draw(){
+        const three=kind==='velha',b=board,[me,cpu]=scores[kind];
+        $('#aThree').textContent=choose('Jogo da velha','Tic-tac-toe','Tres en raya');
+        $('#aFour').textContent=choose('Conecta 4','Connect 4','Conecta 4');
+        $('#aThree').setAttribute('aria-pressed',three);
+        $('#aFour').setAttribute('aria-pressed',!three);
+        $('#aRule').textContent=(three?choose('Alinhe três peças.','Line up three pieces.','Alinea tres fichas.'):choose('Escolha uma coluna e alinhe quatro peças.','Pick a column and line up four pieces.','Elige una columna y alinea cuatro fichas.'))+' '+choose('Treine aqui ou copie o comando e marque um amigo no Discord. Só os duelos no Discord valem pontos.','Practice here or copy the command and tag a friend on Discord. Only Discord duels earn points.','Practica aquí o copia el comando y menciona a un amigo en Discord. Solo los duelos de Discord dan puntos.');
+        $('#aScore').innerHTML=choose('Você','You','Tú')+'  '+me+'   ×   <b>'+cpu+'  Sherex</b>';
+        $('#aAgain').textContent=choose('Nova partida','New game','Nueva partida');
+        $('#aCopy').textContent=choose('Copiar .','Copy .','Copiar .')+kind;
+        $('#aState').textContent=b.end?(!b.win.length?choose('Empate!','Draw!','¡Empate!'):b.turn===1?choose('Você ganhou!','You won!','¡Ganaste!'):choose('Sherex venceu!','Sherex wins!','¡Ganó Sherex!')):b.turn===1?choose('Sua vez • azul','Your turn • blue','Tu turno • azul'):choose('Vez do Sherex','Sherex’s turn','Turno de Sherex');
+        const grid=$('#aGrid');
+        grid.style.setProperty('--n',b.n);
+        if(grid.childElementCount!==b.cells.length)grid.replaceChildren(...b.cells.map((_,i)=>{
+          const btn=document.createElement('button');
+          btn.onclick=()=>{if(board.turn===1)move(i)};
+          return btn;
+        }));
+        b.cells.forEach((p,i)=>{
+          const btn=grid.children[i];
+          btn.dataset.p=p;
+          btn.classList.toggle('won',b.win.includes(i));
+          btn.disabled=b.turn!==1||b.target(i)<0;
+          btn.setAttribute('aria-label',choose('Coluna ','Column ','Columna ')+(1+i%b.n)+choose(', linha ',', row ',', fila ')+(1+Math.floor(i/b.n))+' • '+[choose('livre','empty','libre'),choose('você','you','tú'),'Sherex'][p]);
+        });
+      }
+      $('#aAgain').onclick=()=>reset(kind);
+      $('#aThree').onclick=()=>{if(kind!=='velha')reset('velha')};
+      $('#aFour').onclick=()=>{if(kind!=='conecta')reset('conecta')};
+      $('#aCopy').onclick=()=>copyCommand('.'+kind);
+      draw();
+      return draw;
+    })();
     const demoHints = {
       quiz: 'Treine aqui sem valer pontos. No Discord, mande .quiz e responda direto no chat em até 90 segundos.',
       forca: 'Descubra a palavra antes dos seis erros. Use .letra a para tentar a primeira letra.',
@@ -1249,7 +1302,7 @@ for(const b of document.querySelectorAll('[data-lang]'))b.onclick=()=>{
  renderGuide();
  if(lastState&&form.hidden)render(lastState);
  if(currentSounds.length&&playing===-1)renderSounds(currentSounds,!!signature);
- $('#demoTabs button[aria-pressed="true"]').click();
+ $('#demoTabs button[aria-pressed="true"]').click();drawArena();
  $('#modeTabs button[aria-pressed="true"]').click();
  $('#voiceDeck button[aria-pressed="true"]')?.click();
  $('#question50').textContent=t(practiceRounds[round][0]);

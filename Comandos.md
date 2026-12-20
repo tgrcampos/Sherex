@@ -38,7 +38,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/fala <texto>` | Fale com a voz do Sherex na call |
 | `/favoritar` | Salve seu último som |
 | `/favoritos [numero_ou_acao]` | Liste, toque ou remova favoritos |
-| `/fila [numero]` | Veja a música atual e a fila da call |
+| `/fila [numero] [acao]` | Veja o que toca agora, consulte ou misture a fila |
 | `/fim` | Encerre a conversa |
 | `/forca` | Comece uma forca |
 | `/frase` | Receba uma frase |
@@ -47,7 +47,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/imagem <arquivo> [pergunta]` | Pergunte sobre uma imagem enviada ao serviço de IA |
 | `/imitar <texto>` | Imite uma frase |
 | `/israel` | Toque Hava Nagila |
-| `/jogos` | Veja os jogos e como jogar |
+| `/jogos [modo] [adversario]` | Desafie alguém na Arena, veja o placar ou conheça os jogos |
 | `/kick [link_ou_acao]` | Cadastre, liste ou remova alertas de live da Kick neste canal |
 | `/letra <letra>` | Tente uma letra ou a palavra inteira |
 | `/limpar [quantidade_ou_tudo]` | Apague mensagens anteriores neste canal após confirmar. Preserva as fixadas |
@@ -107,4 +107,4 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 
 ## Atalhos de chat
 
-Use .help ou .comandos para abrir a ajuda, .buscar para pesquisar e .pararconversa para encerrar o papo. .desmutar equivale a .unmute e .conquista aceita o número do card. O fundador pode consultar .restaurar.
+Use .velha @amigo e .conecta @amigo para desafiar alguém e .placar para consultar a Arena. Na call, use .agora e .misturar. Use .help ou .comandos para abrir a ajuda, .buscar para pesquisar e .pararconversa para encerrar o papo. .desmutar equivale a .unmute e .conquista aceita o número do card. O fundador pode consultar .restaurar.

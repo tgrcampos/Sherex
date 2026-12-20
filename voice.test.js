@@ -138,9 +138,14 @@ test('músicas entram em ordem, nota muda e é limpa, pular avança',async()=>{
  assert.match(await call(m,'continuar'),/Tocando/);
  for(let i=1;i<=12;i++)await call(m,'play','faixa '+i,async()=>{});
  assert.match(await call(m,'fila','2'),/13\. faixa 12/);
+ assert.match(await call(m,'fila','agora'),/A seguir/);
+ assert.match(await call(other,'fila','misturar'),/Só quem/);
  assert.match(await call(other,'removerfila','2'),/Só quem/);
  for(let i=1;i<=12;i++)assert.match(await call(m,'removerfila','2'),/Removi/);
  assert.match(await call(m,'fila','2'),/Escolha/);
+ await call(m,'play','extra',async()=>{});
+ assert.match(await call(m,'fila','misturar'),/A seguir • extra/);
+ assert.match(await call(m,'removerfila','1'),/extra/);
  await call(m,'pular');await new Promise(setImmediate);
  assert.equal(played.length,2);
  release();await new Promise(setImmediate);

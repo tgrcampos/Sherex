@@ -1,3 +1,4 @@
+import {arena} from './arena.js';
 import {entry} from './directory.js';
 import {community} from './community.js';
 import {alerts} from './lives.js';
@@ -41,7 +42,7 @@ function controls(cmd,u,id,c){
  return [];
 }
 const modes=['resenha','sério','gamer'];
-const help='**BOAS-VINDAS AO SHEREX**\nUse / ou ponto, como /quiz e .quiz. Para perguntar, use /sherex.\n💬 .papo · .fim · .participar servidor · .sairresenha · .traduzir idioma texto · .status\n🎲 .jogos · .dica · .quiz · .forca · .letra · .stop · .batalha · .expor · .imitar\n🪙 .diario · .missao · .coins · .loja · .comprar · .equipar · .retrospectiva\n🎧 .voz · .velocidade · .volume · .parar · .soundboard\n🎙️ .call · .funk · .israel · .play música/link/MP3 · .fila · .pular · .pausar · .continuar · .removerfila · .buscarplay · .ouvir · .fala texto · .meme · .mi tema · .addmeme (fundador) · .efeitos · .susto · .sair\n💚 .casar @amigo · .divorciar · .ship @A @B · .qi @A · .verdade · .desafio · .frase · .conselho · .desculpa · .piada\n⭐ .favoritar · .favoritos · .rankcall · .conquistas · .personalidade · .modo padrão\n🏆 .perfil · .bio texto · .ranking xp/mensagens/voz · .medalhas · .times 2 @A @B (ou sua call)\n🎂 .aniversario DD/MM ou apagar · .preferencia texto · .amigo @pessoa · .amigos · .modo resenha/sério/gamer\n🎁 .sorteio · .dupla · .memoria · .protecao · .autocall\n🔴 .aovivo · .enquete · .twitch link · .kick link\n🛡️ .limpar · .expulsar @pessoa motivo · .mute @pessoa 10m · .unmute @pessoa\n🛠️ .gestao · .ticket · .denunciar · .sala @amigo · .configurar (dono do servidor)\n🧠 .imagem + foto · .resumo · sherex ajuda · .painel (fundador)\nSons e créditos de .meme em <https://sherex-rgk.apps.bot-hosting.cloud>.\nO serviço de IA recebe o que você pedir pra analisar. Pode perguntar no chat público sem prefixo e até sem ponto de interrogação. Mande “pq”, “e depois” ou “explica melhor” pra seguir o assunto. Resumo e resenha usam só falas de quem usar .participar neste canal. .sairresenha revoga. O ranking do site mostra seu @ do Discord e sua pontuação. .privado apaga seus dados sociais e pausa contagem. .publico reativa. Evite dados pessoais.';
+const help='**BOAS-VINDAS AO SHEREX**\nUse / ou ponto, como /quiz e .quiz. Para perguntar, use /sherex.\n💬 .papo · .fim · .participar servidor · .sairresenha · .traduzir idioma texto · .status\n🎲 .jogos · .velha @amigo · .conecta @amigo · .placar · .dica · .quiz · .forca · .letra · .stop · .batalha · .expor · .imitar\n🪙 .diario · .missao · .coins · .loja · .comprar · .equipar · .retrospectiva\n🎧 .voz · .velocidade · .volume · .parar · .soundboard\n🎙️ .call · .funk · .israel · .play música/link/MP3 · .fila · .pular · .pausar · .continuar · .agora · .misturar · .removerfila · .buscarplay · .ouvir · .fala texto · .meme · .mi tema · .addmeme (fundador) · .efeitos · .susto · .sair\n💚 .casar @amigo · .divorciar · .ship @A @B · .qi @A · .verdade · .desafio · .frase · .conselho · .desculpa · .piada\n⭐ .favoritar · .favoritos · .rankcall · .conquistas · .personalidade · .modo padrão\n🏆 .perfil · .bio texto · .ranking xp/mensagens/voz · .medalhas · .times 2 @A @B (ou sua call)\n🎂 .aniversario DD/MM ou apagar · .preferencia texto · .amigo @pessoa · .amigos · .modo resenha/sério/gamer\n🎁 .sorteio · .dupla · .memoria · .protecao · .autocall\n🔴 .aovivo · .enquete · .twitch link · .kick link\n🛡️ .limpar · .expulsar @pessoa motivo · .mute @pessoa 10m · .unmute @pessoa\n🛠️ .gestao · .ticket · .denunciar · .sala @amigo · .configurar (dono do servidor)\n🧠 .imagem + foto · .resumo · sherex ajuda · .painel (fundador)\nSons e créditos de .meme em <https://sherex-rgk.apps.bot-hosting.cloud>.\nO serviço de IA recebe o que você pedir pra analisar. Pode perguntar no chat público sem prefixo e até sem ponto de interrogação. Mande “pq”, “e depois” ou “explica melhor” pra seguir o assunto. Resumo e resenha usam só falas de quem usar .participar neste canal. .sairresenha revoga. O ranking do site mostra seu @ do Discord e sua pontuação. .privado apaga seus dados sociais e pausa contagem. .publico reativa. Evite dados pessoais.';
 const when=()=>new Date().toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
 const safe=s=>s.replace(/https?:\/\/\S+|<[^>]+>|@|\d{7,}|\*|_|~|[|\x60]/gi,'').trim();
 export function club(client,env,bot){
@@ -65,6 +66,7 @@ export function club(client,env,bot){
   if(lastSounds.size>1000)lastSounds.delete(lastSounds.keys().next().value);
  };
  const stats=g=>db.prepare('SELECT k,v FROM club WHERE k GLOB ?').all(g+':*').map(r=>({...JSON.parse(r.v),id:r.k.split(':')[1]})).filter(x=>!x.hidden);
+ const duelArena=arena(get,put,stats);
  const period=()=>{
   const [d,m,y]=when().split('/');
   const day=Date.UTC(+y,+m-1,+d)/86400000;
@@ -187,6 +189,7 @@ export function club(client,env,bot){
   const result=await call(i,'ouvir',i.customId==='group:leave'?'sair':'',respond,env,{skipAnswer:i.customId==='group:skip',joinOnly:i.message.id,continuous:true,canListen,style:u.style,mode:u.mode||get(g).personality}).catch(()=>null);
   return respond(result||'Sessão indisponível.');
  }
+ if(i.isButton()&&i.customId.startsWith('arena:'))return duelArena.click(i).catch(()=>{});
  if(i.isButton()&&i.customId.startsWith('sxdraw:'))return hub.click(i).catch(()=>{});
  if(i.isButton()&&i.customId.startsWith('purge:'))return purgeClick(i).catch(()=>{});
  if(i.isButton()&&i.customId.startsWith('arc:')){
@@ -312,6 +315,8 @@ export function club(client,env,bot){
  let [,cmd='',arg='']=raw.match(/^\.([^\s]+)(?:\s+([\s\S]*))?$/)||[];
  cmd=cmd.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
  if(!f.pause&&!u.hidden&&!restricted&&raw)hub.count(g,cmd?0:1,cmd?1:0);
+ if(cmd==='jogos'&&/^(velha|conecta|placar)\b/i.test(arg))cmd=arg.split(/\s/)[0].toLowerCase();
+ if(['velha','conecta','placar'].includes(cmd))return duelArena.open(m,cmd);
  if(['sorteio','protecao','autocall','dupla'].includes(cmd))return hub.command(m,cmd,arg.trim());
  if(cmd==='memoria'){
   if(u.hidden)return 'Modo privado ativo.';
@@ -348,6 +353,7 @@ export function club(client,env,bot){
   if(!m.slash)return payload;
   try{await m.channel.send(payload);return 'Enquete aberta por 24 horas.'}catch{return 'Não consegui abrir a enquete neste canal.'}
  }
+ if(['agora','misturar'].includes(cmd))return call(m,'fila',cmd);
  if(['fila','pular','removerfila','pausar','continuar'].includes(cmd))return (await call(m,cmd,arg.trim()))||'⏭️ Música pulada.';
  if(cmd==='buscarplay')return musicSearch(arg,undefined,env);
  if(!cmd&&!u.hidden&&!f.pause&&!f.fun&&!m.attachments?.size&&(!m.reference||replyToBot)){

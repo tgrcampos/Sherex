@@ -1097,6 +1097,29 @@
       color: var(--mint-text);
     }
 
+    #arena51{margin-top:28px;border:1px solid #404977;background:radial-gradient(ellipse at 85% 30%,#414caa55,transparent 56%),linear-gradient(126deg,#12172c,#101123);border-radius:24px;padding:clamp(16px,3vw,40px);display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}
+    #arena51>*{min-width:0}
+    #arena51 header{display:flex;align-items:center;gap:16px}
+    #arena51 img{width:72px;height:72px;border-radius:50%;border:2px solid #87f7c1;box-shadow:0 0 26px #5865f255}
+    #arena51 small{font:800 11px monospace;color:#8bffc3;letter-spacing:2px}
+    #arena51 h3{font-size:clamp(24px,3vw,38px);letter-spacing:-.045em;margin:2px 0}
+    #arena51 p{line-height:1.5;color:#c7cdea;margin:16px 0}
+    #arena51 nav,#arena51 footer{display:flex;gap:8px;flex-wrap:wrap;padding:0;margin:18px 0 0;background:none;position:static}
+    #arena51 button{cursor:pointer;background:#1b2141;color:white;border:1px solid #485181;border-radius:13px;padding:10px 14px;font:inherit;font-size:14px;font-weight:700;transition:background .16s,box-shadow .16s}
+    #arena51 button[aria-pressed=true],#arena51 #aAgain{background:#5865f2;border-color:#95a1ff}
+    #arena51 button:enabled:hover,#arena51 button:focus-visible{box-shadow:0 0 0 2px #8dffca}
+    #aScore{font-weight:800;color:#a8b7ff}
+    #aScore b{color:#77f3af}
+    #aStage{text-align:center}
+    #aState{display:block;font-size:16px;font-weight:800;margin-bottom:14px}
+    #aGrid{margin:auto;display:grid;gap:7px;max-width:310px;grid-template-columns:repeat(var(--n),1fr)}
+    #arena51 #aGrid button{padding:0;aspect-ratio:1;display:grid;place-items:center;border-radius:19%;background:#0b1024;opacity:1}
+    #arena51 #aGrid button:disabled{cursor:default}
+    #aGrid button::before{content:"";width:52%;height:52%;border-radius:50%;background:#252f56}
+    #aGrid button[data-p="1"]::before{background:radial-gradient(circle at 34% 22%,#cdd4ff,#6573ff 60%,#424bd6)}
+    #aGrid button[data-p="2"]::before{background:radial-gradient(circle at 34% 22%,white,#57f287 60%,#1aa782)}
+    #arena51 #aGrid .won{border-color:#ffda73;box-shadow:inset 0 0 14px #ffc34055}
+    @media(max-width:720px){#arena51{grid-template-columns:1fr}#arena51 img{width:54px;height:54px}}
     #voiceDeck{background:radial-gradient(ellipse at 100% 0,#353d7a80,transparent 68%),#111527;padding:clamp(14px,3vw,22px);border:1px solid #39416b;border-radius:20px;margin:4px 0 18px}
     #voiceDeck button{font:inherit;font-size:14px;font-weight:750;cursor:pointer;border:none;min-height:40px;color:#c6ccec;border-radius:11px;background:transparent}
     #voiceDeck button:focus-visible{outline:2px solid white;outline-offset:3px}
@@ -1963,6 +1986,15 @@
           <p id="gameHint">Treine aqui sem valer pontos. No Discord, mande .quiz e responda direto no chat em até 90 segundos.</p>
           <form id="practice"><label for="guess50" id="question50">Quantos segundos tem um minuto?</label><input id="guess50" required maxlength="50" autocomplete="off" placeholder="Sua resposta"><button type="submit">Responder</button><output id="practiceResult" aria-live="polite"></output></form><button class="invite" id="copyGame" type="button">Copiar .quiz</button>
         </div>
+      </div>
+      <div id="arena51">
+        <div>
+          <header><img src="/site-sherex-logo.jpg" alt=""><div><small>SHEREX ✦ 1 × 1</small><h3>Arena</h3></div></header>
+          <nav><button id="aThree">Jogo da velha</button><button id="aFour">Conecta 4</button></nav>
+          <p id="aRule"></p><div id="aScore"></div>
+          <footer><button id="aAgain"></button><button id="aCopy"></button></footer>
+        </div>
+        <div id="aStage"><output id="aState" aria-live="polite"></output><div id="aGrid"></div></div>
       </div>
     </section>
 
