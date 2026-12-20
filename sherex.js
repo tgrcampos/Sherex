@@ -1,5 +1,5 @@
 import {calculate,casualFallback,shareable,normal} from './resenha.js';
-import {autoQuestion,weatherQuestion,stalled,addressed,identity,identityQuestion,ai,web,weather,wiki,request,parseCity} from './services.js';
+import {siteRequest,siteDenied,containsSiteCode,autoQuestion,weatherQuestion,stalled,addressed,identity,identityQuestion,ai,web,weather,wiki,request,parseCity} from './services.js';
 const about='eu sou sherex um app que responde as suas perguntas';
 const creator='Quem me criou foi o Kamps (@tgrcampos), um developer experiente e fundador do Grupo Aliança e da RGK Team.';
 const help=[
@@ -96,6 +96,14 @@ export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500
     if(made)return creator;
     if(/^(?:xau+|tchau+|flw|falou|at[eé] mais|at[eé] logo|fui|boa noite galera)$/.test(cmd)){follow.delete(slot);return 'Falou, até a próxima! 💚'}
     if(/^(?:massa|top|legal|daora|show|beleza|blz|ok|kkkk*|boa|brabo|entendi)$/.test(cmd))return direct?'Boa! 😄':undefined;
+    const prior=open?history.get(slot):null;
+    if((m.batch?m.batch.some(x=>siteRequest(x.fala))||siteRequest(m.batch.map(x=>x.fala).join(' ')):siteRequest(q,prior?.deniedUntil>clock()))){
+      if(open&&!m.multi){
+       if(history.size>=500&&!prior)history.delete(history.keys().next().value);
+       history.set(slot,{turns:[],until:clock()+120000,deniedUntil:clock()+120000});
+      }
+      return siteDenied;
+    }
     if(!m.batch&&identityQuestion(q)&&!/^((web|wiki|pesquis\w*|busc\w*) )/i.test(q))return identity;
     if((!cmd&&!/^[?❓❔]+$/.test(q))||cmd==='ajuda'||cmd==='help')return help;
     const nick=names.get(key);
@@ -127,6 +135,7 @@ export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500
       // Never copy another member's words into long-lived personal memory.
       function remember(result,extra={}){
         if(pending.get(slot)!==task)return;
+        if(containsSiteCode(result))return siteDenied;
         if(!open||m.multi||result===stalled||result===identity)return result;
         if(history.size>=500&&!history.has(slot))history.delete(history.keys().next().value);
         const shared=group.some(x=>x.autor!=='atual'&&x.autor!=='Sherex');

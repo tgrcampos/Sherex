@@ -1,10 +1,15 @@
 import {countdown} from './sherex.js';
 import {calculate,normal} from './resenha.js';
-import {ai,weatherQuestion,weather,parseCity,identityQuestion,identity,stalled,request} from './services.js';
+import {siteRequest,siteDenied,ai,weatherQuestion,weather,parseCity,identityQuestion,identity,stalled,request} from './services.js';
 
 const rules='Jogos do Sherex no chat do Discord. Ponto jogos mostra o menu. Ponto quiz tem quatro opções, botões ou resposta no chat em 90 segundos. Ponto forca aceita letras no chat ou ponto letra e a palavra, seis erros em três minutos. Ponto dica elimina duas alternativas ou revela uma letra. Ponto stop é uma corrida de 60 segundos: mande ponto stop e os cinco números em ordem de nome, cidade, fruta, jogo e animal. Ponto batalha é pedra, papel e tesoura contra o bot, ganha quem fizer dois pontos. Duas vitórias no dia dão trinta moedas uma vez. Ponto diario dá vinte e cinco. Há também verdade, desafio, imitar, expor, ship, qi e times.';
 export async function spokenReply(text,session,env,mode,get=request){
  const q=text.replace(/^(?:sherex|xerex|sherek)[, ]+/i,'').replace(/[.!?]+$/,'').trim();
+ if(siteRequest(q,session?.deniedUntil>Date.now())){
+  if(session){session.deniedUntil=Date.now()+120000;session.history=[{role:'assistant',content:siteDenied}]}
+  return siteDenied;
+ }
+ if(session)delete session.deniedUntil;
  const n=normal(q),history=session?.history||[];
  if(/^(repete|repete por favor|fala de novo|pode repetir|repita)$/.test(n)&&history.length)return history.at(-1).content;
  const time=countdown(q.toLowerCase(),session?.target,Date.now());
