@@ -10,13 +10,26 @@ const label=x=>String(x||'').replace(/[@<>*_~\x60[\]\\\r\n]/g,' ').replace(/\s+/
 let youtubeRetry=0,active=0;
 const direct=id=>'https://www.youtube.com/watch?v='+id;
 const linkSC=/^https:\/\/soundcloud\.com\/[\w-]+\/[\w-]+$/;
+let idle;
+function worker(){
+ const p=spawn('python3',['-I',script,'wait'],{env:{PATH:process.env.PATH,LANG:'C.UTF-8'},windowsHide:true,stdio:['pipe','pipe','pipe']});
+ p.stdin.on('error',()=>{});
+ p.on('error',()=>{});
+ p.once('close',()=>{if(idle===p)idle=null});
+ return p;
+}
+export function warmRadio(){
+ if(installed&&!idle&&active<3)idle=worker();
+}
+export function stopRadio(){idle?.kill();idle=null}
 export function publicAudio(site,query,artist,signal,offset=0){
  const music=['ym','music'].includes(site);
  const yt=music||['video','yt'].includes(site);
  if(!installed||signal.aborted||active>=3||yt&&Date.now()<youtubeRetry)return Promise.resolve();
  return new Promise(resolve=>{
-  const proc=spawn('python3',['-I',script,site,query,artist],{
-   env:{PATH:process.env.PATH,LANG:'C.UTF-8'},windowsHide:true,stdio:['ignore','pipe','pipe']});
+  const proc=idle||worker();
+  if(proc===idle)idle=null;
+  proc.stdin.end(JSON.stringify([site,query,artist])+'\n');
   active++;
   let started=false,metadata='',info;
   const stop=()=>{if(proc.exitCode===null)proc.kill();proc.stdout.destroy()};
@@ -45,6 +58,7 @@ export function publicAudio(site,query,artist,signal,offset=0){
    for(const line of lines){
     if(!line.startsWith('SHEREX '))continue;
     let msg;try{msg=JSON.parse(line.slice(7))}catch{continue}
+    if(process.env.SHEREX_PROBE&&(msg.segments||msg.error))console.log('Manifesto',JSON.stringify(msg));
     if(msg.reason==='login'&&yt)youtubeRetry=Date.now()+15*60000;
     if(msg.title&&msg.link){info=msg;start()}
    }
@@ -54,7 +68,7 @@ export function publicAudio(site,query,artist,signal,offset=0){
 
 export async function firstAvailable(q,artist,reader,signal){
  const controllers=[new AbortController(),new AbortController()];
- const calls=['ym','sc'].map(async(site,i)=>{
+ const calls=['sc','ym'].map(async(site,i)=>{
   const r=await reader(site,q,artist,AbortSignal.any([signal,controllers[i].signal]));
   if(!r)throw Error('indisponível');
   return {r,i};

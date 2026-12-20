@@ -1,5 +1,7 @@
 """Leitor isolado de áudio público. stdout é reservado para a mídia."""
 import sys
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlparse, urljoin
 from urllib.parse import quote_plus
 import json
 import re
@@ -40,8 +42,12 @@ def rank(entry, query, artist):
 
 class Log:
     def debug(self, msg): pass
-    def warning(self, msg): pass
+    def warning(self, msg):
+        if 'fragment' in msg.lower() or 'HTTP' in msg:
+            event(error=re.sub(r'https?://\S+', '[url]',msg)[:128])
     def error(self, msg):
+        if 'soundcloud' in msg.lower() or 'fragment' in msg.lower():
+            event(error=re.sub(r'https?://\S+', '[url]',msg)[:128])
         if 'confirm you' in msg.lower() or 'sign in' in msg.lower():
             event(reason='login')
         elif 'drm' in msg.lower():
@@ -56,18 +62,71 @@ class Radio(YoutubeDL):
             return
         if sys.argv[1]=='ym' and rank(info,sys.argv[2],sys.argv[3])<0:
             return
+        pieces=[]
+        if info.get('protocol','').startswith('m3u8') and 'soundcloud' in info.get('extractor',''):
+            try:
+                manifest=self.urlopen(info['url']).read(512000).decode()
+                spans=re.findall(r'#EXTINF:([\d.]+)',manifest)
+                length=sum(map(float,spans))
+                event(segments=len(spans),keys='#EXT-X-KEY' in manifest,length=length,format=info.get('format_id'),expected=info.get('duration'))
+                if '#EXT-X-KEY' not in manifest and '#EXT-X-ENDLIST' in manifest:
+                    init=re.search(r'#EXT-X-MAP:URI="([^"]+)"',manifest)
+                    parts=([init[1]] if init else [])+[x.strip() for x in manifest.splitlines() if x.strip() and not x.startswith('#')]
+                    pieces=[urljoin(info['url'],x) for x in parts]
+                    if len(pieces)>300 or not all(urlparse(x).scheme=='https' and (urlparse(x).hostname or '').endswith(('.sndcdn.com','.soundcloud.cloud')) for x in pieces):
+                        pieces=[]
+                if length and '#EXT-X-ENDLIST' in manifest and length+4<info['duration']:
+                    return
+            except Exception as ex:
+                event(error=type(ex).__name__)
+        if pieces:
+            def fetch_part(link):
+                with self.urlopen(link) as res:
+                    block=res.read(2000001)
+                    if not block or len(block)>2000000:
+                        raise ValueError('media')
+                    return block
+            pool=ThreadPoolExecutor(max_workers=5)
+            jobs={}
+            def schedule(i):
+                if i<len(pieces) and i not in jobs:
+                    jobs[i]=pool.submit(fetch_part,pieces[i])
+            for i in range(min(6,len(pieces))):schedule(i)
+            try:
+                jobs[min(len(pieces)-1,4 if init else 3)].result()
+            except Exception as e:
+                pool.shutdown(wait=False,cancel_futures=True)
+                event(error=type(e).__name__,status=getattr(e,'status',None))
+                return
         self.started = True
         event(title=info.get('title','')[:150], artist=(info.get('uploader') or '')[:70],
               duration=info.get('duration'), link=info.get('webpage_url',''))
-        return super().process_info(info)
+        if not pieces:
+            return super().process_info(info)
+        try:
+            for i,link in enumerate(pieces):
+                schedule(i+5)
+                try:
+                    block=jobs.pop(i).result()
+                except Exception:
+                    block=fetch_part(link)
+                sys.stdout.buffer.write(block)
+                sys.stdout.buffer.flush()
+        finally:
+            pool.shutdown(wait=False,cancel_futures=True)
 
 def main():
-    site, query, artist = sys.argv[1:4]
-    opts = dict(quiet=True, no_warnings=True, logger=Log(), cachedir=False, noplaylist=True,
-                outtmpl='-', format='bestaudio/best', socket_timeout=6, retries=1, fragment_retries=4,
+    opts = dict(quiet=True, no_warnings=False, logger=Log(), cachedir=False, noplaylist=True,
+                outtmpl='-', format='bestaudio/best', socket_timeout=6, retries=2, concurrent_fragment_downloads=3, fragment_retries=1,
                 extractor_retries=0, hls_prefer_native=True, skip_unavailable_fragments=False,
                 js_runtimes={'node':{}}, fixup='never', noprogress=True, extract_flat='in_playlist')
     with Radio(opts) as app:
+        if sys.argv[1]=='wait':
+            event(ready=True)
+            line=sys.stdin.readline()
+            if not line: return
+            sys.argv[1:]=json.loads(line)
+        site,query,artist=sys.argv[1:4]
         if site in ('video','music') and re.fullmatch(r'[\w-]{11}', query):
             urls=[('https://music.youtube.com/watch?v=' if site=='music' else 'https://www.youtube.com/watch?v=')+query]
         elif site=='sound' and re.fullmatch(r'https://soundcloud\.com/[\w-]+/[\w-]+', query):
@@ -98,6 +157,6 @@ def main():
 
 try:
     main()
-except Exception:
-    event(reason='unavailable')
+except Exception as ex:
+    event(reason='unavailable', error=type(ex).__name__,status=getattr(ex,'status',None))
     sys.exit(1)

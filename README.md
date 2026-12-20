@@ -18,7 +18,7 @@
 
 ## [Sherex DJ](https://sherex-rgk.apps.bot-hosting.cloud/#voz)
 
-Entre numa call e peça `.play Mds | Kawe`. O cartão mostra a gravação que começou a tocar e tem botões para pausar, retomar, pular e consultar a fila. Os controles ficam vinculados àquela faixa.
+Digite `/play` sem opções para abrir o formulário de busca. Também dá para preencher o título no próprio comando ou escolher um anexo. Entre numa call e peça `.play Mds | Kawe`. O cartão mostra a gravação que começou a tocar e tem botões para pausar, retomar, pular e consultar a fila. Os controles ficam vinculados àquela faixa.
 
 | Pedido | Como funciona |
 | --- | --- |

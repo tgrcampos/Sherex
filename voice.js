@@ -1,5 +1,5 @@
 import {group} from './voice-group.js';
-import {playback,unavailable} from './radio.js';
+import {playback,unavailable,warmRadio} from './radio.js';
 import {speechParts,waitForNext,staysInVoice} from './parts.js';
 import {pickSound,onlineSounds,searchLink} from './effects.js';
 import {Transform,Readable} from 'node:stream';
@@ -11,6 +11,7 @@ import {joinVoiceChannel,createAudioPlayer,createAudioResource,StreamType,AudioP
 import {fileURLToPath} from 'node:url';
 
 const sessions=new Map();
+let liveRadio=false;
 const recentTracks=new Map();
 const forget=key=>{clearTimeout(recentTracks.get(key)?.timer);recentTracks.delete(key)};
 export function prepareTrack(item,resolve=playback){
@@ -106,6 +107,7 @@ export function warmUp(id){
  });
 }
 export function initializeMemes(client){
+ liveRadio=true;warmRadio();
  for(const guild of client.guilds.cache.values()){
   warmUp(guild.id);
   if(warm.size>=2)break;
@@ -331,7 +333,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      await Promise.race([entersState(player,A.Playing,14000),aborted]);
      if(s.skip||s.stop){player.stop(true);continue}
      if(!track.attachment)options.remember?.({cmd,arg,track});
-     s.song=current;ahead(s);
+     s.song=current;if(liveRadio)warmRadio();ahead(s);
      s.now=track.name.split('\n')[0].slice(0,125);
      const time=track.duration?' • '+Math.floor(track.duration/60)+':'+String(track.duration%60).padStart(2,'0'):'';
      const origin=track.publicLink&&/spotify/i.test(arg)?' • pedido via Spotify':'';
@@ -355,7 +357,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      player.stop(true);
     }finally{
      clearTimeout(s.resumeTimer);s.paused=false;s.song=null;
-     ctrl.abort();s.requester=null;s.music=null;s.now=null;
+     ctrl.abort();if(liveRadio)warmRadio();s.requester=null;s.music=null;s.now=null;
      if(status&&await status)await setNote(null).catch(()=>{});
     }
     continue;

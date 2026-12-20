@@ -69,7 +69,7 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 | `/perfil [pessoa]` | Veja um perfil |
 | `/personalidade [estilo]` | Consulte ou altere o estilo do servidor |
 | `/piada` | Ouça uma piada do Sherex no chat |
-| `/play [titulo_ou_link] [audio]` | Toque na call por nome, link de música ou anexo de áudio ou vídeo |
+| `/play [titulo_ou_link] [audio]` | Escolha uma música por nome, link ou anexo. Sem opções, abre a busca |
 | `/preferencia <texto>` | Salve uma preferência |
 | `/privado` | Apague seus dados sociais e pause o perfil |
 | `/protecao [on_ou_off]` | Ative ou desligue a proteção contra spam e ataques coordenados |
