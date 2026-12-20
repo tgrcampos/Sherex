@@ -11,6 +11,14 @@ import {joinVoiceChannel,createAudioPlayer,createAudioResource,StreamType,AudioP
 import {fileURLToPath} from 'node:url';
 
 const sessions=new Map();
+const updates=new Map();
+// Preserve Discord status order without blocking audio on REST rate limits.
+export function updateNote(room,send){
+ const job=(updates.get(room)||Promise.resolve()).then(send).catch(()=>false);
+ updates.set(room,job);
+ job.finally(()=>{if(updates.get(room)===job)updates.delete(room)});
+ return job;
+}
 let liveRadio=false;
 const recentTracks=new Map();
 const forget=key=>{clearTimeout(recentTracks.get(key)?.timer);recentTracks.delete(key)};
@@ -47,6 +55,7 @@ export function prepareTrack(item,resolve=playback){
    }
   });
   raw.on('error',()=>audio.end());
+  raw.once('close',()=>{if(!raw.readableEnded&&!audio.destroyed&&!audio.writableEnded)audio.end()});
   ctrl.signal.addEventListener('abort',()=>{raw.destroy();audio.destroy()},{once:true});
   raw.pipe(audio);
   return {...result,source:audio};
@@ -60,7 +69,7 @@ function ahead(s){
   next.load=prepareTrack(next);s.warm=next;
  }
 }
-export const interrupted=(track,elapsed)=>!!track.publicLink&&track.duration>0&&Number.isFinite(elapsed)&&elapsed+3<track.duration;
+export const interrupted=(track,elapsed)=>!!(track.publicLink||track.audius)&&track.duration>0&&Number.isFinite(elapsed)&&elapsed+3<track.duration;
 // Preserve soft consonants. Allow Discord to open the voice path before the first sample.
 export function speechStart(stream){
  if(!stream?.[Symbol.asyncIterator])return stream;
@@ -339,16 +348,22 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      s.now=track.name.split('\n')[0].slice(0,125);
      const time=track.duration?' • '+Math.floor(track.duration/60)+':'+String(track.duration%60).padStart(2,'0'):'';
      const origin=track.publicLink&&/spotify/i.test(arg)?' • pedido via Spotify':'';
-     if(m.client.rest?.put&&!s.skip&&!s.stop)status=setNote(('🎵 '+s.now).slice(0,120)).then(()=>true,()=>{void notify('Sem acesso para definir o status da call.').catch(()=>{});return false});
+     if(m.client.rest?.put&&!s.skip&&!s.stop){
+      const note=('🎵 '+s.now).slice(0,120);
+      status=updateNote(room.id,async()=>{
+       try{await setNote(note);return true}
+       catch{void notify('Sem acesso para definir o status da call.').catch(()=>{});return false}
+      });
+     }
      void notify('🎵 Tocando '+track.name.replace(/\n|$/,sep=>time+origin+sep)+(track.alternate?'\nVersão alternativa. O áudio do vídeo original ficou indisponível.':''),current.key).catch(()=>{});
      let offset=0;
-     for(let attempt=0;attempt<2;attempt++){
+     for(let attempt=0;attempt<3;attempt++){
       await Promise.race([entersState(player,A.Idle,1430000),aborted]);
       offset+=resource.playbackDuration/1000;
       if(sig.aborted||s.skip||s.stop||!interrupted(track,offset))break;
-      if(attempt)throw Error('stream interrompido');
-      await notify('O áudio falhou. Retomando a mesma faixa em '+Math.floor(offset)+' s…').catch(()=>{});
-      const retry=await Promise.race([playback(arg,{saved:{track},offset},sig),aborted]);
+      if(attempt===2)throw Error('stream interrompido');
+      if(!attempt)void notify('O áudio falhou. Retomando a mesma faixa em '+Math.floor(offset)+' s…').catch(()=>{});
+      const retry=await Promise.race([playback(arg,{saved:{track},offset},sig).catch(()=>null),aborted]);
       if(!retry||sig.aborted)throw Error('indisponível');
       resource=createAudioResource(retry.source,{inputType:StreamType.OggOpus});
       player.play(resource);
@@ -360,7 +375,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     }finally{
      clearTimeout(s.resumeTimer);s.paused=false;s.song=null;
      ctrl.abort();if(liveRadio)warmRadio();s.requester=null;s.music=null;s.now=null;
-     if(status&&await status)await setNote(null).catch(()=>{});
+     if(status)void updateNote(room.id,async()=>await status&&setNote(null));
     }
     continue;
    }

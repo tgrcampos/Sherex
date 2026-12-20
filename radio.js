@@ -115,7 +115,7 @@ export async function playback(arg,options,signal,reader=publicAudio){
  const saved=options.saved?.track||options.attachment;
  async function ordinary(track){
   if(!track||signal.aborted)return;
-  return {track,source:track.file?fileURLToPath(new URL('./'+track.file,import.meta.url)):await trackStream(track,signal)};
+  return {track,source:track.file?fileURLToPath(new URL('./'+track.file,import.meta.url)):await trackStream(track,signal,options.offset)};
  }
  if(saved?.publicLink){
   const link=saved.publicLink;

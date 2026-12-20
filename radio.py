@@ -81,9 +81,17 @@ class Radio(YoutubeDL):
                 event(error=type(ex).__name__)
         if pieces:
             def fetch_part(link):
+                for attempt in range(3):
+                    try:
+                        return read_part(link)
+                    except Exception as err:
+                        if attempt==2 or getattr(err,'status',None) in (401,403,404,429):
+                            raise
+            def read_part(link):
                 with self.urlopen(link) as res:
                     block=res.read(2000001)
-                    if not block or len(block)>2000000:
+                    expected=int(res.headers.get('Content-Length') or 0)
+                    if not block or len(block)>2000000 or (expected and not res.headers.get('Content-Encoding') and len(block)!=expected):
                         raise ValueError('media')
                     return block
             pool=ThreadPoolExecutor(max_workers=5)
@@ -106,10 +114,7 @@ class Radio(YoutubeDL):
         try:
             for i,link in enumerate(pieces):
                 schedule(i+5)
-                try:
-                    block=jobs.pop(i).result()
-                except Exception:
-                    block=fetch_part(link)
+                block=jobs.pop(i).result()
                 sys.stdout.buffer.write(block)
                 sys.stdout.buffer.flush()
         finally:

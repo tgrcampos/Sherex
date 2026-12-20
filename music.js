@@ -85,8 +85,16 @@ export async function playable(arg,signal,mode='all'){
  if(mode!=='archive'){
  const searches=[audio(clean(title+' '+author)).catch(()=>null)];
  if(author)searches.push(audio(title).catch(()=>null));
+ if(mode==='audius'){
+  // Every accepted result here already matched the requested title and artist.
+  return Promise.any(searches.map(async request=>{
+   const row=await request;
+   if(!row)throw Error('miss');
+   return row;
+  })).catch(()=>undefined);
+ }
  const [hit]= (await Promise.all(searches)).filter(Boolean).sort((a,b)=>b.score-a.score);
- if(hit||mode==='audius')return hit;
+ if(hit)return hit;
  }
  const candidate=await findTrack(author?'('+title+') ('+author+')':title,signal);
  if(!candidate)return;
@@ -95,7 +103,7 @@ export async function playable(arg,signal,mode='all'){
  if(tokens.length===1&&!author&&norm(line.split('·')[0])!==norm(title))return;
  return candidate;
 }
-export async function trackStream(track,signal){
+export async function trackStream(track,signal,offset=0){
  let url=track.url,r;
  if(track.audius&&/^[a-zA-Z0-9_-]{3,32}$/.test(track.audius)){
   r=await fetch('https://api.audius.co/v1/tracks/'+track.audius+'/stream?app_name=Sherex',{signal});
@@ -124,7 +132,7 @@ export async function trackStream(track,signal){
    return transcode(null,signal,path,clear);
   }catch(e){await clear();throw e}
  }
- return transcode(input,signal);
+ return transcode(input,signal,undefined,undefined,offset);
 }
 export function transcode(input,signal,path,clear,offset=0){
  signal.throwIfAborted();

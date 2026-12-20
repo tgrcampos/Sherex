@@ -211,3 +211,20 @@ test('DJ • só reutiliza áudio completo no mesmo servidor e detecta cortes',a
  delete track.publicLink;track.audius='ABC';
  await play('s3',30,'Poker  Face');await play('s3',30,'poker face');assert.equal(count,6);
 });
+
+test('DJ detecta cortes de Audius e mantém atualizações de cada call em ordem',async()=>{
+ const {interrupted,updateNote}=await import('./voice.js');
+ assert.equal(interrupted({audius:'abc',duration:150},30),true);
+ assert.equal(interrupted({audius:'abc',duration:150},149),false);
+ const events=[];
+ let release;
+ const wait=new Promise(resolve=>release=resolve);
+ const first=updateNote('one',async()=>{await wait;events.push('first')});
+ const clear=updateNote('one',()=>events.push('clear'));
+ const next=updateNote('one',()=>events.push('next'));
+ await updateNote('two',()=>events.push('other'));
+ assert.deepEqual(events,['other']);
+ release();
+ await Promise.all([first,clear,next]);
+ assert.deepEqual(events,['other','first','clear','next']);
+});
