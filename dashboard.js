@@ -1,3 +1,4 @@
+import {discordLogin} from './discord-login.js';
 import {entry} from './directory.js';
 import {definitions} from './slash.js';
 const slashIndex=definitions.map(({name,description,options})=>['/'+name,description,options.map(x=>x.required?'<'+x.name+'>':'['+x.name+']').join(' ')]).sort(([a],[b])=>a.localeCompare(b));
@@ -8,6 +9,15 @@ import {readFileSync} from 'node:fs';
 const origin='https://sherex-rgk.apps.bot-hosting.cloud';
 export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts,report=()=>[],release={}){
  const keys=new Map();
+ const allowed=(g,user)=>owner(user)||!!(get(g).management&&client.guilds.cache.get(g)?.ownerId===user);
+ function makeCode(g,c,user){
+  if(!allowed(g,user))throw Error('Acesso negado');
+  for(const [k,v] of keys)if(v.exp<Date.now()||v.user===user)keys.delete(k);
+  const code=randomBytes(10).toString('hex');
+  keys.set('Bearer '+code,{g,c,user,once:true,exp:Date.now()+180000});
+  return code;
+ }
+ const oauth=discordLogin(client,origin,allowed,makeCode);
  const count=()=>client.isReady()?client.guilds.cache.size:null;
  const watchers=new Set();
  const publish=()=>{
@@ -29,6 +39,7 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
   res.setHeader('Referrer-Policy','no-referrer');
   const send=(status,data='',type='application/json')=>{res.writeHead(status,{'Content-Type':type});res.end(data)};
   try{
+   if(req.url.startsWith('/discord/'))return await oauth(req,res,send);
    if(req.method==='GET'||req.method==='HEAD'){
     if(req.url==='/emotes'){
      const items=await release.art?.catalog()||[];
@@ -133,10 +144,7 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
  server.on('error',e=>console.warn('Painel web '+e.code));
  if(env.SERVER_PORT)server.listen(Number(env.SERVER_PORT),'0.0.0.0',()=>console.log('Painel web pronto | Bombando Brasil'));
  return {server,issue(g,c,user){
-  if(!owner(user)&&(!get(g).management||client.guilds.cache.get(g)?.ownerId!==user))throw Error('Acesso negado');
-  for(const [k,v] of keys)if(v.exp<Date.now()||v.user===user)keys.delete(k);
-  const code=randomBytes(10).toString('hex');
-  keys.set('Bearer '+code,{g,c,user,once:true,exp:Date.now()+180000});
+  const code=makeCode(g,c,user);
   return 'Acesse <'+origin+'> e cole o código privado de uso único em até 3 minutos.\n\`'+code+'\`\nNão compartilhe. A sessão dura 30 minutos.';
  }};
 }

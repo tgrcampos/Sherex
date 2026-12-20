@@ -334,8 +334,8 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    if(cmd==='fala'&&!s.keepCall)s.stay=false;
    if(conversation)s.keepCall=true;
    if(staysInVoice(cmd)||conversation)s.stay=true;
-   if(cmd==='call'){
-    s.stay=true;
+   if(cmd==='call')s.stay=true;
+   if(cmd==='call'&&/^sil[eê]ncio$/i.test(arg.trim())){
     if(notify)void Promise.resolve(notify('🎧 Entrei em silêncio. Use .ouvir pra conversar ou .sair pra desconectar.')).catch(()=>{});
     continue;
    }
@@ -450,7 +450,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      effect=await pickSound(env,id);
     }
    }
-   const file=cmd==='pad'&&/^(?:[1-9]|1[0-2])$/.test(arg)?'meme'+arg+'.ogg':cmd==='israel'?'israel.ogg':cmd==='funk'?'funk.ogg':effect?.file||'sherex.ogg';
+   const file=cmd==='pad'&&/^(?:[1-9]|1[0-2])$/.test(arg)?'meme'+arg+'.ogg':cmd==='sherex'?'elgato.ogg':cmd==='israel'?'israel.ogg':cmd==='funk'?'funk.ogg':effect?.file||'sherex.ogg';
    const parts=speech?(synthesis??=startSpeech(speech,options)).parts:[null];
    const active=()=>!s.skip&&!s.stop&&member.voice.channelId===room.id&&me.voice.channelId===room.id&&!s.capture?.signal.aborted;
    const prepare=part=>prepareSpeech(part,options);
@@ -474,7 +474,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     if(!speech&&active())options.remember?.({cmd,arg,effect});
     if(cmd==='meme'&&active())warmUp(id);
     if(j+1<parts.length&&active())next=prepare(parts[j+1]);
-    await entersState(player,A.Idle,cmd==='funk'?125000:40000);
+    await entersState(player,A.Idle,cmd==='funk'||cmd==='sherex'?125000:40000);
    }
    if(conversation){
     conversation.replying=false;

@@ -672,7 +672,8 @@ const $ = s => document.querySelector(s);
         ['.volume 80', 'Ajuste sua voz neural de 10 a 100%'],
         ['.velocidade 75', 'Padrão de 75% • ajuste até 125% com /velocidade'],
         ['.soundboard', 'Escolha um dos 12 efeitos'],
-        ['.call', 'Entre em silêncio na call'],
+        ['.call', 'Toque a gravação original do Sherex. Use .call silencio para entrar sem som'],
+        ['.sherex', 'Toque El Gato enlouquecendo por causa do Sherex na call'],
         ['.playlist','Liste músicas favoritas'],
         ['.playlist tocar','Toque as favoritas em sequência na sua call'],
         ['.play Blinding Lights', 'Busque por nome ou anexe áudio e vídeo de até 45 MB'],
@@ -803,7 +804,7 @@ const $ = s => document.querySelector(s);
     }
     const notes = {
       Conversa: 'Chame o Sherex em qualquer parte da frase e continue por 3 min a cada resposta. Com .papo, a conversa fica ligada até .fim, com histórico separado em cada canal público. A Cloudflare pode receber suas mensagens e até seis trocas anteriores por 30 minutos. Evite dados pessoais.',
-      Voz: 'Use .call para entrar em silêncio e .ouvir para conversar. Pular resposta mantém a sessão. Use .parar para encerrar. Quem estiver na call pode clicar em Participar. Uma pessoa fala por vez. Use .ouvir sair para sair. A pergunta vai para a Cloudflare. O texto vai para o serviço de voz configurado. A resposta é audível para todos na call.',
+      Voz: 'Use .call silencio para entrar em silêncio e .ouvir para conversar. Pular resposta mantém a sessão. Use .parar para encerrar. Quem estiver na call pode clicar em Participar. Uma pessoa fala por vez. Use .ouvir sair para sair. A pergunta vai para a Cloudflare. O texto vai para o serviço de voz configurado. A resposta é audível para todos na call.',
       Perfil: 'As moedas são virtuais e só compram títulos no bot. O dia vira à meia-noite de Brasília.',
       Pesquisa: 'Mwmbl recebe o tema de “sherex web”. A Wikipédia atende pesquisas e serve de reserva. Imagens e resumos autorizados são processados na Cloudflare.'
     };
@@ -1134,7 +1135,7 @@ const $ = s => document.querySelector(s);
     const deckButtons=[...document.querySelectorAll('#voiceDeck .deckTabs button')];
     function selectVoice(index){
       const [title,description,example]=[
-       [choose('Entrada silenciosa','Silent entry','Entrada silenciosa'),choose('O Sherex entra na call sem falar nem escutar. Use .sair para desconectar.','Join without speaking or listening. Use .sair to disconnect.','Entra sin hablar ni escuchar. Usa .sair para desconectar.'),'.call'],
+       [choose('Entrada silenciosa','Silent entry','Entrada silenciosa'),choose('O Sherex entra na call sem falar nem escutar. Use .sair para desconectar.','Join without speaking or listening. Use .sair to disconnect.','Entra sin hablar ni escuchar. Usa .sair para desconectar.'),'.call silencio'],
        [choose('Conversa em grupo','Group conversation','Conversación en grupo'),choose('Cada pessoa entra com Participar. Falem por vez. Pular resposta corta a fala e mantém a conversa.','Click Join and take turns. Skip a reply without ending the session.','Pulsa Participar y hablad por turnos. Puedes saltar una respuesta sin cerrar la sesión.'),'.ouvir'],
        [choose('Leia em voz alta','Read aloud','Leer en voz alta'),choose('Escreva a frase depois do comando. O Sherex lê o texto na call sem ligar a escuta.','Type a sentence after the command to read it aloud without listening.','Escribe una frase para leerla en la llamada sin activar la escucha.'),'.fala Bora jogar mais uma?']
       ][index];
@@ -1538,3 +1539,39 @@ function practice52(right){
  }
  show();
 }
+
+async function discordPanel(){
+ const [,mode]=location.hash.split('/');
+ if(!location.hash.startsWith('#painel/'))return;
+ history.replaceState(null,'','/#painel');
+ if(mode!=='discord'){
+  setMsg(mode==='cancelado'?'Login cancelado.':'Não consegui conectar. Tente entrar com Discord de novo.',true);return;
+ }
+ const pick=$('#discordPick'),access=$('#discordAccess'),server=$('#discordServer'),room=$('#discordChannel'),open=$('#discordOpen');
+ const reset=()=>{pick.hidden=true;access.hidden=false;server.replaceChildren();room.replaceChildren();$('#discordName').textContent='';open.onclick=server.onchange=null};
+ const post=async path=>{
+  const res=await fetch('/discord/'+path,{method:'POST',signal:AbortSignal.timeout(9000)});
+  if(!res.ok)throw Error();
+  return res.status===204?null:res.json();
+ };
+ const fail=()=>{reset();setMsg('A seleção expirou ou o acesso mudou. Entre de novo com Discord.',true)};
+ try{
+  const {name,servers}=await post('servers');
+  access.hidden=true;pick.hidden=false;
+  $('#discordName').textContent='Olá, '+name+'!';
+  $('#discordFields').hidden=!servers.length;
+  $('#discordCancel').onclick=()=>{reset();setMsg('');post('cancel').catch(()=>{})};
+  if(!servers.length){setMsg('Nenhum servidor disponível. Confira se o Sherex está instalado, se a gestão está liberada para o dono e se há um canal onde o bot pode escrever.');return}
+  server.replaceChildren(...servers.map(g=>new Option(g.name,g.id)));
+  server.onchange=()=>room.replaceChildren(...servers.find(g=>g.id===server.value).rooms.map(c=>new Option('#'+c.name,c.id)));
+  server.onchange();
+  open.onclick=async()=>{
+   open.disabled=true;
+   try{
+    const {code}=await post('select/'+server.value+'/'+room.value);
+    reset();demoMode=false;await api('/login',code);
+   }catch{fail()}finally{open.disabled=false}
+  };
+ }catch{fail()}
+}
+void discordPanel();

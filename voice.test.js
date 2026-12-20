@@ -157,7 +157,7 @@ test('músicas entram em ordem, nota muda e é limpa, pular avança',async()=>{
  await call(m,'sair');await done;global.idleGate=null;
 });
 
-test('call entra em silêncio e pular a resposta retorna à escuta',async()=>{
+test('call silencio entra em silêncio e pular a resposta retorna à escuta',async()=>{
  const client=new EventEmitter(),guild={id:'805',members:{me:{voice:{channelId:'2'}}}};
  const room={id:'2',type:2,permissionsFor:()=>({has:()=>true}),members:[{user:{bot:false}}]};
  const m={guildId:guild.id,guild,client,member:{id:'08',voice:{channelId:'2',channel:room}}};
@@ -166,7 +166,7 @@ test('call entra em silêncio e pular a resposta retorna à escuta',async()=>{
  global.ready=Promise.resolve();global.synthesized=[];
  global.idleGate=new Promise(r=>done=r);
  global.player=Object.assign(new EventEmitter(),{play(){plays++},stop(){done()}});
- const job=call(m,'call');
+ const job=call(m,'call','silencio');
  await new Promise(setImmediate);
  assert.equal(plays,0);assert.equal(global.conn.joinConfig.selfDeaf,true);
  global.voiceAnswer=async(receiver,id,signal,notify,valid,env,mode,session)=>{
