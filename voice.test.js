@@ -276,3 +276,37 @@ test('status da call mostra título sem ícone, plataforma ou URL',async()=>{
  assert.equal(voiceTitle('Song 2 · YouTube Music'),'Song 2');
  assert.equal(voiceTitle('AC/DC - Thunderstruck'),'AC/DC - Thunderstruck');
 });
+
+test('DJ usa reserva na falha e não inicia reserva se pular durante a busca',async()=>{
+ const {prepareDJ}=await import('./voice.js');
+ const item={arg:'teste',options:{saved:{track:{lava:true}}}};
+ let count=0;
+ const local=i=>{count++;assert.equal(i.options.saved,undefined);return {ctrl:new AbortController(),promise:Promise.resolve('local')}};
+ const fail=async()=>{throw Error()};
+ assert.equal(await prepareDJ(item,false,local,fail).promise,'local');
+ assert.equal(await prepareDJ(item,true,local,fail).promise,'local');
+ const job=prepareDJ(item,true,local,fail);job.ctrl.abort();
+ assert.equal(await job.promise,null);
+ assert.equal(await prepareDJ(item,true,local,async()=>'remote').promise,'remote');
+ assert.equal(count,2);
+});
+
+test('queda remota tenta o mesmo pedido local antes da segunda faixa',async()=>{
+ const events=[];
+ global.djEvents=events;
+ mock['./lavalink.js']=`export const nodeConfig=()=>true,identifier=()=>true;
+ export const loadRemote=async item=>({encoded:item.arg,track:{lava:true,name:item.arg,duration:60}});
+ export const connectNode=async()=>({destroy(){},play:async r=>{global.djEvents.push('remote '+r.encoded);return {ended:Promise.resolve('failed')}}})`;
+ mock['./radio.js']=`export const warmRadio=()=>{},unavailable=()=>'',playback=async arg=>({source:arg,track:{name:arg,duration:60}})`;
+ try{
+  const {call:dj}=await import('./voice.js?fallback');
+  const client=new EventEmitter(),guild={id:'fallback',members:{me:{id:'bot',voice:{channelId:null}}}};
+  const room={id:'r',type:2,permissionsFor:()=>({has:()=>true}),members:[{user:{bot:false}}]};
+  const m={guildId:guild.id,guild,client,member:{id:'user',voice:{channelId:'r',channel:room}}};
+  global.ready=Promise.resolve();global.idleGate=null;
+  global.conn=Object.assign(new EventEmitter(),{state:{status:1},subscribe(){guild.members.me.voice.channelId='r'},destroy(){}});
+  global.player=Object.assign(new EventEmitter(),{play(arg){events.push('local '+arg);if(arg==='segunda')room.members=[]},stop(){}});
+  await dj(m,'play','primeira',async()=>{}, {},{batch:[{arg:'segunda',label:'segunda'}]});
+  assert.deepEqual(events,['remote primeira','local primeira','local segunda']);
+ }finally{delete mock['./lavalink.js'];delete mock['./radio.js'];delete global.djEvents}
+});

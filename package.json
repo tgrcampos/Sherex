@@ -17,6 +17,7 @@
     "@napi-rs/canvas": "^0.1.80",
     "dejavu-fonts-ttf": "^2.37.0",
     "mpg123-decoder": "1.0.3",
+    "ws": "^8.18.3",
     "opusscript": "^0.1.1"
   },
   "optionalDependencies": {

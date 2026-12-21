@@ -1,3 +1,4 @@
+import {nodeConfig,identifier,loadRemote,connectNode} from './lavalink.js';
 import {measure} from './release.js';
 import {group} from './voice-group.js';
 import {playback,unavailable,warmRadio} from './radio.js';
@@ -82,7 +83,21 @@ export function prepareTrack(item,resolve=playback){
  }).catch(()=>null);
  return {ctrl,promise};
 }
-export function ahead(s,prepare=prepareTrack){
+export function prepareDJ(item,remote,prepare=prepareTrack,load=loadRemote){
+ const local=item.options.saved?.track?.lava?{...item,options:{...item.options,saved:undefined}}:item;
+ if(!remote||!identifier(item.arg,item.options))return prepare(local);
+ const ctrl=new AbortController();
+ const promise=(async()=>{
+  const hit=await load(item,ctrl.signal).catch(()=>null);
+  if(ctrl.signal.aborted)return null;
+  if(hit)return hit;
+  const job=prepare(local);
+  ctrl.signal.addEventListener('abort',()=>job.ctrl.abort(),{once:true});
+  return job.promise;
+ })().catch(()=>null);
+ return {ctrl,promise};
+}
+export function ahead(s,prepare=item=>prepareDJ(item,s.useNode)){
  const next=s.queue[0];
  if(s.warm&&s.warm!==next){s.warm.load.ctrl.abort();delete s.warm.load;s.warm=null}
  if(!s.stop&&s.song&&next?.cmd==='play'&&!next.load){
@@ -169,7 +184,7 @@ async function disconnect(s){
    await entersState(s.player,A.Idle,450).catch(()=>{});
   }
   s.music?.abort();s.capture?.abort();s.wake?.();
-  if(s.conn.state.status!==V.Destroyed)s.conn.destroy();
+  s.remote?.destroy();if(s.conn&&s.conn.state.status!==V.Destroyed)s.conn.destroy();
  })();
  return s.closing;
 }
@@ -177,7 +192,7 @@ function end(s){
  if(s.stop)return;
  s.music?.abort();s.stop=true;s.warm?.load?.ctrl.abort();s.queue.length=0;s.capture?.abort();s.wake?.();
  s.player?.stop(true);
- if(s.conn.state.status!==V.Destroyed)s.conn.destroy();
+ s.remote?.destroy();if(s.conn&&s.conn.state.status!==V.Destroyed)s.conn.destroy();
 }
 export async function call(m,cmd='call',arg='',notify,env=process.env,options={}){
  const room=m.member?.voice.channel;
@@ -209,15 +224,15 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
   if(!running.music||!running.song||running.skip)return 'Não tem música tocando agora.';
   if(!allowed(running.song)&&room.members.some(x=>x.id===running.song.member.id))return 'Só quem pediu a faixa ou gerencia a call pode pausar e retomar.';
   if(cmd==='pausar'){
-   if(running.paused||!running.player.pause())return 'A faixa já está pausada ou ainda está carregando.';
+   if(running.paused||!(running.remote?await running.remote.pause(true):running.player.pause()))return 'A faixa já está pausada ou ainda está carregando.';
    running.paused=true;
    running.resumeTimer=setTimeout(()=>{
-    if(running.paused&&running.song&&!running.stop){running.player.unpause();running.paused=false}
+    if(running.paused&&running.song&&!running.stop){if(running.remote)void running.remote.pause(false);else running.player.unpause();running.paused=false}
    },120000);
    running.resumeTimer.unref();
    return '⏸️ '+running.now+' • Use .continuar para retomar. Volta automaticamente em 2 minutos.';
   }
-  if(!running.paused||!running.player.unpause())return 'Nenhuma música pausada.';
+  if(!running.paused||!(running.remote?await running.remote.pause(false):running.player.unpause()))return 'Nenhuma música pausada.';
   clearTimeout(running.resumeTimer);running.paused=false;
   return '▶️ Tocando de novo • '+running.now;
  }
@@ -297,14 +312,16 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
   else if(running.group&&running.capture&&!running.group.current)running.capture.abort();
   running.queue.push(item,...batch);ahead(running);running.wake?.();return cmd==='play'?'🎶 Pedido na fila • posição '+running.queue.filter(x=>x.cmd==='play').length:undefined;
  }
- const conn=joinVoiceChannel({channelId:room.id,guildId:id,adapterCreator:m.guild.voiceAdapterCreator,selfDeaf:cmd!=='ouvir',selfMute:false});
+ const useNode=!!(cmd==='play'&&nodeConfig()&&identifier(arg,options));
+ const join=deaf=>joinVoiceChannel({channelId:room.id,guildId:id,adapterCreator:m.guild.voiceAdapterCreator,selfDeaf:deaf,selfMute:false});
+ let conn=useNode?null:join(cmd!=='ouvir');
  if(cmd==='fala')item.synthesis=startSpeech(arg,options);
  if(cmd==='susto')item.prepared=scare(id);
  if(cmd==='meme')item.prepared=nextMeme(id);
- const s={conn,guild:id,room:room.id,queue:[item,...batch],group:conversation};
+ const s={conn,useNode,guild:id,room:room.id,queue:[item,...batch],group:conversation};
  sessions.set(id,s);
  if(cmd==='play'){
-  item.begun=Date.now();item.load=prepareTrack(item);s.warm=item;
+  item.begun=Date.now();item.load=prepareDJ(item,s.useNode);s.warm=item;
   if(notify&&!options.attachment&&!/^(funk|sherex funk|israel|hava nagila)$/i.test(arg)){
    item.announced=true;
    void Promise.resolve(notify('🔎 Buscando '+item.label+'…')).catch(()=>{});
@@ -314,6 +331,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  const humans=()=>room.members.some(x=>!x.user.bot);
  const change=(old,v)=>{
   if(v.guild.id!==id)return;
+  if(v.id===me.id&&!v.channelId&&s.switching){s.left?.();return}
   if(v.id===me.id&&v.channelId!==room.id)return end(s);
   if(old.channelId!==room.id)return;
   if(v.channelId!==room.id)s.group?.leave(v.id);
@@ -321,21 +339,35 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
   if(!humans())end(s);
  };
  m.client.on('voiceStateUpdate',change);
- conn.on('error',()=>console.warn('Voz: falha na conexão'));
- conn.once(V.Destroyed,()=>end(s));
- conn.on(V.Disconnected,()=>{
-  if(s.stop||s.recovering)return;
-  s.recovering=true;
-  entersState(conn,V.Ready,15000).catch(()=>end(s)).finally(()=>{s.recovering=false});
- });
- try{
+ const player=s.player=createAudioPlayer({behaviors:{maxMissedFrames:500}});
+ player.on('error',()=>console.warn('Voz: falha na reprodução'));
+ async function local(deaf=true){
+  if(s.useNode){
+   s.useNode=false;
+   s.switching=true;
+   if(s.warm){s.warm.load.ctrl.abort();delete s.warm.load;s.warm=null}
+   const left=me.voice.channelId===room.id?new Promise(resolve=>s.left=resolve):null;
+   s.remote?.destroy();s.remote=null;
+   if(left)await Promise.race([left,new Promise(resolve=>setTimeout(resolve,1600))]);
+   s.switching=false;s.left=null;
+  }
+  if(s.stop||!humans())throw Error('Sala vazia');
+  if(!conn)conn=s.conn=join(deaf);
+  conn.on('error',()=>console.warn('Voz: falha na conexão'));
+  conn.once(V.Destroyed,()=>end(s));
+  conn.on(V.Disconnected,()=>{
+   if(s.stop||s.recovering)return;
+   s.recovering=true;
+   entersState(conn,V.Ready,15000).catch(()=>end(s)).finally(()=>{s.recovering=false});
+  });
   await entersState(conn,V.Ready,20000);
-  const player=s.player=createAudioPlayer({behaviors:{maxMissedFrames:500}});
-  player.on('error',()=>console.warn('Voz: falha na reprodução'));
   conn.subscribe(player);
-  while(!s.stop&&me.voice.channelId===room.id&&humans()){
+ }
+ try{
+  if(conn)await local();
+  while(!s.stop&&(!conn||me.voice.channelId===room.id)&&humans()){
    if(!s.queue.length){
-    if(!await waitForNext(s))break;
+    if(!conn&&!s.remote||!await waitForNext(s))break;
     continue;
    }
    s.capture=null;s.speaker=null;
@@ -343,6 +375,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    const current=s.queue.shift();
    let {member,cmd,arg,synthesis,prepared,choices:clips,online:pool,notify,options,memberVoiceError,conversation}=current;
    if(cmd!=='play'&&member.voice.channelId!==room.id){if(conversation)s.group=null;continue;}
+   if(cmd!=='play'&&!conn)await local(cmd!=='ouvir');
    s.lastCommand=cmd;s.lastPart=false;
    if(cmd==='fala'&&!s.keepCall)s.stay=false;
    if(conversation)s.keepCall=true;
@@ -354,7 +387,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    }
    if(cmd==='play'){
     const begun=current.begun??Date.now();let played=false;
-    const job=current.load||prepareTrack(current);
+    const job=current.load||prepareDJ(current,s.useNode);
     if(current===s.warm)s.warm=null;
     const ctrl=s.music=job.ctrl;
     s.requester=member.id;
@@ -371,11 +404,28 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      try{result=await Promise.race([pending,aborted])}finally{clearTimeout(hint)}
      if(s.skip||s.stop)continue;
      if(!result){void Promise.resolve(notify(unavailable(arg))).catch(()=>{});continue}
+     let resource;
+     if(result.encoded){
+      try{
+       s.switching=true;
+       s.remote??=await connectNode(m.guild,room.id,sig);
+       s.switching=false;
+       resource=await s.remote.play(result,sig);
+      }catch{
+       if(!s.stop)await local();
+       if(!s.skip&&!s.stop&&!sig.aborted)s.queue.unshift({...current,load:null,announced:true});
+       continue;
+      }
+     }
      const {track,source}=result;
-     let resource=createAudioResource(source,{inputType:StreamType.OggOpus});
-     player.play(resource);
-     await Promise.race([entersState(player,A.Playing,14000),aborted]);
-     if(s.skip||s.stop){player.stop(true);continue}
+     if(!resource){
+      if(!conn)await local();
+      if(s.skip||s.stop)continue;
+      resource=createAudioResource(source,{inputType:StreamType.OggOpus});
+      player.play(resource);
+      await Promise.race([entersState(player,A.Playing,14000),aborted]);
+     }
+     if(s.skip||s.stop){if(s.remote)await s.remote.stop();else player.stop(true);continue}
      if(!track.attachment)options.remember?.({cmd,arg,track});
      s.resource=resource;s.duration=track.duration;s.offset=0;played=true;measure(id,'play',begun,true);
      s.song=current;if(liveRadio)warmRadio();ahead(s);
@@ -390,6 +440,15 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
       });
      }
      void notify('🎵 Tocando '+track.name.replace(/\n|$/,sep=>time+origin+sep)+(track.alternate?'\nVersão alternativa. O áudio do vídeo original ficou indisponível.':''),current.key).catch(()=>{});
+     if(track.lava){
+      const reason=await resource.ended;
+      if(reason==='finished')continue;
+      if(s.skip||s.stop||sig.aborted){await s.remote.stop();continue}
+      void notify('O áudio caiu. Vou tentar o mesmo pedido do início no player de reserva.').catch(()=>{});
+      await local();
+      if(!s.skip&&!s.stop&&!sig.aborted)s.queue.unshift({...current,load:null,announced:true});
+      continue;
+     }
      let offset=0;
      for(let attempt=0;attempt<3;attempt++){
       await Promise.race([entersState(player,A.Idle,1430000),aborted]);
