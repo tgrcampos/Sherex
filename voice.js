@@ -11,6 +11,13 @@ import {ChannelType,PermissionFlagsBits as P} from 'discord.js';
 import {joinVoiceChannel,createAudioPlayer,createAudioResource,StreamType,AudioPlayerStatus as A,VoiceConnectionStatus as V,entersState} from '@discordjs/voice';
 import {fileURLToPath} from 'node:url';
 
+export function voiceTitle(name){
+ const clean=String(name||'').split(/\r?\n/)[0]
+  .replace(/\s*(?:·\s*(?:SoundCloud|YouTube(?: Music)?|Audius)|\(Audius\))\s*$/i,'')
+  .replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F\u200D]/gu,'')
+  .replace(/\s+/g,' ').trim();
+ return Array.from(clean||'Música').slice(0,120).join('');
+}
 const sessions=new Map();
 export async function remoteDJ(guild,user,action='state',key=''){
  const s=sessions.get(guild.id),member=guild.members.cache.get(user);
@@ -376,7 +383,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      const time=track.duration?' • '+Math.floor(track.duration/60)+':'+String(track.duration%60).padStart(2,'0'):'';
      const origin=track.publicLink&&/spotify/i.test(arg)?' • pedido via Spotify':'';
      if(m.client.rest?.put&&!s.skip&&!s.stop){
-      const note=('🎵 '+s.now).slice(0,120);
+      const note=voiceTitle(track.name);
       status=updateNote(room.id,async()=>{
        try{await setNote(note);return true}
        catch{void notify('Sem acesso para definir o status da call.').catch(()=>{});return false}

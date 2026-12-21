@@ -153,7 +153,7 @@ test('músicas entram em ordem, nota muda e é limpa, pular avança',async()=>{
  await call(m,'pular');await new Promise(setImmediate);
  assert.equal(played.length,2);
  release();await new Promise(setImmediate);
- assert.deepEqual(notes,['🎵 Hava Nagila',null,'🎵 Sherex Funk',null]);
+ assert.deepEqual(notes,['Hava Nagila',null,'Sherex Funk',null]);
  await call(m,'sair');await done;global.idleGate=null;
 });
 
@@ -267,4 +267,12 @@ test('usherex toca o clipe curto e call mantém o original',async()=>{
   assert.equal(events.length,1);
   assert.ok(events[0].endsWith(cmd==='usherex'?'elgato.ogg':'sherex.ogg'));
  }
+});
+
+test('status da call mostra título sem ícone, plataforma ou URL',async()=>{
+ const {voiceTitle}=await import('./voice.js');
+ assert.equal(voiceTitle('🎵 Lady Gaga - Judas (HARDSTYLE) · SoundCloud\n<https://soundcloud.com/test/judas>'),'Lady Gaga - Judas (HARDSTYLE)');
+ assert.equal(voiceTitle('Mds · Kawe (Audius)\n<link>'),'Mds · Kawe');
+ assert.equal(voiceTitle('Song 2 · YouTube Music'),'Song 2');
+ assert.equal(voiceTitle('AC/DC - Thunderstruck'),'AC/DC - Thunderstruck');
 });

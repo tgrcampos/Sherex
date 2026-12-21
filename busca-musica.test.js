@@ -23,3 +23,20 @@ test('busca alternativa, áudio local e domínio inválido',async()=>{
  assert.match(msg.components[0].components[0].url,/search_query=M%C3%BAsica%20Autor/);
  assert.equal(msg.components[0].components[1].label,'Buscar no Spotify');
 });
+
+test('pedidos simultâneos dividem a busca e não aguardam a fonte lenta',async()=>{
+ const {identify}=await import('./busca-musica.js');
+ const original=global.fetch,urls=[];
+ try{
+  global.fetch=async(url,{signal})=>{
+   urls.push(url);
+   if(url.includes('song.link'))return {ok:true,text:async()=>'<title>Judas by Lady Gaga</title>'};
+   return new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(Error('cancelado')),{once:true}));
+  };
+  const data={s:'0000000000000000000001'};
+  const [a,b]=await Promise.all([identify(data),identify(data)]);
+  assert.equal(a.name,'Judas · Lady Gaga');assert.deepEqual(a,b);
+  assert.equal((await identify(data)).name,a.name);
+  assert.equal(urls.length,2);
+ }finally{global.fetch=original}
+});

@@ -83,23 +83,46 @@ async function lookup(data,readText){
  }
  return item;
 }
+// Share in-flight metadata across concurrent requests. Never cache audio URLs here.
+const identifying=new Map();
 export async function identify(data){
+ const key=JSON.stringify(data);
+ if(identifying.has(key))return identifying.get(key);
+ const job=resolveTitle(data).finally(()=>identifying.delete(key));
+ identifying.set(key,job);
+ return job;
+}
+async function resolveTitle(data){
  const key=JSON.stringify(data);
  const hit=cache.get(key);
  if(hit&&hit.until>Date.now())return hit.promise;
+ let item;
  if(data.s){
-  try{
-   const page=await read(spotify(data.s),AbortSignal.timeout(2600));
+  const url=spotify(data.s);
+  const ctrl=new AbortController();
+  const signal=AbortSignal.any([ctrl.signal,AbortSignal.timeout(3400)]);
+  const direct=async()=>{
+   const page=await read(url,signal);
    const found=page.match(/<title[^>]*>([^<]+) - song(?: and lyrics)? by ([^<]+) \| Spotify/i);
-   if(found){
-    const item={...data,name:safe(found[1])+' · '+safe(found[2])};
-    if(cache.size>=150)cache.delete(cache.keys().next().value);
-    cache.set(key,{until:Date.now()+600000,promise:Promise.resolve(item)});
-    return item;
-   }
-  }catch{}
- }
- const item=await lookup(data,read);
+   if(!found)throw Error('sem artista');
+   return {...data,name:safe(found[1])+' · '+safe(found[2])};
+  };
+  const mirror=async()=>{
+   const page=await read('https://song.link/s/'+data.s,signal);
+   const found=page.match(/<title[^>]*>([^<]+) by ([^<]+)<\/title>/i);
+   if(!found)throw Error('sem título');
+   const y=page.match(/(?:youtu\.be\/|youtube\.com\/watch\?v=)([\w-]{11})/)?.[1];
+   return {...data,name:safe(found[1])+' · '+safe(found[2]),song:true,...(y?{y}:{})};
+  };
+  try{item=await Promise.any([direct(),mirror()])}
+  catch{
+   item={...data};
+   try{
+    const raw=await read('https://open.spotify.com/oembed?url='+encodeURIComponent(url),AbortSignal.timeout(2000));
+    item.name=safe(JSON.parse(raw).title);
+   }catch{}
+  }finally{ctrl.abort()}
+ }else item=await lookup(data,read);
  if(item.name){
   if(cache.size>=150)cache.delete(cache.keys().next().value);
   cache.set(key,{until:Date.now()+600000,promise:Promise.resolve(item)});

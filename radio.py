@@ -101,7 +101,10 @@ class Radio(YoutubeDL):
                     jobs[i]=pool.submit(fetch_part,pieces[i])
             for i in range(min(6,len(pieces))):schedule(i)
             try:
-                jobs[min(len(pieces)-1,4 if init else 3)].result()
+                # Start with the first playable segment. Later segments load in parallel.
+                jobs[0].result()
+                if init and len(pieces)>1:
+                    jobs[1].result()
             except Exception as e:
                 pool.shutdown(wait=False,cancel_futures=True)
                 event(error=type(e).__name__,status=getattr(e,'status',None))

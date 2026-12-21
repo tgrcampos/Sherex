@@ -19,6 +19,16 @@ const help=[
 const brasilia=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
 export function countdown(cmd,prior,now){
  const clean=cmd.normalize('NFD').replace(/\p{M}/gu,'');
+ const span=clean.trim().match(/^(?:(?:quanto tempo|quantas horas|quantos minutos)(?: (?:tem|da|sao|vai|passam|se passaram))? )?(?:entre |das? |de )?(\d{1,2})(?::|h)(\d{2})? (?:ate|a|as|e|para|pra)(?: as)? (\d{1,2})(?::|h)(\d{2})?(?: (?:da|do) (?:dia seguinte|madrugada))?(?: (?:da|sao|tem) (?:quanto tempo|quantas horas|quantos minutos))?$/);
+ if(span){
+  const [,a,b=0,c,d=0]=span.map(x=>Number(x||0));
+  const start=a*60+b,end=c*60+d;
+  if(a>23||c>23||b>59||d>59)return {text:'Confere os horários e manda no formato 22:30 até 01:15.'};
+  const overnight=end<start||clean.includes('dia seguinte');
+  const minutes=end-start+(overnight?1440:0);
+  const duration=clean.includes('quantos minutos')?minutes+' min':[minutes>=60&&Math.floor(minutes/60)+' h',minutes%60&&minutes%60+' min'].filter(Boolean).join(' e ')||'0 min';
+  return {text:duration+(overnight?' contando a virada do dia':'')+'.'};
+ }
  const relative=clean.trim().match(/^(?:(?:que|quais) horas? (?:vai ser|vao ser|serao|sera)|qual (?:vai ser|sera) o horario) (?:daqui a|daqui|em) (?:(\d{1,2})\s*(?:horas?|h))?(?:\s*(?:e )?(\d{1,3})\s*(?:minutos?|min))?$/);
  if(relative&&(relative[1]||relative[2])){
   const delta=Number(relative[1]||0)*60+Number(relative[2]||0);

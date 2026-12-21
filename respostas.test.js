@@ -52,3 +52,10 @@ test('manual só vai em perguntas relevantes e continuações',async()=>{
  assert.match(await prompt('qual comando toca o áudio curto?'),/\.usherex/);
  assert.match(await prompt('e o outro?', [{role:'user',content:'comandos do bot'}]),/\.usherex/);
 });
+test('intervalos de horários em chat e voz sem depender da rede',async()=>{
+ const {countdown}=await import('./sherex.js');
+ assert.equal(countdown('quantos minutos das 23:30 até as 01:00').text,'90 min contando a virada do dia.');
+ assert.equal(countdown('entre 8h e 12h').text,'4 h.');
+ assert.match(countdown('das 25:30 até 03:00').text,/Confere/);
+ assert.equal(await spokenReply('quanto tempo das 22:30 até 01:15?',{}, {},'',async()=>assert.fail()),'2 h e 45 min contando a virada do dia.');
+});
