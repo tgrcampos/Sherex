@@ -19,6 +19,13 @@ const help=[
 const brasilia=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
 export function countdown(cmd,prior,now){
  const clean=cmd.normalize('NFD').replace(/\p{M}/gu,'');
+ const relative=clean.trim().match(/^(?:(?:que|quais) horas? (?:vai ser|vao ser|serao|sera)|qual (?:vai ser|sera) o horario) (?:daqui a|daqui|em) (?:(\d{1,2})\s*(?:horas?|h))?(?:\s*(?:e )?(\d{1,3})\s*(?:minutos?|min))?$/);
+ if(relative&&(relative[1]||relative[2])){
+  const delta=Number(relative[1]||0)*60+Number(relative[2]||0);
+  const [hh,mm]=brasilia.format(now).split(':').map(Number);
+  const days=Math.floor((hh*60+mm+delta)/1440);
+  return {text:brasilia.format(now+delta*60000)+(days===0?' de hoje':days===1?' de amanhã':' daqui a '+days+' dias')+' (horário de Brasília).'};
+ }
  const part=clean.match(/^(?:e |de |da |a |pela )*(manha|tarde|noite)$/)?.[1];
  const match=clean.match(/^(?:quanto tempo|quantas? horas?|quantos? minutos?|quanto)?\s*faltam?\s+(?:para|pra|pro|ate)(?: (?:as|a|dar|ser|o))*\s+(\d{1,2})(?:(?::|h)(\d{1,2})?)?(?: (?:da |de )?(manha|tarde|noite))?(?: (hoje|amanha))?$/);
  if(!match&&!(part&&Number.isFinite(prior?.hour)))return;

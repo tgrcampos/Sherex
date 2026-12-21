@@ -673,7 +673,7 @@ const $ = s => document.querySelector(s);
         ['.velocidade 75', 'Padrão de 75% • ajuste até 125% com /velocidade'],
         ['.soundboard', 'Escolha um dos 12 efeitos'],
         ['.call', 'Toque a gravação original do Sherex. Use .call silencio para entrar sem som'],
-        ['.sherex', 'Toque El Gato enlouquecendo por causa do Sherex na call'],
+        ['.usherex', 'Toque o áudio curto “O app que tira print e grava tela” na call'],
         ['.playlist','Liste músicas favoritas'],
         ['.playlist tocar','Toque as favoritas em sequência na sua call'],
         ['.play Blinding Lights', 'Busque por nome ou anexe áudio e vídeo de até 45 MB'],

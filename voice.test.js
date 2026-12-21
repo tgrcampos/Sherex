@@ -253,3 +253,18 @@ test('sair encerra escuta com resposta de rede pendente',async()=>{
  await call(m,'sair');await job;
  assert.equal(client.listenerCount('voiceStateUpdate'),0);
 });
+
+test('usherex toca o clipe curto e call mantém o original',async()=>{
+ for(const cmd of ['usherex','call']){
+  const client=new EventEmitter(),guild={id:'clip-'+cmd,members:{me:{voice:{channelId:'2'}}}};
+  const room={id:'2',type:2,permissionsFor:()=>({has:()=>true}),members:[{user:{bot:false}}]};
+  const m={guildId:guild.id,guild,client,member:{voice:{channelId:'2',channel:room}}};
+  global.ready=Promise.resolve();global.idleGate=null;
+  global.conn=Object.assign(new EventEmitter(),{state:{status:1},subscribe(){},destroy(){this.state.status=2}});
+  const events=[];
+  global.player=Object.assign(new EventEmitter(),{play(raw){events.push(raw)},stop(){}});
+  const job=call(m,cmd);await new Promise(setImmediate);await call(m,'sair');await job;
+  assert.equal(events.length,1);
+  assert.ok(events[0].endsWith(cmd==='usherex'?'elgato.ogg':'sherex.ogg'));
+ }
+});

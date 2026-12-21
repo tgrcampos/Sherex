@@ -36,8 +36,21 @@ const number=String.raw`(-?\d{1,10}(?:[.,]\d{1,8})?)`;
 const op=String.raw`(\+|-|x|\*|×|÷|/|mais|menos|vezes|dividido por|multiplicado por|% de|% do|por cento de)`;
 const full=new RegExp('^'+number+'\\s*'+op+'\\s*'+number+'$');
 const follow=new RegExp('^'+op+'\\s*'+number+'$');
+const units='zero um dois tres quatro cinco seis sete oito nove dez onze doze treze quatorze quinze dezesseis dezessete dezoito dezenove'.split(' ');
+const tens='vinte trinta quarenta cinquenta sessenta setenta oitenta noventa'.split(' ');
+const spoken=new Map(units.map((word,i)=>[word,i]));
+spoken.set('uma',1);spoken.set('duas',2);spoken.set('catorze',14);spoken.set('cem',100);
+for(const [i,word] of tens.entries()){
+ const value=20+10*i;
+ spoken.set(word,value);
+ for(const [unit,n] of spoken)if(n>0&&n<10)spoken.set(word+' e '+unit,value+n);
+}
+const spokenNumber=/\b(?:vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa)(?: e (?:uma?|dois|duas|tres|quatro|cinco|seis|sete|oito|nove))?\b|\b[a-z]+\b/g;
 export function calculate(text,prior){
- const s=stripIntro(text).replace(/^(?:quanto (?:e|da|fica|vale|sao)|calcula|calcule|faz a conta|qnt (?:e|da))\s+/,'').replace(/(\d)%\s*(de|do) /,'$1 % $2 ');
+ let s=stripIntro(text).replace(/^(?:quanto (?:e|da|fica|vale|sao)|calcula|calcule|faz a conta|qnt (?:e|da))\s+/,'').replace(/(\d)%\s*(de|do) /,'$1 % $2 ');
+ if(/\b(?:mais|menos|vezes|dividido|multiplicado|por cento)\b|[+*×÷]/.test(s)){
+  s=s.replace(spokenNumber,word=>spoken.get(word)??word);
+ }
  const match=s.match(full),extra=Number.isFinite(prior)&&s.match(follow);
  if(!match&&!extra)return;
  const a=match?Number(match[1].replace(',','.')):prior;

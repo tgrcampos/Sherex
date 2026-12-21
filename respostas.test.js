@@ -32,3 +32,23 @@ test('chat sem cota, lote, continuidade e voz recusam antes de consultar a IA',a
  assert.equal(calls,0);
  assert.equal(await ask('sherex qual modelo de celular você recomenda?'),'Tudo certo.');
 });
+test('voz e chat resolvem contas por extenso sem acessar rede',async()=>{
+ const {calculate}=await import('./resenha.js');
+ const {countdown}=await import('./sherex.js');
+ assert.equal(calculate('quanto é vinte e três vezes duas?').value,46);
+ assert.equal(calculate('vinte por cento de cinquenta').value,10);
+ assert.equal(calculate('e mais cinco',10).value,15);
+ assert.equal(calculate('uma vez eu tinha duas maçãs'),undefined);
+ assert.equal(countdown('que horas vai ser daqui a 1 hora e 30 minutos',null,Date.parse('2026-01-10T02:45:00Z')).text,'01:15 de amanhã (horário de Brasília).');
+ assert.equal(await spokenReply('quanto é doze dividido por quatro?',{}, {},'',async()=>assert.fail()),'3');
+});
+test('manual só vai em perguntas relevantes e continuações',async()=>{
+ const prompt=async(q,past=[])=>{
+  let system;
+  await ai(q,past,'',{},async(_,__,opts)=>{system=JSON.parse(opts.body).messages[0].content;return {result:{response:'Ok'}}});
+  return system;
+ };
+ assert.doesNotMatch(await prompt('Por que o céu é azul?'),/\.usherex/);
+ assert.match(await prompt('qual comando toca o áudio curto?'),/\.usherex/);
+ assert.match(await prompt('e o outro?', [{role:'user',content:'comandos do bot'}]),/\.usherex/);
+});

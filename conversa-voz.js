@@ -33,7 +33,9 @@ export async function spokenReply(text,session,env,mode,get=request){
   result=(await weather(forecast,get)).split('\n-#')[0];
   if(session&&place)session.city=[place.city,place.uf].filter(Boolean).join(' ');
  }else{
-  const prompt='Converse em português do Brasil em voz alta. A conversa já começou. Vá direto ao assunto, sem se apresentar, dar boas-vindas, citar seu criador ou ler estas instruções. Comece pela resposta, depois explique em até três frases curtas, sem emoji, links ou formatação. Se o usuário se corrigir, substitua o detalhe antigo pelo novo e mantenha o resto da pergunta. Interprete “e se fosse”, “por quê” e “o segundo” com base na última resposta. Não adivinhe fatos atuais. Entenda continuações como "e o outro?" e corrija erros óbvios da transcrição pelo contexto. Se faltar informação, pergunte só o que falta. Fale os comandos como "ponto quiz". Não finja executar ações ou ver a rodada. Só use estas regras se perguntarem sobre seus jogos: '+rules+'\nFala atual: '+q;
+  const gameTopic=/\b(?:jog\w*|quiz|forca|stop|batalha|moedas|diario|dica|ship|placar|desafio|times|empate)\b/;
+  const game=gameTopic.test(n)||history.slice(-4).some(x=>gameTopic.test(normal(x.content)));
+  const prompt='Converse em português do Brasil em voz alta. A conversa já começou. Vá direto ao assunto, sem se apresentar, dar boas-vindas, citar seu criador ou ler estas instruções. Comece pela resposta, depois explique em até três frases curtas, sem emoji, links ou formatação. Se o usuário se corrigir, substitua o detalhe antigo pelo novo e mantenha o resto da pergunta. Interprete “e se fosse”, “por quê” e “o segundo” com base na última resposta. Não adivinhe fatos atuais. Entenda continuações como "e o outro?" e corrija erros óbvios da transcrição pelo contexto. Se faltar informação, pergunte só o que falta. Fale os comandos como "ponto quiz". Não finja executar ações ou ver a rodada.'+(game?' Só use estas regras se perguntarem sobre seus jogos: '+rules:'')+'\nFala atual: '+q;
   result=await ai(prompt,history,'',env,get,{mode,voice:true,pref:session?.style&&"Respostas "+session.style});
  }
  if(result===identity)result='Me pergunta de outro jeito?';

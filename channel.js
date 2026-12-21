@@ -21,7 +21,9 @@ export function channelTalk({bot,social,clock=Date.now,wait=260}){
   if(s.running||!s.queue.length)return;
   clearTimeout(s.timer);
   const now=clock();
-  const due=Math.min(s.queue.at(-1).at+wait,s.queue[0].at+950);
+  // Preserve the group window when several members are active.
+  const solo=s.queue.length===1&&s.speakers.size<=1;
+  const due=Math.min(s.queue.at(-1).at+(solo?Math.min(wait,150):wait),s.queue[0].at+720);
   s.timer=setTimeout(()=>flush(s),Math.max(0,due-now));
  }
  async function flush(s){

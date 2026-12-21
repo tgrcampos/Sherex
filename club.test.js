@@ -149,7 +149,8 @@ test('pódio agrega uso real, exclui chat solto e perfis privados',async()=>{
  await send('17','.privado');await send('17','.privado','108');
  assert.deepEqual(inst.ranking(null,'semana').map(x=>x.name),['@nome18']);
  assert.equal(await send('18','.israel'),true);
- assert.equal(await send('18','.sherex'),true);
+ assert.equal(await send('18','.usherex'),true);
+ assert.notEqual(await send('18','.sherex'),true);
 });
 
 test('tempo ao vivo do servidor ignora bots e privado',async()=>{
