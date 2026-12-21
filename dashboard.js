@@ -1,3 +1,5 @@
+import {open} from 'node:fs/promises';
+import {pipeline} from 'node:stream/promises';
 import {discordLogin} from './discord-login.js';
 import {entry} from './directory.js';
 import {definitions} from './slash.js';
@@ -30,8 +32,21 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
 
  const file=n=>readFileSync(new URL(n,import.meta.url));
 
- const images=new Map(['sherex-dj.png','sherex-arcade.png','sherex-hero.png','sherex-icons.png','lua.png','som.png','festa.png','medal-1.jpg','medal-2.jpg','medal-3.jpg','site-sherex-logo.jpg','site-sherex-banner.jpg','site-demo-quiz.jpg','sherex-logo.jpg','sherex-banner.jpg','demo-quiz.jpg','demo-forca.jpg','demo-stop.jpg','demo-loja.jpg'].map(n=>['/'+n,file('./'+n)]));
- const clips=Array.from({length:12},(_,i)=>file('./meme'+(i+1)+'.ogg'));
+ const images=new Map(['sherex-dj.png','sherex-arcade.png','sherex-hero.png','sherex-icons.png','lua.png','som.png','festa.png','medal-1.jpg','medal-2.jpg','medal-3.jpg','site-sherex-logo.jpg','site-sherex-banner.jpg','site-demo-quiz.jpg','sherex-logo.jpg','sherex-banner.jpg','demo-quiz.jpg','demo-forca.jpg','demo-stop.jpg','demo-loja.jpg'].map(n=>['/'+n,n]));
+ async function media(req,res,name,type){
+  let handle;
+  try{
+   handle=await open(new URL('./'+name,import.meta.url),'r');
+   const {size}=await handle.stat();
+   if(res.destroyed)return;
+   res.writeHead(200,{'Content-Type':type,'Content-Length':size});
+   if(req.method==='HEAD')return res.end();
+   await pipeline(handle.createReadStream({autoClose:false}),res);
+  }catch(err){
+   if(!res.destroyed&&!res.headersSent)res.writeHead(err.code==='ENOENT'?404:500).end();
+   else if(!res.destroyed)res.destroy();
+  }finally{await handle?.close().catch(()=>{})}
+ }
  const server=createServer(async(req,res)=>{
   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://cdn.discordapp.com/emojis/; media-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
   res.setHeader('Cache-Control','no-store');
@@ -78,17 +93,17 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
      return;
     }
     if(req.url==='/status')return send(200,JSON.stringify({online:client.isReady(),servers:count(),ai:bot?.status()||'desligada',web:true,provider:env.BRAVE_SEARCH_KEY?'Brave':'Mwmbl',minutes:Math.floor(process.uptime()/60)}));
-    if(req.url==='/sherex-voz.wav')return send(200,file('./mel.wav'),'audio/wav');
+    if(req.url==='/sherex-voz.wav')return media(req,res,'mel.wav','audio/wav');
     if(images.has(req.url)){
       res.setHeader('Cache-Control','public, max-age=3600');
-      return send(200,images.get(req.url),req.url.endsWith('.png')?'image/png':'image/jpeg');
+      return media(req,res,images.get(req.url),req.url.endsWith('.png')?'image/png':'image/jpeg');
     }
     if(req.url==='/')return send(200,file('./painel.html'),'text/html; charset=utf-8');
     if(req.url==='/sky.css')return send(200,file('./sky.css'),'text/css; charset=utf-8');
     if(req.url==='/locale.js')return send(200,file('./locale.js'),'text/javascript; charset=utf-8');
     if(req.url==='/app.js')return send(200,'const slashIndex='+JSON.stringify(slashIndex)+';\n'+file('./tabuleiro.js').toString('utf8').replace('export function tabuleiro','function tabuleiro')+'\n'+file('./web.js').toString('utf8'),'text/javascript; charset=utf-8');
     const match=req.url.match(/^\/som\/([1-9]|1[0-2])$/);
-    if(match)return send(200,clips[+match[1]-1],'audio/ogg');
+    if(match)return media(req,res,'meme'+match[1]+'.ogg','audio/ogg');
    }
    if(req.method!=='POST'||req.headers.origin!==origin)return send(403);
    const key=req.headers.authorization||'',s=keys.get(key);

@@ -10,7 +10,11 @@ from pathlib import Path
 
 import hashlib
 package = Path(__file__).with_name('video-sherex.pyz')
-folder = package.parent / ('.radio-' + hashlib.sha256(package.read_bytes()).hexdigest()[:16])
+digest = hashlib.sha256()
+with package.open('rb') as archive:
+    for block in iter(lambda: archive.read(65536), b''):
+        digest.update(block)
+folder = package.parent / ('.radio-' + digest.hexdigest()[:16])
 sys.path.insert(0, str(package))
 if (folder / 'ready').is_file():
     sys.path.insert(0, str(folder))

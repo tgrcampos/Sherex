@@ -10,25 +10,28 @@ const label=x=>String(x||'').replace(/[@<>*_~\x60[\]\\\r\n]/g,' ').replace(/\s+/
 let youtubeRetry=0,active=0;
 const direct=id=>'https://www.youtube.com/watch?v='+id;
 const linkSC=/^https:\/\/soundcloud\.com\/[\w-]+\/[\w-]+$/;
-let idle;
+let idle,idleTimer;
 function worker(){
- const p=spawn('python3',['-I',script,'wait'],{env:{PATH:process.env.PATH,LANG:'C.UTF-8'},windowsHide:true,stdio:['pipe','pipe','pipe']});
+ const p=spawn('python3',['-I',script,'wait'],{env:{PATH:process.env.PATH,LANG:'C.UTF-8',MALLOC_ARENA_MAX:'2'},windowsHide:true,stdio:['pipe','pipe','pipe']});
  p.stdin.on('error',()=>{});
  p.on('error',()=>{});
- p.once('close',()=>{if(idle===p)idle=null});
+ p.once('close',()=>{if(idle===p){clearTimeout(idleTimer);idle=null}});
  return p;
 }
 export function warmRadio(){
- if(installed&&!idle&&active<3)idle=worker();
+ if(!installed||idle||active)return;
+ idle=worker();
+ idleTimer=setTimeout(stopRadio,12000);
+ idleTimer.unref();
 }
-export function stopRadio(){idle?.kill();idle=null}
+export function stopRadio(){clearTimeout(idleTimer);idle?.kill();idle=null}
 export function publicAudio(site,query,artist,signal,offset=0){
  const music=['ym','music'].includes(site);
  const yt=music||['video','yt'].includes(site);
  if(!installed||signal.aborted||active>=3||yt&&Date.now()<youtubeRetry)return Promise.resolve();
  return new Promise(resolve=>{
   const proc=idle||worker();
-  if(proc===idle)idle=null;
+  if(proc===idle){clearTimeout(idleTimer);idle=null}
   proc.stdin.end(JSON.stringify([site,query,artist])+'\n');
   active++;
   let started=false,metadata='',info;
@@ -133,6 +136,8 @@ export async function playback(arg,options,signal,reader=publicAudio){
  if(/^(?:arquivo\s|(?:hava nagila|israel|funk|sherex funk)$)/i.test(arg))return ordinary(await playable(arg,signal));
  const data=input(arg);
  if(!data)return;
+ // Overlap extractor startup with title and Spotify lookup only when needed.
+ if(reader===publicAudio&&!data.y&&!signal.aborted)warmRadio();
  const match=data.y||data.s?identify(data).catch(()=>null):null;
  let song;
  if(data.y){

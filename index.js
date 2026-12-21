@@ -6,7 +6,7 @@ import {initializeMemes} from './voice.js';
 import {messages} from './parts.js';
 import {club} from './club.js';
 import {check} from './check.js';
-import { AuditLogEvent, Collection, Client, Events, GatewayIntentBits as I, ActivityType } from 'discord.js';
+import { AuditLogEvent, Collection, Client, Options, Events, GatewayIntentBits as I, ActivityType } from 'discord.js';
 import { createBot } from './sherex.js';
 import { openNames } from './names.js';
 
@@ -16,6 +16,8 @@ if (!env.DISCORD_TOKEN?.trim()) {
   process.exit(1);
 }
 const client = new Client({
+  makeCache: Options.cacheWithLimits({...Options.DefaultMakeCacheSettings,MessageManager:30}),
+  sweepers: {...Options.DefaultSweeperSettings,messages:{interval:300,lifetime:900}},
   intents: [I.Guilds, I.GuildVoiceStates, I.GuildMessages, I.MessageContent],
   allowedMentions: {parse: [], repliedUser: false},
 });

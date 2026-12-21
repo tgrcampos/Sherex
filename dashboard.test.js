@@ -77,3 +77,20 @@ test('site público, voz e status sem dados privados',async t=>{
  }
  assert.equal(Buffer.from(await (await fetch(base+'/sherex-voz.wav')).arrayBuffer()).subarray(0,4).toString(),'RIFF');
 });
+
+test('mídias sob demanda preservam conteúdo e tamanho sem expor outros arquivos',async t=>{
+ const {readFile}=await import('node:fs/promises');
+ const {server}=dashboard({}, {},()=>({}),()=>{},()=>false);
+ await new Promise(done=>server.listen(0,'127.0.0.1',done));
+ t.after(()=>server.close());
+ const base='http://127.0.0.1:'+server.address().port;
+ for(const [path,file] of [['/som/1','meme1.ogg'],['/som/12','meme12.ogg'],['/sherex-dj.png','sherex-dj.png'],['/sherex-voz.wav','mel.wav']]){
+  const bytes=await readFile(new URL(file,import.meta.url));
+  const head=await fetch(base+path,{method:'HEAD'});
+  assert.equal(Number(head.headers.get('content-length')),bytes.length);
+  assert.equal((await head.arrayBuffer()).byteLength,0);
+  const res=await fetch(base+path);
+  assert.ok(Buffer.from(await res.arrayBuffer()).equals(bytes));
+ }
+ for(const path of ['/index.js','/som/13','/som/0','/radio.py'])assert.notEqual((await fetch(base+path)).status,200);
+});

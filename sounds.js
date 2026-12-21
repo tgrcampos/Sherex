@@ -115,6 +115,16 @@ export async function natural(text,options={}){
 }
 let resumeAt=0;
 const cache=new Map();
+function storeSpeech(key,pcm){
+ if(cache.size>=3&&!cache.has(key))cache.delete(cache.keys().next().value);
+ const expiry=Symbol();
+ cache.set(key,{clip:Buffer.from(pcm),expiry});
+ expireSpeech(key,expiry);
+}
+function expireSpeech(key,expiry){
+ // The timer must never retain evicted PCM buffers.
+ setTimeout(()=>{if(cache.get(key)?.expiry===expiry)cache.delete(key)},60000).unref();
+}
 const lanes=[Promise.resolve(),Promise.resolve()];
 const depth=[0,0];
 export async function speak(text,strict=false,options={}){
@@ -123,15 +133,10 @@ export async function speak(text,strict=false,options={}){
  const job=lanes[lane].then(async()=>{
   let pcm;
   const key=options.cacheScope&&JSON.stringify([options.cacheScope,text,options.velocidade,options.speaker,options.preview]);
-  if(key&&cache.has(key))pcm=Buffer.from(cache.get(key));
+  if(key&&cache.has(key))pcm=Buffer.from(cache.get(key).clip);
   else{
    pcm=await natural(text,options);
-   if(key&&pcm.length<=1600000){
-    if(cache.size>=4)cache.delete(cache.keys().next().value);
-    const clip=Buffer.from(pcm);
-    cache.set(key,clip);
-    setTimeout(()=>{if(cache.get(key)===clip)cache.delete(key)},60000).unref();
-   }
+   if(key&&pcm.length<=1000000)storeSpeech(key,pcm);
   }
   const gain=(options.volume??100)/100;
   if(gain<1)for(let i=0;i<pcm.length;i+=2)pcm.writeInt16LE(Math.round(pcm.readInt16LE(i)*gain),i);

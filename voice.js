@@ -1,7 +1,7 @@
 import {nodeConfig,identifier,loadRemote,connectNode} from './lavalink.js';
 import {measure} from './release.js';
 import {group} from './voice-group.js';
-import {playback,unavailable,warmRadio} from './radio.js';
+import {playback,unavailable} from './radio.js';
 import {speechParts,waitForNext,staysInVoice} from './parts.js';
 import {pickSound,onlineSounds,searchLink} from './effects.js';
 import {Transform,Readable} from 'node:stream';
@@ -40,7 +40,6 @@ export function updateNote(room,send){
  job.finally(()=>{if(updates.get(room)===job)updates.delete(room)});
  return job;
 }
-let liveRadio=false;
 const recentTracks=new Map();
 const forget=key=>{clearTimeout(recentTracks.get(key)?.timer);recentTracks.delete(key)};
 export function prepareTrack(item,resolve=playback){
@@ -55,7 +54,7 @@ export function prepareTrack(item,resolve=playback){
   const raw=result.source;
   const blocks=[];
   let bytes=0;
-  const audio=new Transform({highWaterMark:2*1024*1024,
+  const audio=new Transform({highWaterMark:512*1024,
    transform(chunk,_,done){
     bytes+=chunk.length;
     if(key&&(result.track.publicLink||result.track.audius)&&bytes<=4000000)blocks.push(chunk);
@@ -66,7 +65,7 @@ export function prepareTrack(item,resolve=playback){
     if(blocks.length&&!ctrl.signal.aborted){
      const tail=Buffer.concat(blocks.slice(-3)),pos=tail.lastIndexOf('OggS');
      if(pos>=0&&tail.length>=pos+27&&(tail[pos+5]&4)&&Number(tail.readBigInt64LE(pos+6))/48000>=result.track.duration-1){
-      if(recentTracks.size>=4)forget(recentTracks.keys().next().value);
+      if(recentTracks.size>=2)forget(recentTracks.keys().next().value);
       forget(key);
       const timer=setTimeout(()=>forget(key),300000);
       timer.unref();recentTracks.set(key,{blocks,track:result.track,timer});
@@ -151,9 +150,9 @@ function nextMeme(id){
  return prepareMeme(id);
 }
 export function warmUp(id){
- if(!id||warm.has(id)||warm.size>=3)return;
+ if(!id||warm.has(id)||warm.size>=2)return;
  const entry={};
- entry.timer=setTimeout(()=>warm.delete(id),1800000);
+ entry.timer=setTimeout(()=>warm.delete(id),180000);
  entry.timer.unref();
  warm.set(id,entry);
  entry.clip=prepareMeme(id).then(clip=>{
@@ -164,11 +163,6 @@ export function warmUp(id){
  });
 }
 export function initializeMemes(client){
- liveRadio=true;warmRadio();
- for(const guild of client.guilds.cache.values()){
-  warmUp(guild.id);
-  if(warm.size>=2)break;
- }
  client.on('voiceStateUpdate',(old,next)=>{
   if(next.channelId&&!next.member?.user.bot&&old.channelId!==next.channelId&&!sessions.has(next.guild.id))warmUp(next.guild.id);
  });
@@ -374,6 +368,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    s.skip=false;
    const current=s.queue.shift();
    let {member,cmd,arg,synthesis,prepared,choices:clips,online:pool,notify,options,memberVoiceError,conversation}=current;
+   current.prepared=current.synthesis=null;
    if(cmd!=='play'&&member.voice.channelId!==room.id){if(conversation)s.group=null;continue;}
    if(cmd!=='play'&&!conn)await local(cmd!=='ouvir');
    s.lastCommand=cmd;s.lastPart=false;
@@ -389,6 +384,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     const begun=current.begun??Date.now();let played=false;
     const job=current.load||prepareDJ(current,s.useNode);
     if(current===s.warm)s.warm=null;
+    current.load=null;
     const ctrl=s.music=job.ctrl;
     s.requester=member.id;
     s.now='Buscando '+current.label;
@@ -428,7 +424,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      if(s.skip||s.stop){if(s.remote)await s.remote.stop();else player.stop(true);continue}
      if(!track.attachment)options.remember?.({cmd,arg,track});
      s.resource=resource;s.duration=track.duration;s.offset=0;played=true;measure(id,'play',begun,true);
-     s.song=current;if(liveRadio)warmRadio();ahead(s);
+     s.song=current;ahead(s);
      s.now=track.name.split('\n')[0].slice(0,125);
      const time=track.duration?' • '+Math.floor(track.duration/60)+':'+String(track.duration%60).padStart(2,'0'):'';
      const origin=track.publicLink&&/spotify/i.test(arg)?' • pedido via Spotify':'';
@@ -469,7 +465,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     }finally{
      if(!played&&!s.skip&&!s.stop)measure(id,'play',begun,false);
      s.resource=null;s.duration=0;s.offset=0;clearTimeout(s.resumeTimer);s.paused=false;s.song=null;
-     ctrl.abort();if(liveRadio)warmRadio();s.requester=null;s.music=null;s.now=null;
+     ctrl.abort();s.requester=null;s.music=null;s.now=null;
      if(status)void updateNote(room.id,async()=>await status&&setNote(null));
     }
     continue;
