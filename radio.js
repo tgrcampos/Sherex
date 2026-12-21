@@ -77,17 +77,20 @@ async function fastAudius(q,artist,signal){
  });
  if(source.readableLength)return {track,source};
 }
+// Avoid starting a second extractor while the warm one is making progress.
+let searchWindow=3900;
 export async function firstAvailable(q,artist,reader,signal,extra=reader===publicAudio?fastAudius:null,preferYT=false){
- const sites=['sc','ym'];
+ const sites=preferYT?['ym','sc']:['sc','ym'];
+ const startedAt=Date.now();
  if(extra)sites.push('audius');
  const controllers=sites.map(()=>new AbortController());
  let release;
  const headStart=new Promise(resolve=>{release=resolve});
  const calls=sites.map(async(site,i)=>{
   const combined=AbortSignal.any([signal,controllers[i].signal]);
-  if(site==='ym'&&reader===publicAudio&&!preferYT){
+  if(i===1&&reader===publicAudio){
    // Give the warm reader CPU time before starting a second Python process.
-   const timer=setTimeout(release,420);
+   const timer=setTimeout(release,preferYT?1500:searchWindow);
    combined.addEventListener('abort',release,{once:true});
    try{await headStart}finally{clearTimeout(timer);combined.removeEventListener('abort',release)}
    combined.throwIfAborted();
@@ -97,10 +100,11 @@ export async function firstAvailable(q,artist,reader,signal,extra=reader===publi
    const r=await (site==='audius'?extra(q,artist,combined):reader(site,q,artist,combined));
    if(!r||combined.aborted)throw Error('offline');
    return {r,i};
-  }catch(e){controllers[i].abort();throw e}finally{clearTimeout(deadline);if(site==='sc')release()}
+  }catch(e){if(i===0)release();controllers[i].abort();throw e}finally{clearTimeout(deadline)}
  });
  try{
   const {r,i}=await Promise.any(calls);
+  if(reader===publicAudio&&sites[i]==='sc'&&!preferYT)searchWindow=Math.max(1500,Math.min(4800,Math.round(searchWindow*.6+(Date.now()-startedAt+500)*.4)));
   controllers.forEach((c,j)=>{if(i!==j)c.abort()});
   return r;
  }catch{return}

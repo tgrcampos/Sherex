@@ -102,3 +102,10 @@ test('DJ ignora título de vídeo sem correspondência musical',async()=>{
   assert.deepEqual(calls,['video']);
  }finally{global.fetch=previous}
 });
+
+test('pedido explícito de YouTube Music recebe o leitor livre primeiro',async()=>{
+ const {firstAvailable}=await import('./radio.js');
+ const order=[];
+ await firstAvailable('Judas','Lady Gaga',async site=>{order.push(site);return {site}},signal,null,true);
+ assert.equal(order[0],'ym');
+});
