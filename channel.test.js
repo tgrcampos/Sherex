@@ -38,3 +38,16 @@ test('YouTube valida domínio e ID e busca título com canal',()=>{
  assert.doesNotMatch(youtubeReply('https://youtube.com.example.org/watch?v=abc12345_XY'),/#youtube/);
  assert.equal(youtubeReply('Hava Nagila'),'');
 });
+
+test('a despedida ou saída de uma pessoa não silencia o restante do canal',async()=>{
+ const bot={active:()=>false,handle:async()=> 'beleza'};
+ const social={privateProfile:()=>false,disabled:()=>false,participant:()=>true,groupFor:()=>[],recordReply(){}};
+ const chat=channelTalk({bot,social,wait:5});
+ const message=user=>({author:{id:user},guildId:'g',channelId:'c',id:user,channel:{send:async()=>{}}});
+ const send=(user,text)=>chat.enqueue(message(user),{guild:'g',channel:'c',user,text,id:'6'},async()=>{});
+ assert.ok(send('a','sherex qual time?'));assert.ok(send('b','tchau sherex'));
+ await new Promise(resolve=>setTimeout(resolve,30));
+ assert.ok(chat.live(message('a')));
+ chat.cancel(message('b'));assert.ok(chat.live(message('a')));
+ chat.cancel(message('a'));assert.equal(chat.live(message('a')),false);
+});

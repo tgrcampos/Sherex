@@ -20,28 +20,37 @@ export function alerts(client,db,source=liveInfo){
  db.exec("CREATE TABLE IF NOT EXISTS sx_lives(g TEXT,c TEXT,site TEXT,name TEXT,last TEXT DEFAULT '',PRIMARY KEY(g,c,site,name))");
  const cols=db.prepare("PRAGMA table_info(sx_lives)").all();
  for(const [field,initial] of [['enabled',1],['ping',0]])if(!cols.some(x=>x.name===field))db.exec('ALTER TABLE sx_lives ADD COLUMN '+field+' INTEGER NOT NULL DEFAULT '+initial);
- const list=db.prepare('SELECT * FROM sx_lives'),set=db.prepare('UPDATE sx_lives SET last=? WHERE g=? AND c=? AND site=? AND name=?');
- const exists=db.prepare('SELECT last,enabled,ping FROM sx_lives WHERE g=? AND c=? AND site=? AND name=?');
+ if(!cols.some(x=>x.name==='notified'))db.exec("ALTER TABLE sx_lives ADD COLUMN notified TEXT NOT NULL DEFAULT ''");
+ const list=db.prepare('SELECT * FROM sx_lives'),set=db.prepare('UPDATE sx_lives SET last=?,notified=? WHERE g=? AND c=? AND site=? AND name=?');
+ const exists=db.prepare('SELECT last,enabled,ping,notified FROM sx_lives WHERE g=? AND c=? AND site=? AND name=?');
  let busy=false;
  async function run(){
   if(busy)return;
   busy=true;
   try{
    const cache=new Map();
-   for(const {g,c,site,name,enabled} of list.all()){
-    if(!enabled)continue;
-    const channel=client.guilds.cache.get(g)?.channels.cache.get(c);
-    if(!channel)continue;
-    const k=site+'/'+name;
-    try{
-     if(!cache.has(k))cache.set(k,source(site,name));
-     const status=await cache.get(k),row=exists.get(g,c,site,name);
-     if(!row?.enabled||!status&&!row.last||status?.id===row.last)continue;
-     const ping=!!row.ping&&channel.permissionsFor(client.guilds.cache.get(g).members.me)?.has('MentionEveryone');
-     if(status)await channel.send({content:(ping?'@everyone ':'')+'🔴 **'+name+'** entrou ao vivo na '+(site==='kick'?'Kick':'Twitch')+'!\n'+(status.title?status.title+'\n':'')+base[site]+name,allowedMentions:{parse:ping?['everyone']:[]}});
-     set.run(status?.id||'',g,c,site,name);
-    }catch(e){console.warn('Alerta '+site+' indisponível '+(e.code||e.name))}
+   const pending=list.all().values();
+   async function poll(){
+    for(const {g,c,site,name,enabled} of pending){
+     if(!enabled)continue;
+     const channel=client.guilds.cache.get(g)?.channels.cache.get(c);
+     if(!channel)continue;
+     const k=site+'/'+name;
+     try{
+      if(!cache.has(k))cache.set(k,source(site,name));
+      const status=await cache.get(k),row=exists.get(g,c,site,name);
+      if(!row?.enabled||!status&&!row.last||status?.id===row.last)continue;
+      // A single offline sample must not cause another ping for the same broadcast.
+      if(status&&status.id!=='live'&&status.id===row.notified){
+       set.run(status.id,status.id,g,c,site,name);continue;
+      }
+      const ping=!!row.ping&&channel.permissionsFor(client.guilds.cache.get(g).members.me)?.has('MentionEveryone');
+      if(status)await channel.send({content:(ping?'@everyone ':'')+'🔴 **'+name+'** entrou ao vivo na '+(site==='kick'?'Kick':'Twitch')+'!\n'+(status.title?status.title+'\n':'')+base[site]+name,allowedMentions:{parse:ping?['everyone']:[]}});
+      set.run(status?.id||'',status?.id||row.last,g,c,site,name);
+     }catch(e){console.warn('Alerta '+site+' indisponível '+(e.code||e.name))}
+    }
    }
+   await Promise.all([poll(),poll(),poll()]);
   }finally{busy=false}
  }
  client.once('clientReady',()=>{void run();setInterval(run,90000).unref()});
@@ -61,7 +70,8 @@ export function alerts(client,db,source=liveInfo){
   if(!name)return 'Manda o link do canal da '+site+'.';
   if(remove)return db.prepare('DELETE FROM sx_lives WHERE g=? AND c=? AND site=? AND name=?').run(g,c,site,name).changes?'Alerta removido.':'Esse canal não está cadastrado.';
   if(!m.channel.permissionsFor(m.guild.members.me)?.has(['ViewChannel','SendMessages']))return 'Preciso poder enviar mensagens neste canal.';
-  if(exists.get(g,c,site,name))return 'Esse alerta já está ativo aqui.';
+  const current=exists.get(g,c,site,name);
+  if(current)return current.enabled?'Esse alerta já está ativo aqui.':'Alerta pausado. Use .'+site+' ativar '+name;
   try{await source(site,name)}catch{return 'Não consegui verificar esse canal. Confere o link ou tenta de novo em instantes.'}
   const ping=!!m.member?.id&&m.channel.permissionsFor(m.member).has('MentionEveryone')&&m.channel.permissionsFor(m.guild.members.me).has('MentionEveryone');
   db.prepare('INSERT OR IGNORE INTO sx_lives(g,c,site,name,ping) VALUES(?,?,?,?,?)').run(g,c,site,name,Number(ping));

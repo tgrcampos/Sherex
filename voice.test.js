@@ -310,3 +310,24 @@ test('queda remota tenta o mesmo pedido local antes da segunda faixa',async()=>{
   assert.deepEqual(events,['remote primeira','local primeira','local segunda']);
  }finally{delete mock['./lavalink.js'];delete mock['./radio.js'];delete global.djEvents}
 });
+
+test('DJ recupera áudio parado mas respeita pause, reconexão, progresso e pular',async t=>{
+ const {waitForAudio}=await import('./voice.js');
+ t.mock.timers.enable({apis:['setInterval','Date'],now:1000});
+ const resource={playbackDuration:0};
+ let stops=0,finish;
+ const s={paused:true,player:{stop(){stops++;finish()}}};
+ const wait=(_,status,signal)=>new Promise((resolve,reject)=>{
+  finish=resolve;signal.addEventListener('abort',()=>reject(Error('abort')),{once:true});
+ });
+ const ctrl=new AbortController();
+ const first=waitForAudio(s,resource,ctrl.signal,wait,()=>Date.now());
+ t.mock.timers.tick(15000);
+ s.paused=false;s.recovering=true;t.mock.timers.tick(15000);
+ s.recovering=false;t.mock.timers.tick(6000);
+ resource.playbackDuration=6000;t.mock.timers.tick(1000);
+ t.mock.timers.tick(7000);assert.equal(stops,0);
+ t.mock.timers.tick(1000);await first;assert.equal(stops,1);
+ const second=waitForAudio(s,resource,ctrl.signal,wait,()=>Date.now());
+ ctrl.abort();await second;t.mock.timers.tick(12000);assert.equal(stops,1);
+});

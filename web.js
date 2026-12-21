@@ -19,7 +19,7 @@ const $ = s => document.querySelector(s);
       loja:  '/demo-loja.jpg'
     };
 
-    let token = '';
+    let token = '',sessionTimer,sessionVersion=0;
     let demoMode = false;
     let playing = -1;
     let bag = [];
@@ -260,6 +260,8 @@ const $ = s => document.querySelector(s);
 
     let sectionName='modules';
     function clearSession() {
+      clearTimeout(sessionTimer);
+      sessionVersion++;
       sectionName='modules';
       lastState=null;
       myRanks=null;$('#rankGuild').value='all';$('#rankGuild option[value=mine]').hidden=true;loadRanking();
@@ -575,6 +577,7 @@ const $ = s => document.querySelector(s);
     }
 
     async function api(url, auth = token) {
+      const version=sessionVersion;
       const bs = document.querySelectorAll('#loginForm button, #controls button, #exit');
       bs.forEach(b => { b.disabled = true; });
       setMsg('Conectando…');
@@ -584,6 +587,7 @@ const $ = s => document.querySelector(s);
           headers: { Authorization: 'Bearer ' + auth },
           signal: AbortSignal.timeout(9000)
         });
+        if(version!==sessionVersion)return;
         if (url === '/logout') {
           clearSession();
           setMsg('Sessão encerrada.');
@@ -598,12 +602,23 @@ const $ = s => document.querySelector(s);
         if(!r.ok&&url.startsWith('/lives/')){setMsg(choose('Confira o canal, a permissão e o nome do streamer.','Check the channel, permissions and streamer name.','Comprueba el canal, los permisos y el nombre.'),true);return}
         if (!r.ok) throw new Error();
         const d = await r.json();
-        if (d.token) token = d.token;
+        if(version!==sessionVersion)return;
+        if (d.token){
+          token=d.token;
+          clearTimeout(sessionTimer);
+          sessionTimer=setTimeout(()=>{
+            if(version!==sessionVersion)return;
+            clearSession();
+            setMsg(choose('Sessão expirada. Entre de novo.','Session expired. Sign in again.','Sesión caducada. Vuelve a entrar.'),true);
+          },d.remaining??1800000);
+        }
         render(d);
         if(url==='/state'){setMsg(choose('Painel atualizado.','Dashboard refreshed.','Panel actualizado.'));return}
         setMsg(url === '/login' ? 'Sessão de 30 minutos iniciada.' : 'Alteração salva no Sherex.');
         if (url !== '/login') showToast('Alteração salva no Sherex.');
       } catch {
+        if(version!==sessionVersion)return;
+        if(url==='/logout')clearSession();
         setMsg('Sem confirmação do servidor. Confira o painel no Discord.', true);
       } finally {
         bs.forEach(b => { b.disabled = false; });

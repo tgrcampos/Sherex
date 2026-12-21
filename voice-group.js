@@ -8,7 +8,7 @@ export function group(member,options,initial){
  join(member,options);
  const session={until,users,join,initial,notice:options.notice,host:member.id,history:[],style:options.style,
   leave(id){
-   users.delete(id);
+   if(!users.delete(id))return;
    if(session.current===id)session.interrupt?.();
   }
  };

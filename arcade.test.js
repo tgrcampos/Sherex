@@ -57,3 +57,12 @@ test('botões só do dono e da rodada, letras consecutivas',async()=>{
  await click('3');assert.equal(result.flags,64);
  await run('.forca');await run('a');assert.match((await run('b')).content,/AB/);
 });
+
+test('quiz só consome alternativas da pergunta atual e preserva a rodada vazia',()=>{
+ const u={quiz:{channel:'c',answer:'3600',choices:['60','3600','600','7200'],until:Date.now()+90000,start:Date.now()}};
+ for(const text of ['Recife','CO2','Tokyo','12','Marte'])assert.equal(quizGuess(u,'c',text),undefined);
+ assert.equal(quizGuess(u,'c','3.600!'),'3600');
+ assert.equal(quizGuess(u,'c','letra B'),'B');
+ assert.match(play('resposta','',u,'hoje','c'),/Mande/);
+ assert.match(play('resposta','alternativa B',u,'hoje','c'),/Acertou/);
+});

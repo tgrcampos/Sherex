@@ -201,9 +201,9 @@ test('fundador precisa ser dono e ter a conta correta',async()=>{
 
 test('palpite sem comando é processado no canal do quiz e uma única vez',async()=>{
  await cmd('.quiz','500');
- assert.equal(await cmd('Ottawa','501'),undefined);
- assert.match(await cmd('Ottawa','500'),/Acertou|Era /);
- assert.equal(await cmd('Ottawa','500'),undefined);
+ assert.equal(await cmd('A','501'),undefined);
+ assert.match(await cmd('A','500'),/Acertou|Era /);
+ assert.equal(await cmd('A','500'),undefined);
 });
 test('perfil do fundador tem nível 67 sem conceder XP',async()=>{
  const m={guildId:'501',channelId:'90',author:{id:'1',username:'tgrcampos'},content:'.perfil',mentions:{users:new Map()},channel:{permissionsFor:()=>null},guild:{members:{}}};

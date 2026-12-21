@@ -33,9 +33,12 @@ test('acesso exclusivo, código único, controles e encerramento',async t=>{
  const otherCode=d.issue('g','c','local').match(/[0-9a-f]{20}/)[0];
  const other=await (await req('/login',otherCode)).json();
  assert.equal(other.master,false);
+ assert.ok(other.remaining>0&&other.remaining<=1800000);
  assert.equal((await req('/set/management/0',other.token)).status,403);
  assert.equal((await req('/set/talk/1',other.token)).status,200);
  await req('/set/management/0',token);
+ await req('/set/management/1',token);
+ // Re-enabling management requires a fresh login.
  assert.equal((await req('/state',other.token)).status,401);
  assert.equal((await req('/logout',token)).status,204);
  assert.equal((await req('/state',token)).status,401);

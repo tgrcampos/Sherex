@@ -17,6 +17,9 @@ test('alertas persistem sem duplicar e validam plataforma',async()=>{
  let a=init();
  await a.command(m,'twitch','https://twitch.tv/gaules');await new Promise(setImmediate);
  a=init();await a.run();assert.equal(posts,1);
+ state=null;await a.run();assert.equal(a.rows('g','c')[0].live,false);
+ a=init();state={id:'1'};await a.run();assert.equal(posts,1);
+ assert.equal(a.rows('g','c')[0].live,true);
  state=null;await a.run();state={id:'2',title:'voltei'};await a.run();assert.equal(posts,2);
  await a.command(m,'twitch','remover gaules');state={id:'3'};await a.run();assert.equal(posts,2);
  db.close();

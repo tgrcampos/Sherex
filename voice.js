@@ -109,6 +109,24 @@ export function ahead(s,prepare=item=>prepareDJ(item,s.useNode)){
   });
  }
 }
+// Playback duration advances only when the Discord player consumes audio.
+export async function waitForAudio(s,resource,signal,wait=entersState,clock=Date.now){
+ const controller=new AbortController();
+ let position=resource.playbackDuration,last=clock();
+ const check=setInterval(()=>{
+  if(signal.aborted||s.stop||s.skip)return;
+  if(s.paused||s.recovering||resource.playbackDuration!==position){
+   position=resource.playbackDuration;last=clock();
+  }else if(clock()-last>=8000){
+   clearInterval(check);
+   s.player.stop(true);
+  }
+ },1000);
+ try{
+  await wait(s.player,A.Idle,AbortSignal.any([signal,controller.signal]));
+ }catch(e){if(!signal.aborted)throw e}
+ finally{clearInterval(check);controller.abort()}
+}
 export const interrupted=(track,elapsed)=>!!(track.publicLink||track.audius)&&track.duration>0&&Number.isFinite(elapsed)&&elapsed+3<track.duration;
 // Preserve soft consonants. Allow Discord to open the voice path before the first sample.
 export function speechStart(stream){
@@ -287,6 +305,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
   }
   if(arg==='sair'){
    if(live.host===m.member.id){running.skip=true;running.capture?.abort();running.player?.stop(true);running.group=null;return 'Sessão encerrada.'}
+   if(!live.users.has(m.member.id))return 'Você não está em uma sessão.'
    live.leave(m.member.id);return 'Seu microfone saiu da sessão.';
   }
   if(arg)return 'A conversa já está aberta. Use .ouvir sem texto para entrar e faça sua pergunta em voz alta.';
@@ -328,7 +347,10 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
   if(v.id===me.id&&!v.channelId&&s.switching){s.left?.();return}
   if(v.id===me.id&&v.channelId!==room.id)return end(s);
   if(old.channelId!==room.id)return;
-  if(v.channelId!==room.id)s.group?.leave(v.id);
+  if(v.channelId!==room.id){
+   if(s.group?.host===v.id&&s.group.replying)s.player?.stop(true);
+   s.group?.leave(v.id);
+  }
   if((s.speaker===v.id||s.group?.host===v.id)&&v.channelId!==room.id){s.capture?.abort();s.group=null}
   if(!humans())end(s);
  };
@@ -447,7 +469,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      }
      let offset=0;
      for(let attempt=0;attempt<3;attempt++){
-      await Promise.race([entersState(player,A.Idle,1430000),aborted]);
+      await waitForAudio(s,resource,sig);
       offset+=resource.playbackDuration/1000;
       if(sig.aborted||s.skip||s.stop||!interrupted(track,offset))break;
       if(attempt===2)throw Error('stream interrompido');
@@ -498,7 +520,10 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     if(!speech||!valid()){s.group=null;if(conversation)void notify('Escuta encerrada. Use .ouvir para começar de novo.').catch(()=>{});continue;}
     await entersState(conn,V.Ready,12000);
     if(!valid()){s.group=null;continue;}
-    if(conversation)conversation.replying=true;
+    if(conversation){
+     conversation.replying=true;
+     conversation.interrupt=()=>{conversation.cut=true;player.stop(true)};
+    }
     void notify('🔊 '+speech).catch(()=>{});
     if(!valid()){s.group=null;continue;}
    }
@@ -550,7 +575,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     await entersState(player,A.Idle,cmd==='funk'?125000:40000);
    }
    if(conversation){
-    conversation.replying=false;
+    conversation.replying=false;conversation.interrupt=null;
     if(conversation.resume&&active()&&!s.queue.length&&Date.now()<conversation.until&&options.canListen?.()!==false){
      s.queue.push(current);
     }else{

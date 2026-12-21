@@ -14,7 +14,7 @@ export function channelTalk({bot,social,clock=Date.now,wait=260}){
    for(const x of s.queue)if(x.m.author.id===m.author.id)x.cancelled=true;
    for(const x of s.processing)if(x.m.author.id===m.author.id||s.owners?.has(m.author.id))x.cancelled=true;
    s.speakers.delete(m.author.id);
-   if(s.owner===m.author.id)s.until=0;
+   s.until=Math.max(0,...s.speakers.values());
   }
  }
  function schedule(s){
@@ -51,10 +51,12 @@ export function channelTalk({bot,social,clock=Date.now,wait=260}){
    }
    const text=await bot.handle(args);
    if(!text||items.some(x=>!allowed(x)))return;
-   const bye=/^(?:xau|tchau|flw|falou|fui)\b/i.test(batch.at(-1).fala);
-   s.until=bye?0:clock()+ttl;
-   if(bye)s.speakers.delete(input.user);
-   else for(const x of items)s.speakers.set(x.input.user,s.until);
+   // Only the speaker who said goodbye leaves the conversation.
+   for(const [i,x] of items.entries()){
+    if(/^(?:xau|tchau|flw|falou|fui)\b/i.test(batch[i].fala))s.speakers.delete(x.input.user);
+    else s.speakers.set(x.input.user,clock()+ttl);
+   }
+   s.until=Math.max(0,...s.speakers.values());
    if(joint){
     for(const content of messages(text)){
      if(items.some(x=>!allowed(x)))return;
@@ -83,7 +85,7 @@ export function channelTalk({bot,social,clock=Date.now,wait=260}){
    s={guild:input.guild,until:0,queue:[],processing:[],speakers:new Map()};channels.set(k,s);
   }
   if(s.queue.length>=48)return false;
-  if(direct){s.until=clock()+ttl;s.owner=input.user}
+  if(direct)s.until=clock()+ttl;
   if(direct||current)s.speakers.set(input.user,clock()+ttl);
   const last=s.queue.at(-1);
   if(last&&last.input.user===input.user&&last.input.text===input.text)return true;

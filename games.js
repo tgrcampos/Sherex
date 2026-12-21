@@ -133,8 +133,9 @@ export function play(cmd,arg,u,day,channel,now=Date.now()){
  }
  if(cmd==='resposta'){
   if(!live(u.quiz))return 'Comece com .quiz';
+  if(!arg?.trim())return 'Mande A, B, C ou D, ou escreva a resposta no chat.';
   const {answer,choices,start}=u.quiz;
-  const guessed=norm(arg).replace(/[!?.]+$/,'').replace(/^(\d)\.(\d{3})$/,'$1$2');
+  const guessed=norm(arg).replace(/^(?:letra|alternativa)\s+([a-d])(?=[!. ]*$)/,'$1').replace(/[!?.]+$/,'').replace(/^(\d)\.(\d{3})$/,'$1$2');
   const value=/^[a-d]$/.test(guessed)&&choices?norm(choices[guessed.charCodeAt(0)-97]):guessed;
   delete u.quiz;
   const correct=[norm(answer),...({toquio:['tokyo'],'gas carbonico':['co2','dioxido de carbono'],pacifico:['oceano pacifico']}[norm(answer)]||[])].includes(value);
@@ -182,9 +183,13 @@ export function play(cmd,arg,u,day,channel,now=Date.now()){
 export function quizGuess(u,channel,text){
  if(u.quiz?.channel!==channel||!(u.quiz.until>Date.now()))return;
  if(/[?]$/.test(text.trim())||/^(pq|porque|como|onde|quando|quem|qual|ajuda|dica)$/i.test(norm(text)))return;
- const guess=text.trim().replace(/[!?.]+$/,'').trim();
- if(u.quiz.choices?.some(x=>norm(x)===norm(guess))||['dioxido de carbono','co2','oceano pacifico'].includes(norm(guess)))return guess;
- if(u.quiz.choices&&!/^[a-d]$/i.test(guess)&&norm(guess)!=='tokyo'&&!quiz.some(q=>norm(q[1])===norm(guess))&&!distractors.some(arr=>arr.some(x=>norm(x)===norm(guess))))return;
+ const guess=text.trim().replace(/[!?.]+$/,'').trim().replace(/^(?:letra|alternativa)\s+([a-d])$/i,'$1').replace(/^(\d)\.(\d{3})$/,'$1$2');
+ if(u.quiz.choices){
+  if(/^[a-d]$/i.test(guess)||u.quiz.choices.some(x=>norm(x)===norm(guess)))return guess;
+  const aliases={toquio:['tokyo'],'gas carbonico':['co2','dioxido de carbono'],pacifico:['oceano pacifico']};
+  if(aliases[norm(u.quiz.answer||'')]?.includes(norm(guess)))return guess;
+  return;
+ }
  if(!/^(?:[\p{L}]{1,24}|\d{1,5}|\d\.\d{3})$/u.test(guess)||/^(?:sherex|sherek|oi|ola|ok|kk+|sim|nao|blz|valeu|tchau|massa|bom|boa|salve|top|legal|obrigado)$/i.test(norm(guess)))return;
  return guess.replace(/^(\d)\.(\d{3})$/,'$1$2');
 }

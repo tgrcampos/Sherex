@@ -68,3 +68,11 @@ test('voz sem apresentação espontânea mantém respostas sobre o criador quand
  const out=await ask('Qual a capital do Japão?', 'Eu sou o Sherex, criado pelo Kamps. É Tóquio.');
  assert.doesNotMatch(out,/Kamps|Sherex/);assert.match(out,/Tóquio/);
 });
+
+test('só interrompe a fala referente a quem realmente saiu',()=>{
+ const session=group({id:'a'},{},'');
+ session.join({id:'b'},{});
+ let stops=0;session.current='a';session.interrupt=()=>stops++;
+ session.leave('b');assert.equal(stops,0);
+ session.leave('a');session.leave('a');assert.equal(stops,1);
+});

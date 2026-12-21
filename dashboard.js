@@ -107,12 +107,13 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
    }
    if(req.method!=='POST'||req.headers.origin!==origin)return send(403);
    const key=req.headers.authorization||'',s=keys.get(key);
-   if(!s||s.exp<Date.now())return send(401);
+   if(!s||s.exp<=Date.now()){keys.delete(key);return send(401)}
+   if(req.url==='/logout'&&!s.once){keys.delete(key);return send(204)}
    const {g,c}=s;
    const guild=client.guilds.cache.get(g);
    if(!guild||!guild.channels.cache.has(c))return send(404);
    const master=owner(s.user);
-   if(!master&&(!get(g).management||guild.ownerId!==s.user))return send(401);
+   if(!master&&(!get(g).management||guild.ownerId!==s.user)){keys.delete(key);return send(401)}
    const room=guild.channels.cache.get(c);
    const canPing=!!room.permissionsFor?.(guild.members?.me)?.has('MentionEveryone')&&!!(guild.ownerId===s.user||room.permissionsFor?.(guild.members?.cache?.get(s.user)||s.user)?.has('MentionEveryone'));
    let token;
@@ -120,7 +121,7 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
     keys.delete(key);token=randomBytes(32).toString('hex');
     keys.set('Bearer '+token,{g,c,user:s.user,exp:Date.now()+1800000});
    }else if(s.once)return send(401);
-   else if(req.url==='/logout'){keys.delete(key);return send(204)}
+
    else if(req.url.startsWith('/dj/')){
     const task=req.url.match(/^\/dj\/(state|pular|pausar|continuar|misturar)(?:\/([\w-]{1,80}))?$/);
     if(!task||!release.remoteDJ)return send(404);
@@ -146,14 +147,17 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
     if(!match)return send(404);
     const [,name,flag]=match,f=get(g);
     if(name==='management'&&!master)return send(403);
-    if(name==='management')f.management=flag==='1';else if(['auto','bday'].includes(name))f[name]=flag==='1'?c:null;else f[name]=flag==='0';
+    if(name==='management'){
+     f.management=flag==='1';
+     if(!f.management)for(const [id,session] of keys)if(session.g===g&&!owner(session.user))keys.delete(id);
+    }else if(['auto','bday'].includes(name))f[name]=flag==='1'?c:null;else f[name]=flag==='0';
     f.log=[{time:Date.now(),event:name+' '+(flag==='1'?'on':'off')},...(f.log||[])].slice(0,25);
     put(g,f);
    }
    const f=get(g);
    const state={notices:!f.notices,management:!!f.management,talk:!f.talk,auto:f.auto!==null,bday:!!f.bday,voice:!f.voice,pause:!f.pause,fun:!f.fun};
    const channel=id=>guild.channels.cache.get(id)?.name||'canal indisponível';
-   send(200,JSON.stringify({token,master,canPing,metrics:release.performanceReport?.(g),activity:report(g),guard:!!f.guard,autocall:!!f.lobby,lives:liveAlerts?.rows(g,c)||[],state,ranks:{semana:ranking(g,'semana'),mes:ranking(g,'mes')},log:f.log||[],memory:Math.round(process.memoryUsage().rss/1048576),latency:client.ws?.ping,guild:guild.name,online:client.isReady(),channel:channel(c),auto:f.auto===undefined?'canais com participantes':channel(f.auto),bday:channel(f.bday),members:guild.memberCount}));
+   send(200,JSON.stringify({token,remaining:Math.max(0,(token?keys.get('Bearer '+token):s).exp-Date.now()),master,canPing,metrics:release.performanceReport?.(g),activity:report(g),guard:!!f.guard,autocall:!!f.lobby,lives:liveAlerts?.rows(g,c)||[],state,ranks:{semana:ranking(g,'semana'),mes:ranking(g,'mes')},log:f.log||[],memory:Math.round(process.memoryUsage().rss/1048576),latency:client.ws?.ping,guild:guild.name,online:client.isReady(),channel:channel(c),auto:f.auto===undefined?'canais com participantes':channel(f.auto),bday:channel(f.bday),members:guild.memberCount}));
   }catch{send(500)}
  });
  server.on('error',e=>console.warn('Painel web '+e.code));
