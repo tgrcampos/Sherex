@@ -258,3 +258,9 @@ test('estilo, votos, volume, zoeira e tribunal respeitam os controles',async()=>
  assert.match(await cmd('.memoria off','876'),/desligada/);
  assert.match(await cmd('.avaliar curta','876'),/desligada/);
 });
+
+test('ajuda e memes no chat',async()=>{
+ assert.match(await cmd('.memes bora bill'),/Ceará/);
+ assert.match(await cmd('.ajuda pley'),/ajuda play/);
+ assert.match(await cmd('.limpar --help'),/quantidade_ou_tudo/);
+});

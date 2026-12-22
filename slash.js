@@ -6,7 +6,7 @@ const catalog={...moderation,sorteio:'Crie um sorteio com botões. Exemplo: 30m 
  perfil:'Veja um perfil',bio:'Edite sua bio',medalhas:'Veja as medalhas',conquistas:'Mostre um card de conquista',ranking:'Veja a classificação do servidor',rankcall:'Veja o ranking de tempo em call',modo:'Escolha seu estilo de conversa',personalidade:'Consulte ou altere o estilo do servidor',privado:'Apague seus dados sociais e pause o perfil',publico:'Reative o perfil',aniversario:'Cadastre DD/MM para parabéns públicos ou use apagar',preferencia:'Salve uma preferência',amigo:'Adicione um amigo',amigos:'Veja seus amigos',casar:'Convide alguém para uma dupla',divorciar:'Desfaça a dupla',painel:'Abra o painel do fundador',gestao:'Abra os controles do servidor',ticket:'Abra um atendimento',denunciar:'Abra um atendimento privado',sala:'Crie uma sala temporária',configurar:'Configure os módulos do servidor',addmeme:'Adicione um áudio autorizado',meusmemes:'Liste os efeitos enviados',removermeme:'Retire um efeito pelo código'
 };
 const texts={sorteio:"duracao_e_premio",enquete:'pergunta_e_opcoes',sherex:'pergunta',clima:'cidade',web:'busca',traduzir:'idioma_e_texto',fala:'texto',buscarplay:'titulo_ou_link',mi:'tema',resposta:'palpite',letra:'letra',imitar:'texto',bio:'texto',modo:'estilo',aniversario:'data',preferencia:'texto',removermeme:'codigo'};
-const optional={ouvir:"pergunta_ou_sair",protecao:"on_ou_off",autocall:"on_ou_off",dupla:"presente",memoria:"on_off_ou_apagar",play:'titulo_ou_link',twitch:'link_ou_acao',kick:'link_ou_acao',limpar:'quantidade_ou_tudo',batalha:'jogada',stop:'ordem',imagem:'pergunta',voz:'opcao',papo:'opcao',participar:'escopo',favoritos:'numero_ou_acao',ranking:'categoria',personalidade:'estilo',configurar:'opcoes',ticket:'assunto',denunciar:'motivo'};
+const optional={ajuda:'comando_ou_categoria',ouvir:"pergunta_ou_sair",protecao:"on_ou_off",autocall:"on_ou_off",dupla:"presente",memoria:"on_off_ou_apagar",play:'titulo_ou_link',twitch:'link_ou_acao',kick:'link_ou_acao',limpar:'quantidade_ou_tudo',batalha:'jogada',stop:'ordem',imagem:'pergunta',voz:'opcao',papo:'opcao',participar:'escopo',favoritos:'numero_ou_acao',ranking:'categoria',personalidade:'estilo',configurar:'opcoes',ticket:'assunto',denunciar:'motivo'};
 const numbers={fila:[1,5],removerfila:[1,50],velocidade:[75,125],volume:[10,100],comprar:[1,4],equipar:[0,4],times:[2,8],conquistas:[1,8]};
 export const definitions=Object.entries(catalog).map(([name,description])=>{
  const options=[];
@@ -18,7 +18,7 @@ export const definitions=Object.entries(catalog).map(([name,description])=>{
   return {name,description,options,type:1,contexts:[0],defaultMemberPermissions:name==='expulsar'?'2':'1099511627776'};
  }
  if(name==='imagem'||name==='addmeme')add(11,'arquivo',true);
- if(texts[name]||optional[name])add(3,texts[name]||optional[name],!!texts[name],{max_length:1900});
+ if(texts[name]||optional[name])add(3,texts[name]||optional[name],!!texts[name],{maxLength:1900});
  if(name==='quiz'||name==='forca')add(3,'tema',false,{choices:(name==='quiz'?['geral','geo','ciencia','contas']:['geral','gamer','comida','bichos']).map(value=>({name:value,value}))});
  if(name==='batalha')options[0].choices=['pedra','papel','tesoura','md5'].map(value=>({name:value,value}));
  if(numbers[name]){
@@ -26,7 +26,7 @@ export const definitions=Object.entries(catalog).map(([name,description])=>{
  }
  if(name==='enquete')options[0].description='Exemplo: Qual jogo? | Valorant | Minecraft';
  if(name==='jogos'){
-  add(3,'modo',false,{choices:['velha','conecta','placar'].map(value=>({name:value,value}))});
+  add(3,'modo',false,{choices:['velha','conecta','placar','impostor','karaoke','adivinhemusica'].map(value=>({name:value,value}))});
   add(6,'adversario');
  }
  if(name==='fila')add(3,'acao',false,{choices:['agora','misturar'].map(value=>({name:value,value}))});
@@ -39,12 +39,13 @@ export async function register(client,guild){
  const manager=guild?client.guilds.cache.get(guild)?.commands:client.application.commands;
  if(!manager)throw Error('Servidor indisponível');
  const commands=definitions.map(d=>guild?{...d,contexts:undefined}:d);
+ const shape=(options=[])=>JSON.stringify(options.map(o=>[o.type,o.name,!!o.required,o.minValue??o.min_value,o.maxValue??o.max_value,o.maxLength??o.max_length,o.choices?.map(x=>x.value)??[]]));
  const before=await manager.fetch();
  if(before.size===0)await manager.set(commands);
  else for(const d of commands){
   const old=before.find(c=>c.type===1&&c.name===d.name);
   if(!old)await manager.create(d);
-  else if(manager.edit&&['call','fala','letra','quiz','forca','batalha','stop','ouvir','play','jogos','fila'].includes(d.name)&&(old.description!==d.description||old.options?.[0]?.name!==d.options[0]?.name))await manager.edit(old.id,{description:d.description,options:d.options});
+  else if(manager.edit&&(old.description!==d.description||shape(old.options)!==shape(d.options)))await manager.edit(old.id,{description:d.description,options:d.options});
  }
  const live=await manager.fetch();
  console.log('Descrição de /fala atualizada '+live.some(c=>c.name==='fala'&&c.description===catalog.fala));

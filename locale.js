@@ -310,6 +310,8 @@ Vote em um dilema com três veredictos|Vote on a dilemma with three verdicts|Vot
 Veja a pontuação da sua dupla|Check your duo score|Consulta la puntuación de tu pareja
 Defina o volume das próximas músicas online de 10 a 100|Set the volume for upcoming online songs from 10 to 100|Elige el volumen de las próximas canciones en línea de 10 a 100
 Vote com 👍 ou 👎 ou escolha curta, detalhada ou exemplo|Vote 👍 or 👎 or choose curta, detalhada or exemplo|Vota 👍 o 👎 o elige curta, detalhada o exemplo
+Liste os memes ou use .memes bora bill para entender|List memes or try .memes bora bill for an explanation|Lista los memes o usa .memes bora bill para entender
+Veja exemplos e opções de barra para um comando|See examples and slash command options|Consulta ejemplos y opciones de barra
 Veja a afinidade e envie presentes com .dupla flor|See affinity and send gifts with .dupla flor|Consulta la afinidad y envía regalos con .dupla flor
 Consulte ou redefina seu estilo de resposta|Check or reset your reply style|Consulta o restablece el estilo de respuesta
 Desafie alguém no jogo da velha|Challenge someone to tic-tac-toe|Desafía a alguien al tres en raya

@@ -1,3 +1,4 @@
+import {memeReply} from './memes.js';
 import {calculate,casualFallback,shareable,normal} from './resenha.js';
 import {siteRequest,siteDenied,containsSiteCode,autoQuestion,weatherQuestion,stalled,addressed,identity,identityQuestion,ai,web,weather,wiki,request,parseCity} from './services.js';
 const about='eu sou sherex um app que responde as suas perguntas';
@@ -147,7 +148,7 @@ export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500
         previous?.turns.some(x=>x.role==='assistant'&&x.content===m.replyText)||
         group.some(x=>x.autor==='Sherex'&&x.fala===m.replyText)
       )?m.replyText:undefined;
-      const details={...m.person,quote,chat:true,batch:!!m.batch};
+      const details={...m.person,quote,chat:true,batch:!!m.batch,currentLines:m.batch?.map(x=>x.fala)};
       const localText=m.batch?m.batch.map(x=>x.fala).join('\n'):q;
       // Never copy another member's words into long-lived personal memory.
       function remember(result,extra={}){
@@ -162,6 +163,8 @@ export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500
       }
       const simple=normal(cmd);
       if(!m.batch){
+        const joke=memeReply(q,previous?.turns?.at(-1)?.content||'',(m.person?.mode||m.person?.serverMode)==='sério');
+        if(joke)return remember(joke);
         if(/^(?:(?:que|q) horas?(?: (?:sao|e))?|qual (?:e )?(?:a hora|o horario)|hora certa)(?: agora)?(?: (?:em brasilia|ai))?$/.test(simple))
           return remember('Em Brasília agora são '+brasilia.format(clock())+'.');
         const date=simple.match(/^(?:que dia(?: da semana)? (?:e |vai ser )?(hoje|amanha)|qual (?:e )?a data(?: de hoje)?|hoje e (?:que dia|dia quanto)|que dia e)$/);

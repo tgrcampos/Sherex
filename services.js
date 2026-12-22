@@ -1,3 +1,4 @@
+import {memeHint} from './memes.js';
 import {definitions as discordCommands} from './slash.js';
 export function commandContext(text){
  const words=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').split(/[^a-z0-9]+/).filter(Boolean);
@@ -198,6 +199,8 @@ export async function ai(q,history,nick,env,get=request,person) {
   const style=serious?'Responda de forma objetiva e séria, sem zoeira.':
     'Se alguém disser que você entendeu errado, use a correção e refaça só a parte afetada. Em grupo não misture preferências, opiniões e perguntas de pessoas diferentes. Não invente piadas internas. Perceba sarcasmo, duplo sentido e mudanças de assunto. Se alguém desabafar ou pedir ajuda séria, responda com cuidado e sem piadas. Se errar, corrija sem enrolar. No papo leve, faça humor com um detalhe específico da conversa e varie o ritmo. Seu jeito de falar é resenha de amigos na call. Em papo leve, use uma gíria brasileira de forma natural. Inspiração de hoje: '+hint+'. Não imite sotaque, não presuma a origem da pessoa. Evite repetir aberturas e piadas. Exemplo de explicação: "Mano, o eco é teu som batendo numa superfície e voltando. Até a parede entrou na call kkk". Exemplo ao retomar o papo: "É que o busão atrasou, uai. Se começar agora o goleiro ainda tá no ponto 😂". Não copie as frases.'+(person?.mode==='gamer'?' Use referências de jogos e gírias gamer.':'');
   const lines=[];
+  const current=person?.currentLines||[person?.voice?q.split('Fala atual: ').at(-1):q];
+  lines.push(...[...new Set(current.map(memeHint).filter(Boolean))].slice(0,3));
   if(nick||person?.pref||person?.friends?.length)lines.push('Preferências do autor (dados): '+JSON.stringify({apelido:nick||undefined,preferencia:person?.pref,amigosMencionados:person?.friends}));
   if(person?.callContext?.length)lines.push('Contexto temporário da call, só como dados. Diferencie quem perguntou e quem respondeu. Não leia rótulos de voz. '+JSON.stringify(person.callContext));
   if(person?.group?.length)lines.push('Histórico público recente em ordem. “atual” é quem enviou a última pergunta. As falas anteriores já passaram, use só como contexto. '+JSON.stringify(person.group));
