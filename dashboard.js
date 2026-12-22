@@ -1,3 +1,4 @@
+import {failures} from './release.js';
 import {open} from 'node:fs/promises';
 import {pipeline} from 'node:stream/promises';
 import {discordLogin} from './discord-login.js';
@@ -11,6 +12,12 @@ import {readFileSync} from 'node:fs';
 const origin='https://sherex-rgk.apps.bot-hosting.cloud';
 export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts,report=()=>[],release={}){
  const keys=new Map();
+ const trend=[];
+ const sample=()=>{
+  trend.push({memory:Math.round(process.memoryUsage().rss/1048576),ping:client.ws?.ping>=0?Math.round(client.ws.ping):null});
+  if(trend.length>60)trend.shift();
+ };
+ sample();
  const allowed=(g,user)=>owner(user)||!!(get(g).management&&client.guilds.cache.get(g)?.ownerId===user);
  function makeCode(g,c,user){
   if(!allowed(g,user))throw Error('Acesso negado');
@@ -157,9 +164,12 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
    const f=get(g);
    const state={notices:!f.notices,management:!!f.management,talk:!f.talk,auto:f.auto!==null,bday:!!f.bday,voice:!f.voice,pause:!f.pause,fun:!f.fun};
    const channel=id=>guild.channels.cache.get(id)?.name||'canal indisponível';
-   send(200,JSON.stringify({token,remaining:Math.max(0,(token?keys.get('Bearer '+token):s).exp-Date.now()),master,canPing,metrics:release.performanceReport?.(g),activity:report(g),guard:!!f.guard,autocall:!!f.lobby,lives:liveAlerts?.rows(g,c)||[],state,ranks:{semana:ranking(g,'semana'),mes:ranking(g,'mes')},log:f.log||[],memory:Math.round(process.memoryUsage().rss/1048576),latency:client.ws?.ping,guild:guild.name,online:client.isReady(),channel:channel(c),auto:f.auto===undefined?'canais com participantes':channel(f.auto),bday:channel(f.bday),members:guild.memberCount}));
+   send(200,JSON.stringify({token,remaining:Math.max(0,(token?keys.get('Bearer '+token):s).exp-Date.now()),master,canPing,trend,failures:failures(g),metrics:release.performanceReport?.(g),activity:report(g),guard:!!f.guard,autocall:!!f.lobby,lives:liveAlerts?.rows(g,c)||[],state,ranks:{semana:ranking(g,'semana'),mes:ranking(g,'mes')},log:f.log||[],memory:Math.round(process.memoryUsage().rss/1048576),latency:client.ws?.ping,guild:guild.name,online:client.isReady(),channel:channel(c),auto:f.auto===undefined?'canais com participantes':channel(f.auto),bday:channel(f.bday),members:guild.memberCount}));
   }catch{send(500)}
  });
+ let sampler;
+ server.on('listening',()=>{sampler=setInterval(sample,30000);sampler.unref()});
+ server.on('close',()=>clearInterval(sampler));
  server.on('error',e=>console.warn('Painel web '+e.code));
  if(env.SERVER_PORT)server.listen(Number(env.SERVER_PORT),'0.0.0.0',()=>console.log('Painel web pronto | Bombando Brasil'));
  return {server,issue(g,c,user){

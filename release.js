@@ -8,6 +8,7 @@ export function measure(g,type,start,ok){
  rows.push({type,ms:Math.max(0,Date.now()-start),ok});
  samples.set(g,rows.slice(-64));
 }
+export const failures=g=>(samples.get(g)||[]).map(x=>x.ok?0:1);
 export function performanceReport(g){
  return ['play','fala'].map(type=>{
   const rows=(samples.get(g)||[]).filter(x=>x.type===type);

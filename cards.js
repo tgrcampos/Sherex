@@ -1,3 +1,5 @@
+import {spawn} from 'node:child_process';
+import {ffmpeg} from './music.js';
 import {createCanvas,GlobalFonts,loadImage} from '@napi-rs/canvas';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -15,19 +17,20 @@ for(let i=0;i<pixels.data.length;i+=4){
 ink.putImageData(pixels,0,0);
 const mint='#57F287',purple='#5865F2',white='#FFFFFF',dim='#bfc6ec';
 const titles={quiz:'Quiz',resposta:'Quiz',forca:'Forca',letra:'Forca',stop:'Stop',batalha:'Batalha',expor:'Fofoca inventada',imitar:'Imitação',desafio:'Desafio',verdade:'Verdade',conselho:'Conselho',desculpa:'Desculpa',frase:'Frase do dia',missao:'Missão diária',diario:'Recompensa diária',coins:'Sua carteira',retrospectiva:'Retrospectiva',loja:'Loja de títulos',comprar:'Loja de títulos',equipar:'Seu título',times:'Times',SHIP:'Ship',QI:'QI de resenha',PERFIL:'Perfil'};
-function board(kind){
+function board(kind,theme={},bg=banner){
  const img=createCanvas(1120,468),c=img.getContext('2d');
  const fill=(color,x,y,w,h,r=0)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=color;c.fill()};
  const text=(s,x,y,size,color=white,w=550,align='left')=>{
   c.font='800 '+size+'px InterGame';c.fillStyle=color;c.textAlign=align;c.fillText(String(s),x,y,w);
  };
  function avatar(image,x,y,r){
-  fill(purple,x-r-4,y-r-4,2*r+8,2*r+8,r+4);
+  fill(({menta:mint,roxa:"#ac77ff",solar:"#ffd166"})[theme.moldura]||purple,x-r-4,y-r-4,2*r+8,2*r+8,r+4);
   c.save();c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.clip();c.drawImage(image||logo,x-r,y-r,r*2,r*2);c.restore();
  }
  c.imageSmoothingQuality='high';
  fill('#1E1F22',0,0,1120,468);
- c.drawImage(banner,30,0,1090,468);
+ if(['som','festa'].includes(theme.banner)){c.save();c.translate(1120,0);c.scale(-1,1);c.drawImage(bg,0,0,1120,468);c.restore()}
+ else c.drawImage(bg,30,0,1090,468);
  const fade=c.createLinearGradient(0,0,706,0);
  fade.addColorStop(0,'#151728');fade.addColorStop(.77,'#202342');fade.addColorStop(1,'#20234200');
  fill(fade,0,0,710,468);
@@ -106,9 +109,10 @@ async function portrait(u){
   if(r.ok)return await loadImage(Buffer.from(await r.arrayBuffer()));
  }catch{}
 }
-export async function art(kind,users,value,sub=''){
+export async function art(kind,users,value,sub='',theme={}){
+ const bg=['lua','som','festa'].includes(theme.banner)?await loadImage(asset(theme.banner+'.png')):banner;
  const pics=await Promise.all(users.map(portrait));
- const {c,fill,text,avatar,footer,done}=board(kind);
+ const {c,fill,text,avatar,footer,done}=board(kind,theme,bg);
  const ship=kind==='SHIP';
  users.forEach((u,i)=>{
   const x=i?457:143;
@@ -147,4 +151,29 @@ export async function trophyCard(user,badge,count,total,founder=false){
  }
  line(count+' de '+total+' desbloqueadas',506,19,'#c5cee3');
  return {attachment:await canvas.encode('jpeg',94),name:'sherex-conquista.jpg'};
+}
+
+let rendering=false;
+export async function glitter(title){
+ if(rendering)return;
+ rendering=true;
+ try{
+  const canvas=createCanvas(420,64),c=canvas.getContext('2d');
+  const frames=[];
+  for(let i=0;i<14;i++){
+   c.fillStyle='#151728';c.fillRect(0,0,420,64);
+   const x=-90+i*46,light=c.createLinearGradient(x-90,0,x+90,0);
+   light.addColorStop(0,'#57F287');light.addColorStop(.5,'#ffffff');light.addColorStop(1,'#94a4ff');
+   c.fillStyle=light;c.font='800 26px InterGame';c.textAlign='center';
+   c.fillText(title,210,41,338);
+   for(const a of [22,398]){c.beginPath();c.arc(a,32,4+2*Math.cos(i*Math.PI/7),0,2*Math.PI);c.fill()}
+   frames.push(Buffer.from(c.getImageData(0,0,420,64).data));
+  }
+  return await new Promise((resolve,reject)=>{
+   const p=spawn(ffmpeg,['-loglevel','error','-f','rawvideo','-pix_fmt','rgba','-s','420x64','-r','8','-i','pipe:0','-threads','1','-loop','0','-f','gif','pipe:1'],{stdio:['pipe','pipe','ignore'],timeout:6000,windowsHide:true});
+   const chunks=[];p.stdout.on('data',x=>chunks.push(x));p.on('error',reject);p.stdin.on('error',()=>{});
+   p.on('close',code=>code===0&&chunks.length?resolve({attachment:Buffer.concat(chunks),name:'titulo-sherex.gif'}):reject(Error('GIF')));
+   p.stdin.end(Buffer.concat(frames));
+  });
+ }finally{rendering=false}
 }

@@ -114,7 +114,7 @@ class Radio(YoutubeDL):
                 event(error=type(e).__name__,status=getattr(e,'status',None))
                 return
         self.started = True
-        event(title=info.get('title','')[:150], artist=(info.get('uploader') or '')[:70],
+        event(title=info.get('title','')[:150], artist=(info.get('artist') or info.get('uploader') or '')[:70],
               duration=info.get('duration'), link=info.get('webpage_url',''))
         if not pieces:
             return super().process_info(info)
@@ -145,6 +145,8 @@ def main():
         if site in ('video','music') and re.fullmatch(r'[\w-]{11}', query):
             urls=[('https://music.youtube.com/watch?v=' if site=='music' else 'https://www.youtube.com/watch?v=')+query]
         elif site=='sound' and re.fullmatch(r'https://soundcloud\.com/[\w-]+/[\w-]+', query):
+            urls=[query]
+        elif site in ('band','mix','daily','vimeo') and re.fullmatch(r'https://(?:[a-z0-9-]+\.bandcamp\.com/track/[\w-]+|www\.mixcloud\.com/[\w-]+/[\w-]+/|www\.dailymotion\.com/video/[a-zA-Z0-9]+|vimeo\.com/\d{5,13})', query):
             urls=[query]
         elif site in ('sc','yt','ym'):
             search=('scsearch8:' if site=='sc' else 'ytsearch5:')+(query+' '+artist).strip()

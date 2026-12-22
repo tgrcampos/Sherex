@@ -1,3 +1,4 @@
+import {source as mediaSource,identifyExternal,shortLink,expandLink} from './sources.js';
 import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -45,13 +46,22 @@ export function publicAudio(site,query,artist,signal,offset=0){
   signal.addEventListener('abort',stop,{once:true});
   function start(){
    if(started||!info||!proc.stdout.readableLength||signal.aborted)return;
-   const link=music?String(site==='music'?direct(query):info.link).replace('www.youtube.com','music.youtube.com'):yt&&site==='video'?direct(query):info.link;
-   if(yt?!/^https:\/\/(?:www|music)\.youtube\.com\/watch\?v=[\w-]{11}$/.test(link):!linkSC.test(link)){stop();return}
+   const external=mediaSource(query);
+   const link=external?.site===site?external.url:music?String(site==='music'?direct(query):info.link).replace('www.youtube.com','music.youtube.com'):yt&&site==='video'?direct(query):info.link;
+   if(!external&&(yt?!/^https:\/\/(?:www|music)\.youtube\.com\/watch\?v=[\w-]{11}$/.test(link):!linkSC.test(link))){stop();return}
    started=true;clearTimeout(timeout);
-   const name=label(info.title)+' · '+(music?'YouTube Music':yt?'YouTube':'SoundCloud')+'\n<'+link+'>';
+   const name=label(info.title)+' · '+(external?.label||(music?'YouTube Music':yt?'YouTube':'SoundCloud'))+'\n<'+link+'>';
    const source=transcode(proc.stdout,signal,undefined,undefined,offset);
    source.once('close',stop);
-   resolve({track:{name,publicLink:link,duration:Math.round(info.duration)},source});
+   // A winning search must produce actual transcoded audio, not just metadata.
+   const ready=setTimeout(()=>source.destroy(),6500);
+   const finish=()=>{
+    clearTimeout(ready);
+    source.off('readable',finish);source.off('close',finish);source.off('error',finish);
+    if(!source.readableLength||signal.aborted){source.destroy();resolve();return}
+    resolve({track:{name,title:label(info.title),artist:label(info.artist),publicLink:link,duration:Math.round(info.duration)},source});
+   };
+   source.once('readable',finish);source.once('close',finish);source.once('error',finish);
   }
   proc.stdout.once('readable',start);
   proc.stderr.setEncoding('utf8');
@@ -113,6 +123,9 @@ export async function firstAvailable(q,artist,reader,signal,extra=reader===publi
  }catch{return}
 }
 export function unavailable(arg){
+ const ext=mediaSource(arg);
+ if(ext)return 'Não consegui tocar esse link do '+ext.label+'. Tente .play título | artista ou anexe o áudio. Limite de 20 minutos.';
+ if(/^<?https?:/i.test(arg)&&!input(arg))return 'Link não reconhecido. Use um vídeo ou uma faixa individual. Veja .fontes.';
  const data=input(arg);
  if(data?.y)return 'O YouTube não liberou o áudio desse vídeo na call. Anexe o vídeo com .play ou abra o original.\n'+youtubeReply(direct(data.y));
  if(data?.s)return 'Não achei uma versão pública compatível com essa faixa do Spotify. Tente .play título | artista ou anexe o arquivo.';
@@ -127,19 +140,31 @@ export async function playback(arg,options,signal,reader=publicAudio){
  }
  if(saved?.publicLink){
   const link=saved.publicLink;
-  if(linkSC.test(link))return reader('sound',link,'',signal,options.offset);
+  const ext=mediaSource(link);
+  if(ext?.url)return reader(ext.site,ext.url,'',signal,options.offset);
   const data=input(link);
   if(data?.y)return reader(/music\.youtube\.com/i.test(link)?'music':'video',data.y,'',signal,options.offset);
   return;
  }
  if(saved)return ordinary(saved);
  if(/^(?:arquivo\s|(?:hava nagila|israel|funk|sherex funk)$)/i.test(arg))return ordinary(await playable(arg,signal));
- const data=input(arg);
+ arg=arg.trim().replace(/^<([^>]+)>$/,'$1');
+ if(shortLink(arg)){
+  arg=await expandLink(arg,signal).catch(()=>null);
+  if(!arg)return;
+ }
+ const ext=mediaSource(arg);
+ if(ext?.url)return reader(ext.site,ext.url,'',signal,options.offset);
+ const data=ext?{}:input(arg);
  if(!data)return;
  // Overlap extractor startup with title and Spotify lookup only when needed.
  if(reader===publicAudio&&!data.y&&!signal.aborted)warmRadio();
  const match=data.y||data.s?identify(data).catch(()=>null):null;
  let song;
+ if(ext){
+  song=await identifyExternal(ext,signal).catch(()=>null);
+  if(!song?.name||signal.aborted)return;
+ }
  if(data.y){
   const original=await reader(/music\.youtube\.com/i.test(arg)?'music':'video',data.y,'',signal);
   if(original||signal.aborted)return original;
@@ -156,7 +181,10 @@ export async function playback(arg,options,signal,reader=publicAudio){
  const artist=who.split(',')[0].trim();
  const preferYT=/^(?:ytm|yt|youtube)\s+/i.test(arg);
  const sc=await firstAvailable(q,artist,reader,signal,undefined,preferYT);
- if(data.y&&sc)sc.track.alternate=true;
+ if(sc){
+  if(data.y||ext||data.s)sc.track.alternate=true;
+  if(artist){sc.track.artist=artist;sc.track.title=q}
+ }
  if(sc||signal.aborted)return sc;
  if(!data.y&&!preferYT&&song?.y){
   const yt=await reader('video',song.y,'',signal);

@@ -1,3 +1,4 @@
+import {recommend} from './sources.js';
 import {nodeConfig,identifier,loadRemote,connectNode} from './lavalink.js';
 import {measure} from './release.js';
 import {group} from './voice-group.js';
@@ -393,7 +394,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    current.prepared=current.synthesis=null;
    if(cmd!=='play'&&member.voice.channelId!==room.id){if(conversation)s.group=null;continue;}
    if(cmd!=='play'&&!conn)await local(cmd!=='ouvir');
-   s.lastCommand=cmd;s.lastPart=false;
+   s.turn=(s.turn||0)+1;s.lastCommand=cmd;s.lastPart=false;
    if(cmd==='fala'&&!s.keepCall)s.stay=false;
    if(conversation)s.keepCall=true;
    if(staysInVoice(cmd)||conversation)s.stay=true;
@@ -457,7 +458,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
        catch{void notify('Sem acesso para definir o status da call.').catch(()=>{});return false}
       });
      }
-     void notify('🎵 Tocando '+track.name.replace(/\n|$/,sep=>time+origin+sep)+(track.alternate?'\nVersão alternativa. O áudio do vídeo original ficou indisponível.':''),current.key).catch(()=>{});
+     void notify('🎵 Tocando '+track.name.replace(/\n|$/,sep=>time+origin+sep)+(track.alternate?'\nVersão encontrada por título e artista. Pode ser outra gravação.':''),current.key).catch(()=>{});
      if(track.lava){
       const reason=await resource.ended;
       if(reason==='finished')continue;
@@ -480,6 +481,12 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
       s.resource=resource;s.offset=offset;
       player.play(resource);
       await Promise.race([entersState(player,A.Playing,18000),aborted]);
+     }
+     if(!s.queue.length&&!s.stop&&!sig.aborted&&!s.skip&&track.artist&&offset>=track.duration-3){
+      const turn=s.turn;
+      void recommend(track,AbortSignal.timeout(3800)).then(q=>{
+       if(q&&!s.stop&&!s.queue.length&&s.turn===turn)return notify('Fila encerrada. Mais do mesmo artista? Experimente `.play '+q+'`');
+      }).catch(()=>{});
      }
     }catch{
      if(!s.skip&&!s.stop)void notify(options.attachment?'Não consegui ler o áudio desse arquivo. Veja se o vídeo tem som ou envie um MP3.':unavailable(arg)).catch(()=>{});

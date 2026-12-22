@@ -691,6 +691,7 @@ const $ = s => document.querySelector(s);
         ['.usherex', 'Toque o áudio curto “O app que tira print e grava tela” na call'],
         ['.playlist','Liste músicas favoritas'],
         ['.playlist tocar','Toque as favoritas em sequência na sua call'],
+        ['.fontes','Veja as plataformas de música e vídeo compatíveis'],
         ['.play Blinding Lights', 'Busque por nome ou anexe áudio e vídeo de até 45 MB'],
         ['.play Mds | Kawe','Combine o título com o nome do artista'],
         ['.play youtube (título) (canal)','Tente o áudio de um vídeo na call ou cole o link'],
@@ -731,6 +732,11 @@ const $ = s => document.querySelector(s);
         ['.21','Chegue perto de 21 sem passar. Use .21 pedir ou .21 parar'],
         ['.fofoca','Solte uma notícia fictícia da resenha'],
         ['.duelo @amigo','Desafie um amigo para o jogo da velha'],
+        ['.pulso','Combine cores e números. Use .pulso entrar ou .pulso iniciar'],
+        ['.pixel','Pinte com .pixel verde A1 B2 e marque o vencedor com .pixel ponto @pessoa'],
+        ['.torneio','Quiz em grupo de cinco rodadas. Use .torneio A para responder'],
+        ['.temporada','Pódio mensal com moedas e moldura solar'],
+        ['.visual','Personalize banner, moldura e brilho do título do perfil'],
         ['.jogos','Abra o menu de jogos'],
         ['.dica','Peça uma pista no quiz ou na forca'],
         ['.resposta A','Envie seu palpite no quiz'],
@@ -781,7 +787,7 @@ const $ = s => document.querySelector(s);
         ['.protecao on','Ative a proteção contra spam e ataques coordenados'],
         ['.autocall on','Use sua call atual como entrada de salas temporárias'],
         ['.dupla','Veja a afinidade e envie presentes com .dupla flor'],
-        ['.memoria','Consulte ou redefina seu estilo de resposta'],
+        ['.memoria','Estilo e temas recorrentes. Use .memoria on, off ou apagar'],
         ['.aovivo','Veja as lives detectadas neste canal'],
         ['.enquete Qual jogo? | Valorant | Minecraft','Abra uma votação de 24 horas com 2 a 10 opções'],
         ['.comandos','Consulte o menu no Discord'],
@@ -1474,6 +1480,32 @@ async function loadStudioEmotes(){
 }
 void loadStudioEmotes();
 function renderMetrics(d){
+ const charts=ui52('div','measure52');
+ controls.append(charts);
+ function chart(label,rows,suffix,color,bars=false){
+  const card=ui52('div'),data=rows.filter(Number.isFinite);
+  charts.append(card);
+  card.append(ui52('b','',label),ui52('strong','',data.length?(bars?data.reduce((a,b)=>a+b,0)+' / '+data.length:data.at(-1)+suffix):'—'));
+  const canvas=ui52('canvas');canvas.width=480;canvas.height=136;
+  canvas.style.cssText='display:block;width:100%;height:84px;margin:8px 0';
+  const ctx=canvas.getContext('2d'),max=Math.max(...data,1);
+  ctx.fillStyle='#ffffff18';for(const y of [12,68,124])ctx.fillRect(0,y,480,1);
+  const step=468/Math.max(1,rows.length-1);
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=4;ctx.lineJoin='round';ctx.beginPath();
+  rows.forEach((value,i)=>{
+   if(!Number.isFinite(value))return;
+   const x=6+i*step,y=124-108*value/max;
+   if(bars)ctx.fillRect(x-2,y,5,Math.max(4,128-y));
+   else{ctx.lineTo(x,y);ctx.fillRect(x-3,y-3,6,6)}
+  });
+  ctx.stroke();
+  card.append(canvas,ui52('p','',bars?choose('Pedidos de música e fala','Music and speech requests','Peticiones de música y voz'):choose('Amostras a cada 30 s','Sampled every 30s','Muestras cada 30 s')));
+ }
+ const history=d.trend||[];
+ chart(choose('Memória do processo','Process memory','Memoria del proceso'),history.map(r=>r.memory),' MiB','#57f287');
+ chart('Discord · ping',history.map(r=>r.ping),' ms','#8795ff');
+ chart(choose('Falhas','Failures','Fallos'),d.failures||[],'','#ff947f',true);
+
  const box=ui52('div','measure52');
  controls.append(box);
  for(const x of d.metrics||[{type:'play'},{type:'fala'}]){
