@@ -52,3 +52,20 @@ test('revogação durante fala impede interrupção',t=>{
  speaking.emit('start','b');s.leave('b');t.mock.timers.tick(400);
  assert.ok(input.destroyed);assert.ok(!s.next);off();
 });
+test('perguntas independentes não carregam respostas da outra pessoa',async()=>{
+ const s=session();s.join({id:'b'},{});
+ await turn(s,'a','Onde fica Recife?',async()=> 'Pernambuco.');
+ await turn(s,'b','Qual a capital do Japão?',async(q,p)=>{assert.deepEqual(p.shared,[]);return 'Tóquio.'});
+ await turn(s,'a','E quantos habitantes tem lá?',async(q,p)=>{
+  assert.deepEqual(p.shared.map(x=>x.resposta),['Pernambuco.']);return 'Resposta A';
+ });
+ await turn(s,'a','resumo da call',async(q,p)=>{assert.equal(p.shared.length,3);return 'fim'});
+});
+test('ao terminar de falar não começa a gravar no meio da frase',async()=>{
+ const s=session(),speaking=new EventEmitter();speaking.users=new Map([['a',1]]);
+ const received=[],r={speaking,subscribe:id=>received.push(id)};
+ const pending=nextSpeaker(r,s,new AbortController().signal,()=>true);
+ assert.deepEqual(received,[]);
+ speaking.emit('end','a');speaking.emit('start','a');
+ assert.equal((await pending).id,'a');assert.deepEqual(received,['a']);
+});

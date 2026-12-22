@@ -40,3 +40,11 @@ test('reúne segmentos quando falta o campo de texto da transcrição',async()=>
  const {transcribe}=await import('./listen.js');
  assert.equal(await transcribe(Buffer.alloc(1600),{},async()=>({result:{segments:[{text:' Quanto'},{text:' é dois mais dois?'}]}})),'Quanto é dois mais dois?');
 });
+
+test('ganho limitado em voz baixa sem alterar áudio forte nem silêncio',async()=>{
+ const {level,prepareInput}=await import('./listen.js');
+ const b=Buffer.alloc(640);assert.equal(level(prepareInput(b)),0);
+ for(let j=0;j<640;j+=2)b.writeInt16LE(-120,j);
+ assert.equal(level(prepareInput(b)),720);
+ b.writeInt16LE(-32768,0);assert.equal(prepareInput(b),b);
+});

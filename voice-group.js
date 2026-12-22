@@ -59,6 +59,6 @@ export function nextSpeaker(receiver,session,signal,valid){
   receiver.speaking.on('start',start);
   signal.addEventListener('abort',abort,{once:true});
   if(signal.aborted||!valid())return finish();
-  for(const id of session.users.keys())if(receiver.speaking.users?.has(id)&&session.users.get(id).allowed()){start(id);break}
+  // Never capture a sentence already in progress when playback ends.
  });
 }

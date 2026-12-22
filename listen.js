@@ -21,10 +21,25 @@ export async function transcribe(pcm,env,get=request){
  return result?.text?.trim()||result?.segments?.map(x=>x.text?.trim()).filter(Boolean).join(' ')||'';
 }
 
+// Look at PCM energy even when an open mic sends packets continuously.
+export function level(block){
+ let sum=0;
+ for(let i=0;i+1<block.length;i+=4)sum+=block.readInt16LE(i)**2;
+ return Math.sqrt(sum/Math.max(1,Math.ceil(block.length/4)));
+}
+export function prepareInput(pcm){
+ let peak=0;
+ for(let i=0;i+1<pcm.length;i+=2)peak=Math.max(peak,Math.abs(pcm.readInt16LE(i)));
+ if(peak<40||peak>10000)return pcm;
+ const gain=Math.min(6,12000/peak);
+ const out=Buffer.alloc(pcm.length);
+ for(let i=0;i+1<pcm.length;i+=2)out.writeInt16LE(Math.round(pcm.readInt16LE(i)*gain),i);
+ return out;
+}
 export async function capture(input,signal,valid,session){
  const decoder=new Opus(16000,1,Opus.Application.VOIP);
  const close=()=>input.destroy(),parts=[];
- let size=0,silence=setTimeout(close,1200);
+ let size=0,lastVoice=0,peak=0,silence=setTimeout(close,1200);
  const timer=setTimeout(close,Math.min(12000,session.until-Date.now()));
  session.interrupt=close;
  signal.addEventListener('abort',close,{once:true});
@@ -35,8 +50,14 @@ export async function capture(input,signal,valid,session){
    let block;
    try{block=Buffer.from(decoder.decode(packet))}catch{continue}
    parts.push(block);size+=block.length;
-   if(size>=384000)break;
-   clearTimeout(silence);silence=setTimeout(close,size<24000?900:720);
+   const rms=level(block);
+   peak=Math.max(rms,peak*.99);
+   if(rms>=Math.max(24,Math.min(140,peak*.055))){
+    lastVoice=size;
+    clearTimeout(silence);
+    silence=setTimeout(close,size<24000?820:620);
+   }
+   if(size>=384000||size-lastVoice>=(lastVoice?19840:32000))break;
   }
  }catch(e){if(e.code!=='ERR_STREAM_PREMATURE_CLOSE')throw e}
  finally{
@@ -44,7 +65,7 @@ export async function capture(input,signal,valid,session){
   signal.removeEventListener('abort',close);
   clearTimeout(timer);clearTimeout(silence);close();decoder.delete();
  }
- if(size>=4480&&valid())return Buffer.concat(parts,Math.min(size,384000));
+ if(size>=4480&&valid())return Buffer.concat(parts,Math.min(size,lastVoice?lastVoice+4480:size,384000));
 }
 
 // Reject digital silence before a network request. Keep quiet real speech.
@@ -57,10 +78,12 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
  if(!session?.users||!valid())return;
  if(session.initial){
   session.heardAt=Date.now();
+  session.sttMs=0;
   const q=session.initial;session.initial='';
   const profile=session.users.get(id);
   if(!profile?.allowed())return;
   const result=await respondTurn(session,id,q,(line,p)=>spokenReply(line,p,env,session.mode||mode));
+  session.thinkMs=Date.now()-session.heardAt;
   if(valid()&&profile.allowed()){session.resume=true;return result}
   return;
  }
@@ -79,7 +102,8 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
   session.heardAt=Date.now();
   announced=false;
   void Promise.resolve(notify('Preparando a resposta…')).catch(()=>{});
-  const text=turn.summary?'resumo da call':await transcribe(pcm,env,(url,params,opts)=>request(url,params,{...opts,signal}));
+  const text=turn.summary?'resumo da call':await transcribe(prepareInput(pcm),env,(url,params,opts)=>request(url,params,{...opts,signal}));
+  session.sttMs=Date.now()-session.heardAt;
   if(!active())continue;
   if(!turn.summary&&session.mode==='silencioso'&&!/^(parar|encerrar|parar de ouvir)[.! ]*$/i.test(text)&&!/\b(?:shere[xk]|xerex|chere[xk])\b/i.test(text))continue;
   if(!text)continue;
@@ -95,6 +119,7 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
   if(session.lastAt>session.heardAt-2400&&normalized.length>14&&session.lastLine===normalized)continue;
   if(/^(?:hum+|aham+|uhum+|hmm+|ah+|eh+|hã+|obrigado por assistir|legendas pela comunidade amara org)$/.test(normalized))continue;
   const result=await respondTurn(session,turn.id,text,(line,p)=>spokenReply(line,p,env,session.mode||p.mode||mode));
+  session.thinkMs=Date.now()-session.heardAt-session.sttMs;
   if(!active()||!result)continue;
   session.lastLine=result.toLowerCase().replace(/[.!?, ]+/g,' ').trim();
   session.resume=true;

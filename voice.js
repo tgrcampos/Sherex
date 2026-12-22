@@ -149,12 +149,12 @@ const prepareSpeech=async(part,options,first=false)=>{
  catch(error){if(first)measure(options.metricsGuild,'fala',start,false);return {error}}
 };
 function startSpeech(speech,options){
-   const limit=100;
+   const limit=options.voiceTurn?136:100;
    // Preserve short clauses instead of breaking a long sentence mid-phrase.
-   const parts=speech?speechParts(speech,limit,true):[null];
+   const parts=speech?speechParts(speech,limit,!options.voiceTurn):[null];
    if(speech){
     for(let j=1;j<parts.length;){
-     if(j===1&&speech.length>limit&&parts[0].length>=35){j++;continue}
+     if(!options.voiceTurn&&j===1&&speech.length>limit&&parts[0].length>=35){j++;continue}
      if((parts[j-1]+' '+parts[j]).length<=limit)parts.splice(j-1,2,parts[j-1]+' '+parts[j]);
      else j++;
     }
@@ -517,6 +517,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    }
    let speech=cmd==='fala'?arg:null;
    if(cmd==='ouvir'){
+    options={...options,voiceTurn:{}};
     s.capture=new AbortController();s.speaker=member.id;
     const capture=s.capture;
     if(conversation){conversation.heardAt=0;conversation.cut=false;conversation.replying=false;conversation.resume=false;conversation.current=conversation.initial?member.id:null;}
@@ -582,8 +583,11 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    for(let j=0;j<parts.length&&!conversation?.cut&&active();j++){
     const pending=speech?(next??prepare(parts[j])):null;
     let ready=conversation?await Promise.race([pending,conversation.cutWait]):await pending;
-    if(conversation&&ready?.error&&active()&&!conversation.cut)
+    if(conversation&&ready?.error&&active()&&!conversation.cut){
+     // Only change engines if the selected one failed.
+     options.voiceTurn.engine=null;
      ready=await Promise.race([prepare(parts[j]),conversation.cutWait]);
+    }
     if(!active()||conversation?.cut)break;
     if(ready?.error){
      if(conversation)conversation.resume=Date.now()<conversation.until&&!s.stop&&!s.skip;
@@ -599,7 +603,10 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     }
     player.play(speech||effect?.stream?createAudioResource(ready?.stream||speechStart(effect.stream),{inputType:StreamType.Raw,silencePaddingFrames:5}):createAudioResource(fileURLToPath(new URL('./'+file,import.meta.url)),{inputType:StreamType.OggOpus}));
     try{await entersState(player,A.Playing,6000)}catch(e){if(s.skip||conversation?.cut)break;if(conversation){player.stop(true);break}throw e}
-    if(conversation?.heardAt&&j===0&&active()&&!conversation.cut)measure(id,'ouvir',conversation.heardAt,true);
+    if(conversation?.heardAt&&j===0&&active()&&!conversation.cut){
+     measure(id,'ouvir',conversation.heardAt,true);
+     console.log('Voz ms • transcrição '+(conversation.sttMs||0)+' • resposta '+(conversation.thinkMs||0)+' • total '+(Date.now()-conversation.heardAt));
+    }
     if(!speech&&active())options.remember?.({cmd,arg,effect});
     if(cmd==='meme'&&active())warmUp(id);
     if(j+1<parts.length&&active())next=prepare(parts[j+1]);

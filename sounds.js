@@ -99,7 +99,12 @@ export async function natural(text,options={}){
  if(!audio?.length||audio.length>600000)throw Error('áudio');
  try{return await formatVoice(Buffer.from(audio),{velocidade:100},'mp3')}catch{return soften(await decode(audio,26))}
  };
- if(!process.env.GEMINI_API_KEY||Date.now()<resumeAt)return edge();
+ const choice=options.voiceTurn;
+ if(choice?.engine==='edge')return edge();
+ if(choice?.engine==='gemini')return geminiTTS(clean,options);
+ if(!process.env.GEMINI_API_KEY||Date.now()<resumeAt){
+  const pcm=await edge();if(choice)choice.engine='edge';return pcm;
+ }
  let timer;
  const primary=geminiTTS(clean,options).catch(err=>{
   // A slow request must not disable the next clause. Back off for explicit limits only.
@@ -113,7 +118,11 @@ export async function natural(text,options={}){
    timer=setTimeout(start,140);
    primary.catch(start);
  });
- try{return await Promise.any([primary,backup])}finally{clearTimeout(timer)}
+ try{
+  const {engine,pcm}=await Promise.any([primary.then(pcm=>({engine:'gemini',pcm})),backup.then(pcm=>({engine:'edge',pcm}))]);
+  if(choice)choice.engine=engine;
+  return pcm;
+ }finally{clearTimeout(timer)}
 }
 let resumeAt=0;
 const cache=new Map();
