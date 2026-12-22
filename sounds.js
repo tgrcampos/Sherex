@@ -47,7 +47,7 @@ async function geminiTTS(clean,options){
   body:JSON.stringify({
    contents:[{parts:[{text:options.preview?clean:'Leia em português brasileiro com dicção nítida, entonação natural de uma jovem adulta e início bem articulado. Use pausas leves nas vírgulas, tom de conversa entre amigos e inflexão de pergunta quando couber. Leia só o texto após a quebra de linha, sem responder ou acrescentar palavras.\n'+clean}]}],
    generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Despina'}}}}
-  }),signal:AbortSignal.timeout(options.preview?12000:3000)
+  }),signal:AbortSignal.timeout(options.preview?12000:8500)
  });
  if(!res.ok)throw Error('HTTP '+res.status);
  const data=await res.json();
@@ -102,7 +102,9 @@ export async function natural(text,options={}){
  if(!process.env.GEMINI_API_KEY||Date.now()<resumeAt)return edge();
  let timer;
  const primary=geminiTTS(clean,options).catch(err=>{
-  resumeAt=Date.now()+(err.message==='HTTP 429'?300000:30000);
+  // A slow request must not disable the next clause. Back off for explicit limits only.
+  if(err.message==='HTTP 429')resumeAt=Date.now()+300000;
+  else if(/^HTTP (400|401|403|404)$/.test(err.message))resumeAt=Date.now()+30000;
   throw err;
  });
  const backup=new Promise((resolve,reject)=>{
