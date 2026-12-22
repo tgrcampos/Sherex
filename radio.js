@@ -1,4 +1,4 @@
-import {source as mediaSource,identifyExternal,shortLink,expandLink} from './sources.js';
+import {source as mediaSource,identifyExternal,shortLink,expandLink,videoCredit} from './sources.js';
 import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -166,11 +166,16 @@ export async function playback(arg,options,signal,reader=publicAudio){
   if(!song?.name||signal.aborted)return;
  }
  if(data.y){
+  const credits=videoCredit(data.y,signal);
   const original=await reader(/music\.youtube\.com/i.test(arg)?'music':'video',data.y,'',signal);
   if(original||signal.aborted)return original;
-  song=await match;
-  // A video unrelated to a catalogued song must not become a title search.
-  if(!song?.song||!song.s||!song.name)return;
+  const verified=async p=>{
+   const item=await p;
+   if((p===match&&!item?.s)||!item?.song||!item.name?.includes(' · '))throw Error('sem faixa');
+   return item;
+  };
+  song=await Promise.any([verified(match),verified(credits)]).catch(()=>null);
+  if(!song||signal.aborted)return;
  }else if(data.s){
   song=await match;
   if(!song?.name)return;

@@ -50,3 +50,28 @@ export async function expandLink(arg,signal){
  if(!next||!/^https:\/\//i.test(next))return;
  if(source(next)||/^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/[a-z0-9]{22}(?:[?#].*)?$/i.test(next))return next;
 }
+
+export function musicCredit({title,author_name:author=''}){
+ if(!title||!author)return;
+ const topic=/\s*-\s*Topic$/i.test(author);
+ const official=/\b(?:official (?:music )?(?:video|audio|visualizer|lyric video)|videoclipe oficial|clipe oficial|audio oficial|vídeo oficial)\b/i;
+ if(!topic&&!official.test(title)&&!/vevo$/i.test(author))return;
+ const parts=title.split(/\s+[-–—]\s+/);
+ const artist=(parts.length>1?parts.shift():author.replace(/\s*-\s*Topic$|VEVO$/i,'')).trim();
+ const song=parts.join(' - ').replace(/[\[(][^\])]*(?:official|oficial|lyrics|visualizer)[^\])]*[\])]/ig,'').replace(official,'').trim();
+ const norm=x=>x.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
+ const by=norm(author).replace(/vevo$|topic$/,'');
+ if(!song||!norm(artist)||!by||!(by===norm(artist)||norm(artist).startsWith(by+'ft')||norm(artist).startsWith(by+'feat')))return;
+ return {song:true,name:song.slice(0,110)+' · '+artist.slice(0,90)};
+}
+export async function videoCredit(id,signal){
+ const url=encodeURIComponent('https://www.youtube.com/watch?v='+id);
+ try{
+  return await Promise.any(['https://www.youtube.com/oembed?format=json&url=','https://noembed.com/embed?url='].map(async prefix=>{
+   const data=await json(prefix+url,signal);
+   const song=musicCredit(data);
+   if(!song)throw Error('sem créditos');
+   return song;
+  }));
+ }catch{return}
+}

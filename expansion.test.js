@@ -40,3 +40,14 @@ test('Pulso, Pixel e torneio separam jogadores, turnos e canais',()=>{
  assert.match(run('torneio'),/1\/5/);
  for(let i=1;i<=5;i++)assert.match(run('torneio','','1',1+i*90001),i<5?/Torneio/:/Fim do torneio/);
 });
+
+test('créditos oficiais recuperam música sem ID Spotify e descartam vídeos comuns',async t=>{
+ const {musicCredit}=await import('./sources.js');
+ const item={title:'The Weeknd - Blinding Lights (Official Video)',author_name:'TheWeekndVEVO'};
+ assert.equal(musicCredit(item).name,'Blinding Lights · The Weeknd');
+ assert.equal(musicCredit({title:'Viagem - passeio',author_name:'Viagem'}),undefined);
+ assert.equal(musicCredit({...item,author_name:'canal de fãs'}),undefined);
+ t.mock.method(global,'fetch',async()=>({ok:true,text:async()=>'',json:async()=>item}));
+ const hit=await playback('https://music.youtube.com/watch?v=4NRXx6U8ABQ',{},sig,async site=>site==='sc'?{track:{}}:undefined);
+ assert.ok(hit.track.alternate);assert.equal(hit.track.title,'Blinding Lights');
+});

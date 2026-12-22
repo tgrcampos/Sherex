@@ -1,6 +1,6 @@
 // Manual check on the music host. Only processes the beginning, never joins a call.
 import {playback,stopRadio} from './radio.js';
-const examples={sc:'https://soundcloud.com/giovannisarani/mezzo-valzer',yt:'https://youtu.be/jNQXAC9IVRw',sp:'https://open.spotify.com/track/0QglpM23kl9ldvVdoYNZwF'};
+const examples={ytm:'https://music.youtube.com/watch?v=4NRXx6U8ABQ',sc:'https://soundcloud.com/giovannisarani/mezzo-valzer',yt:'https://youtu.be/jNQXAC9IVRw',sp:'https://open.spotify.com/track/0QglpM23kl9ldvVdoYNZwF'};
 const name=process.argv[2];
 if(name==='perfil'){
  const {glitter,art}=await import('./cards.js');
@@ -18,6 +18,6 @@ if(name==='perfil'){
    bytes+=part.length;
    if(bytes>16384)break;
   }
-  console.log('DJ',name,ogg&&bytes>2048?'OGG OK':'sem fluxo',bytes,Date.now()-t,'ms');
+  console.log('DJ',name,ogg&&bytes>2048?'OGG OK':'sem fluxo',result?.track?.name?.split('\n')[0]||'-',bytes,Date.now()-t,'ms');
  }catch(e){console.log('DJ',name,e.name)}finally{ctrl.abort();stopRadio()}
 }
