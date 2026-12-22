@@ -51,6 +51,17 @@ export function calculate(text,prior){
  if(/\b(?:mais|menos|vezes|dividido|multiplicado|por cento)\b|[+*×÷]/.test(s)){
   s=s.replace(spokenNumber,word=>spoken.get(word)??word);
  }
+ const convert=s.replace(spokenNumber,w=>spoken.get(w)??w).match(/^(\d{1,6}(?:[.,]\d{1,4})?)\s*(dias?|horas?|h|minutos?|min|segundos?|s|km|quilometros?|m|metros?|cm|centimetros?|kg|quilos?|gramas?|g)\s+(?:em|pra|para|sao quant[oa]s?)\s+([a-z]+)$/);
+ if(convert){
+  const units=[['s segundo segundos',1,0],['min minuto minutos',60,0],['h hora horas',3600,0],['dia dias',86400,0],['cm centimetro centimetros',1,1],['m metro metros',100,1],['km quilometro quilometros',100000,1],['g grama gramas',1,2],['kg quilo quilos',1000,2]];
+  const unit=w=>units.find(([names])=>names.split(' ').includes(w));
+  const a=unit(convert[2]),b=unit(convert[3]);
+  if(a&&b&&a[2]===b[2]){
+   const value=Number(convert[1].replace(',','.'))*a[1]/b[1];
+   const names=b[0].split(' ');
+   return {value,text:value.toLocaleString('pt-BR',{maximumFractionDigits:10})+' '+names[value===1?names.length-2:names.length-1].replace('centimetro','centímetro').replace('quilometro','quilômetro')};
+  }
+ }
  const match=s.match(full),extra=Number.isFinite(prior)&&s.match(follow);
  if(!match&&!extra)return;
  const a=match?Number(match[1].replace(',','.')):prior;

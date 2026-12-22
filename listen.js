@@ -35,7 +35,7 @@ export async function capture(input,signal,valid,session){
    try{block=Buffer.from(decoder.decode(packet))}catch{continue}
    parts.push(block);size+=block.length;
    if(size>=384000)break;
-   clearTimeout(silence);silence=setTimeout(close,size<16000?560:440);
+   clearTimeout(silence);silence=setTimeout(close,size<16000?500:390);
   }
  }catch(e){if(e.code!=='ERR_STREAM_PREMATURE_CLOSE')throw e}
  finally{
@@ -46,6 +46,12 @@ export async function capture(input,signal,valid,session){
  if(size>=4480&&valid())return Buffer.concat(parts,Math.min(size,384000));
 }
 
+// Reject digital silence before a network request. Keep quiet real speech.
+export function audible(pcm){
+ let peaks=0;
+ for(let j=0;j+1<pcm.length;j+=8)if(Math.abs(pcm.readInt16LE(j))>=40&&++peaks>=12)return true;
+ return false;
+}
 export async function answer(receiver,id,signal,notify,valid,env,mode,session){
  if(!session?.users||!valid())return;
  if(session.initial){
@@ -68,7 +74,7 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
   session.current=turn.id;
   const active=()=>valid()&&!signal.aborted&&session.users.get(turn.id)===turn.profile&&turn.profile.allowed();
   const pcm=turn.summary?null:await capture(turn.input,signal,active,session);
-  if((!turn.summary&&!pcm)||!active())continue;
+  if((!turn.summary&&(!pcm||!audible(pcm)))||!active())continue;
   session.heardAt=Date.now();
   announced=false;
   void Promise.resolve(notify('Preparando a resposta…')).catch(()=>{});
@@ -83,8 +89,12 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
    if(turn.id===id)return;
    session.leave(turn.id);continue;
   }
+  const normalized=text.toLowerCase().replace(/[.!?, ]+/g,' ').trim();
+  if(session.lastAt>session.heardAt-2400&&normalized.length>14&&session.lastLine===normalized)continue;
+  if(/^(?:hum+|aham+|uhum+|hmm+|ah+|eh+|hã+|obrigado por assistir|legendas pela comunidade amara org)$/.test(normalized))continue;
   const result=await respondTurn(session,turn.id,text,(line,p)=>spokenReply(line,p,env,session.mode||p.mode||mode));
   if(!active()||!result)continue;
+  session.lastLine=result.toLowerCase().replace(/[.!?, ]+/g,' ').trim();
   session.resume=true;
   return result;
  }

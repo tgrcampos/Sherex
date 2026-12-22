@@ -27,13 +27,36 @@ def words(text):
     t = unicodedata.normalize('NFKD', text or '').casefold()
     return re.findall(r'[a-z0-9]+', ''.join(c for c in t if not unicodedata.combining(c)))
 
+def typo(a, b):
+    if a == b or min(len(a), len(b)) < 5 or abs(len(a)-len(b)) > 1:
+        return False
+    if not a.isalpha() or not b.isalpha():
+        return False
+    if len(a) < len(b):
+        a, b = b, a
+    i = next((j for j in range(len(b)) if a[j] != b[j]), len(b))
+    if len(a) != len(b):
+        return a[i+1:] == b[i:]
+    return a[i+1:] == b[i+1:] or a[i:i+2][::-1]+a[i+2:] == b[i:]
+
 def rank(entry, query, artist):
     title = words(entry.get('title'))
     user = words(entry.get('uploader') or entry.get('channel') or entry.get('artist') or ' '.join(entry.get('artists') or []))
     all_words = set(title + user)
     terms = words(query)
     owner = words(artist)
-    if not terms or not set(terms).intersection(title) or not set(terms + owner) <= all_words:
+    if not terms or not set(owner) <= all_words:
+        return -1
+    penalty = 0
+    if not set(terms) <= all_words:
+        # Only correct a single typo in an otherwise ordered, corroborated title.
+        if len(title) != len(terms) or (not owner and len(terms) < 2):
+            return -1
+        diff = [(a, b) for a, b in zip(terms, title) if a != b]
+        if len(diff) != 1 or not typo(*diff[0]):
+            return -1
+        penalty = 50
+    elif not set(terms).intersection(title):
         return -1
     if len(terms)==1 and not owner and title != terms:
         return -1
@@ -42,7 +65,7 @@ def rank(entry, query, artist):
     variant = set('remix speed sped slowed cover mashup edit karaoke instrumental nightcore reverb grave'.split())
     if (set(title)-set(terms+owner)) & variant:
         return -1
-    return 100 + 35*(title==terms) + 25*(user==owner and bool(owner)) - len(title)
+    return 100 + 35*(title==terms) + 25*(user==owner and bool(owner)) - len(title) - penalty
 
 class Log:
     def debug(self, msg): pass
@@ -181,8 +204,9 @@ def main():
                         if fallback.started: raise
                     if fallback.started: break
 
-try:
-    main()
-except Exception as ex:
-    event(reason='unavailable', error=type(ex).__name__,status=getattr(ex,'status',None))
-    sys.exit(1)
+if __name__ == '__main__':
+    try:
+        main()
+    except Exception as ex:
+        event(reason='unavailable', error=type(ex).__name__,status=getattr(ex,'status',None))
+        sys.exit(1)

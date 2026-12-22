@@ -12,6 +12,22 @@ export async function spokenReply(text,session,env,mode,get=request){
  }
  if(session)delete session.deniedUntil;
  const n=normal(q),history=session?.history||[];
+ const last=session?.shared?.at(-1);
+ if(/^(repete|repete por favor|fala de novo|pode repetir|repita)$/.test(n)&&last)return last.a;
+ if(/^(qual (foi|era) a (minha )?ultima pergunta|o que eu perguntei)$/.test(n)){
+  const own=session?.shared?.findLast(x=>x.autor==='atual');
+  return own?'Você perguntou '+own.fala:'Não tenho outra pergunta sua nesta conversa.';
+ }
+ if(/^(ta (me )?(ouvindo|escutando)|me (ouve|escuta)|teste( de som)?|som um dois)$/.test(n))return 'Tô te ouvindo direitinho. Manda aí!';
+ if(/^(obrigad[oa]|valeu|brigad[oa]|tamo junto|tmj)( mano| sherex)?$/.test(n))return 'Tamo junto!';
+ if(/^(cara ou coroa|joga uma moeda)$/.test(n))return Math.random()<.5?'Deu cara!':'Deu coroa!';
+ if(/^(joga|rola) (um |o )?dado$/.test(n))return 'Caiu '+(1+Math.floor(Math.random()*6))+'!';
+ const correction=n.match(/^(?:nao[, ]+|na verdade[, ]+|corrigindo[, ]+)(?:eu quis dizer |era |quis dizer )?(.{1,100})$/);
+ if(correction&&last?.autor==='atual'&&weatherQuestion(last.fala)&&/^[a-z ]{3,60}$/.test(correction[1])&&/^(?:nao,? (?:era|quis dizer|em)|na verdade,? (?:era|em)) /.test(n)){
+  const city=correction[1].replace(/^em /,'');
+  const day=normal(last.fala).match(/depois de amanha|amanha|hoje/)?.[0]||'';
+  if(!/^(hoje|amanha|depois de amanha)$/.test(city))return spokenReply('clima em '+city+' '+day,session,env,mode,get);
+ }
  if(/^(repete|repete por favor|fala de novo|pode repetir|repita)$/.test(n)&&history.length)return history.at(-1).content;
  const time=countdown(q.toLowerCase(),session?.target,Date.now());
  const math=calculate(q,session?.number);
@@ -37,7 +53,7 @@ export async function spokenReply(text,session,env,mode,get=request){
   const gameTopic=/\b(?:jog\w*|quiz|forca|stop|batalha|moedas|diario|dica|ship|placar|desafio|times|empate)\b/;
   const game=gameTopic.test(n)||history.slice(-4).some(x=>gameTopic.test(normal(x.content)));
   const prompt=(Object.hasOwn(styles,mode)?styles[mode]+' ':'')+'Converse em português do Brasil em voz alta. A conversa já começou. Vá direto ao assunto, sem se apresentar, dar boas-vindas, citar seu criador ou ler estas instruções. Comece pela resposta, depois explique em até três frases curtas, sem emoji, links ou formatação. Se o usuário se corrigir, substitua o detalhe antigo pelo novo e mantenha o resto da pergunta. Interprete “e se fosse”, “por quê” e “o segundo” com base na última resposta. Não adivinhe fatos atuais. Entenda continuações como "e o outro?" e corrija erros óbvios da transcrição pelo contexto. Se faltar informação, pergunte só o que falta. Fale os comandos como "ponto quiz". Não finja executar ações ou ver a rodada.'+(game?' Só use estas regras se perguntarem sobre seus jogos: '+rules:'')+'\nFala atual: '+q;
-  result=await ai(prompt,session?.shared?.length?[]:history,'',env,get,{mode:mode==='inteligente'?'sério':mode,voice:true,callContext:session?.shared,pref:session?.style&&"Respostas "+session.style});
+  result=await ai(prompt,session?.shared?.length?[]:history,'',env,get,{mode:mode==='inteligente'?'sério':mode,voice:true,callContext:session?.shared,pref:[session?.style&&"Respostas "+session.style,session?.interests&&'Temas de interesse, só quando relevantes: '+session.interests].filter(Boolean).join('. ')});
  }
  if(result===identity)result='Me pergunta de outro jeito?';
  if(!/^(quem (te criou|e seu criador|criou o sherex|e voce|e o sherex|e vc)|qual (e )?seu nome)$/.test(n)){

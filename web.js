@@ -691,6 +691,7 @@ const $ = s => document.querySelector(s);
         ['.soundboard', 'Escolha um dos 12 efeitos'],
         ['.call', 'Toque a gravação original do Sherex. Use .call silencio para entrar sem som'],
         ['.usherex', 'Toque o áudio curto “O app que tira print e grava tela” na call'],
+        ['.volumedj','Defina o volume das próximas músicas online de 10 a 100'],
         ['.playlist','Liste músicas favoritas'],
         ['.playlist tocar','Toque as favoritas em sequência na sua call'],
         ['.fontes','Veja as plataformas de música e vídeo compatíveis'],
@@ -753,6 +754,11 @@ const $ = s => document.querySelector(s);
         ['.divorciar', 'Desfaça a dupla'],
         ['.ship @A @B', 'Combine dois amigos'],
         ['.qi @A', 'Confira um resultado fictício'],
+        ['.impostor','Descubra quem não recebeu a palavra secreta'],
+        ['.karaoke','Cante na call e vote pelo número do participante'],
+        ['.adivinhemusica','Ouça a melodia e escolha o título em 45 segundos'],
+        ['.roast','Receba uma zoeira sobre você'],
+        ['.tribunal','Vote em um dilema com três veredictos'],
         ['.times 2', 'Divida sua call em equipes'],
         ['.batalha', 'Pedra, papel ou tesoura. Vence quem fizer dois pontos'],
         ['.expor', 'Receba uma fofoca fictícia'],
@@ -788,7 +794,9 @@ const $ = s => document.querySelector(s);
         ['.sorteio 30m Nitro','Sorteie um prêmio com botões de participação'],
         ['.protecao on','Ative a proteção contra spam e ataques coordenados'],
         ['.autocall on','Use sua call atual como entrada de salas temporárias'],
+        ['.afinidade','Veja a pontuação da sua dupla'],
         ['.dupla','Veja a afinidade e envie presentes com .dupla flor'],
+        ['.avaliar','Vote com 👍 ou 👎 ou escolha curta, detalhada ou exemplo'],
         ['.memoria','Estilo e temas recorrentes. Use .memoria on, off ou apagar'],
         ['.aovivo','Veja as lives detectadas neste canal'],
         ['.enquete Qual jogo? | Valorant | Minecraft','Abra uma votação de 24 horas com 2 a 10 opções'],
@@ -1482,7 +1490,7 @@ function drawStudio(){
   tag.textContent='ARCADE  /  6.0';
   heading.textContent=choose('Do lago ao dragão.','From pond to dragon.','Del lago al dragón.');
   details.textContent=choose('Você tem oito iscas por dia. Pesque sete espécies, junte moedas e alimente seu pet. Cada vitória também ajuda ele a evoluir.','Eight casts a day. Collect seven species, earn coins and feed your pet. Wins help it grow too.','Ocho intentos al día. Colecciona siete especies, gana monedas y alimenta a tu mascota. Cada victoria le ayuda a crecer.');
-  cmds('.pescaria','.aquario','.pet','.21');
+  cmds('.impostor','.karaoke','.adivinhemusica','.pescaria','.aquario','.pet','.21');
   const train=btn52(choose('Jogar 21 aqui','Play 21 here','Jugar 21 aquí')+'  ↗',()=>practice52(right));train.classList.add('link52');right.append(train);
   const link=ui52('a','link52',choose('Treinar na Arena','Try the Arena','Entrenar en la Arena')+' →');link.href='#jogos';right.append(link);
  }

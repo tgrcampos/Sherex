@@ -54,7 +54,7 @@ export function prepareTrack(item,resolve=playback){
  const ctrl=new AbortController();
  const request=item.arg.trim();
  const canonical=/https?:|spotify:/i.test(request)?request:request.replace(/\s+/g,' ').toLowerCase();
- const key=!item.options.saved&&!item.options.attachment&&item.scope&&JSON.stringify([item.scope,canonical]);
+ const key=!item.options.saved&&!item.options.attachment&&item.scope&&JSON.stringify([item.scope,canonical,item.options.djVolume||100]);
  const cached=key&&recentTracks.get(key);
  if(cached)return {ctrl,promise:Promise.resolve({track:cached.track,source:Readable.from(cached.blocks,{objectMode:false})})};
  const promise=resolve(item.arg,item.options,ctrl.signal).then(result=>{
@@ -492,7 +492,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
       if(sig.aborted||s.skip||s.stop||!interrupted(track,offset))break;
       if(attempt===2)throw Error('stream interrompido');
       if(!attempt)void notify('O áudio falhou. Retomando a mesma faixa em '+Math.floor(offset)+' s…').catch(()=>{});
-      const retry=await Promise.race([playback(arg,{saved:{track},offset},sig).catch(()=>null),aborted]);
+      const retry=await Promise.race([playback(arg,{saved:{track},offset,djVolume:options.djVolume},sig).catch(()=>null),aborted]);
       if(!retry||sig.aborted)throw Error('indisponível');
       resource=createAudioResource(retry.source,{inputType:StreamType.OggOpus});
       s.resource=resource;s.offset=offset;
@@ -604,6 +604,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     await entersState(player,A.Idle,cmd==='funk'?125000:40000);
    }
    if(conversation){
+    conversation.lastAt=Date.now();
     conversation.off?.();conversation.off=null;
     conversation.replying=false;conversation.interrupt=null;
     if(conversation.resume&&active()&&!s.queue.length&&Date.now()<conversation.until&&options.canListen?.()!==false){

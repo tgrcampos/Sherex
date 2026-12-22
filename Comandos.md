@@ -120,3 +120,13 @@ Use .velha @amigo e .conecta @amigo para desafiar alguém e .placar para consult
 - .resumocall • pede um resumo em voz alta enquanto o Sherex aguarda uma pergunta.
 - .ouvir sair • sai e limpa o contexto. Se o anfitrião sair, encerra a sessão.
 - Pode interromper a resposta falando, exceto em silencioso. Esse modo também transcreve as perguntas dos participantes, mas só responde ao ouvir Sherex.
+
+## Mais opções na 6.0
+
+- .impostor • 3 a 8 participantes. Cada um consulta seu papel em privado, dá uma pista e vota pelo número.
+- .karaoke • 2 a 8 cantores. Cantem na call e votem no chat em até 10 minutos. O organizador encerra a votação. O bot não grava nem avalia a voz.
+- .adivinhemusica • escolha o nome do trecho instrumental em 45 segundos, uma tentativa por pessoa.
+- .tribunal Quem atrasou paga a pizza? • enquete de 24 horas.
+- .roast • zoeira só com quem pediu. .afinidade mostra a dupla já formada.
+- .avaliar 👍 ou .avaliar 👎 • contagem no .diagnostico. .avaliar curta, detalhada ou exemplo muda seu estilo no chat e na próxima sessão de voz.
+- .volumedj 70 • quem gerencia o servidor pode escolher de 10 a 100 para novos pedidos online do player local. Não afeta o volume da fala, arquivos internos ou Lavalink.

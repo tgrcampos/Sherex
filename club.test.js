@@ -246,3 +246,15 @@ test('diretório do Discord exige a conta fundadora e responde em privado',async
  assert.equal(out[0].flags,64);assert.equal(out[0].embeds,undefined);
  await click('1');assert.equal(out[1].flags,64);assert.match(out[1].embeds[0].title,/6\.0/);assert.ok(out[1].embeds[0].description);
 });
+
+test('estilo, votos, volume, zoeira e tribunal respeitam os controles',async()=>{
+ assert.match(await cmd('.avaliar exemplo','876'),/com exemplos/);
+ assert.match(await cmd('.memoria','876'),/com exemplos/);
+ assert.match(await cmd('.avaliar 👍','876'),/Valeu/);
+ assert.match(await cmd('.avaliar 👎','876'),/30 segundos/);
+ assert.match(await cmd('.volumedj 20','876'),/gerencia/);
+ assert.match(await cmd('.roast @outro','876'),/voluntária/);
+ assert.match(await cmd('.tribunal','876'),/Use .tribunal/);
+ assert.match(await cmd('.memoria off','876'),/desligada/);
+ assert.match(await cmd('.avaliar curta','876'),/desligada/);
+});

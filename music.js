@@ -103,7 +103,7 @@ export async function playable(arg,signal,mode='all'){
  if(tokens.length===1&&!author&&norm(line.split('·')[0])!==norm(title))return;
  return candidate;
 }
-export async function trackStream(track,signal,offset=0){
+export async function trackStream(track,signal,offset=0,volume=100){
  let url=track.url,r;
  if(track.audius&&/^[a-zA-Z0-9_-]{3,32}$/.test(track.audius)){
   r=await fetch('https://api.audius.co/v1/tracks/'+track.audius+'/stream?app_name=Sherex',{signal});
@@ -129,14 +129,14 @@ export async function trackStream(track,signal,offset=0){
    let size=0;
    input.on('data',chunk=>{size+=chunk.length;if(size>45000000)input.destroy(Error('tamanho'))});
    await pipeline(input,createWriteStream(path,{mode:0o600}),{signal:AbortSignal.any([signal,AbortSignal.timeout(25000)])});
-   return transcode(null,signal,path,clear);
+   return transcode(null,signal,path,clear,offset,volume);
   }catch(e){await clear();throw e}
  }
- return transcode(input,signal,undefined,undefined,offset);
+ return transcode(input,signal,undefined,undefined,offset,volume);
 }
-export function transcode(input,signal,path,clear,offset=0){
+export function transcode(input,signal,path,clear,offset=0,volume=100){
  signal.throwIfAborted();
- const child=spawn(ffmpeg,['-nostdin','-loglevel','error','-protocol_whitelist',path?'file':'pipe',...(path?['-f','mov']:['-analyzeduration','300000','-probesize','131072']),'-threads','1','-i',path||'pipe:0',...(offset>0?['-ss',String(offset)]:[]),'-vn','-t','1200','-ar','48000','-ac','2','-c:a','libopus','-b:a','80k','-threads','1','-f','ogg','-page_duration','100000','pipe:1'],{windowsHide:true,stdio:['pipe','pipe','ignore']});
+ const child=spawn(ffmpeg,['-nostdin','-loglevel','error','-protocol_whitelist',path?'file':'pipe',...(path?['-f','mov']:['-analyzeduration','300000','-probesize','131072']),'-threads','1','-i',path||'pipe:0',...(offset>0?['-ss',String(offset)]:[]),'-vn',...(Number.isInteger(volume)&&volume>=10&&volume<100?['-af','volume='+(volume/100)]:[]),'-t','1200','-ar','48000','-ac','2','-c:a','libopus','-b:a','80k','-threads','1','-f','ogg','-page_duration','100000','pipe:1'],{windowsHide:true,stdio:['pipe','pipe','ignore']});
  const close=()=>{input?.destroy();if(child.exitCode===null)child.kill()};
  let size=0;
  input?.on('data',b=>{size+=b.length;if(size>90000000)close()});

@@ -26,7 +26,7 @@ export function warmRadio(){
  idleTimer.unref();
 }
 export function stopRadio(){clearTimeout(idleTimer);idle?.kill();idle=null}
-export function publicAudio(site,query,artist,signal,offset=0){
+export function publicAudio(site,query,artist,signal,offset=0,volume=100){
  const music=['ym','music'].includes(site);
  const yt=music||['video','yt'].includes(site);
  if(!installed||signal.aborted||active>=3||yt&&Date.now()<youtubeRetry)return Promise.resolve();
@@ -51,7 +51,7 @@ export function publicAudio(site,query,artist,signal,offset=0){
    if(!external&&(yt?!/^https:\/\/(?:www|music)\.youtube\.com\/watch\?v=[\w-]{11}$/.test(link):!linkSC.test(link))){stop();return}
    started=true;clearTimeout(timeout);
    const name=label(info.title)+' · '+(external?.label||(music?'YouTube Music':yt?'YouTube':'SoundCloud'))+'\n<'+link+'>';
-   const source=transcode(proc.stdout,signal,undefined,undefined,offset);
+   const source=transcode(proc.stdout,signal,undefined,undefined,offset,volume);
    source.once('close',stop);
    // A winning search must produce actual transcoded audio, not just metadata.
    const ready=setTimeout(()=>source.destroy(),6500);
@@ -79,10 +79,10 @@ export function publicAudio(site,query,artist,signal,offset=0){
  });
 }
 
-async function fastAudius(q,artist,signal){
+async function fastAudius(q,artist,signal,volume){
  const track=await playable(artist?q+' | '+artist:q,signal,'audius');
  if(!track)return;
- const source=await trackStream(track,signal);
+ const source=await trackStream(track,signal,0,volume);
  if(!source.readableLength)await new Promise((resolve,reject)=>{
   source.once('readable',resolve);
   source.once('close',reject);
@@ -92,7 +92,7 @@ async function fastAudius(q,artist,signal){
 }
 // Avoid starting a second extractor while the warm one is making progress.
 let searchWindow=3900;
-export async function firstAvailable(q,artist,reader,signal,extra=reader===publicAudio?fastAudius:null,preferYT=false){
+export async function firstAvailable(q,artist,reader,signal,extra=reader===publicAudio?fastAudius:null,preferYT=false,volume=100){
  const sites=preferYT?['ym','sc']:['sc','ym'];
  const startedAt=Date.now();
  if(extra)sites.push('audius');
@@ -110,7 +110,7 @@ export async function firstAvailable(q,artist,reader,signal,extra=reader===publi
   }
   const deadline=site==='audius'?setTimeout(()=>controllers[i].abort(),8500):null;
   try{
-   const r=await (site==='audius'?extra(q,artist,combined):reader(site,q,artist,combined));
+   const r=await (site==='audius'?extra(q,artist,combined,volume):reader(site,q,artist,combined,...(reader===publicAudio?[0,volume]:[])));
    if(!r||combined.aborted)throw Error('offline');
    return {r,i};
   }catch(e){if(i===0)release();controllers[i].abort();throw e}finally{clearTimeout(deadline)}
@@ -133,17 +133,19 @@ export function unavailable(arg){
 }
 
 export async function playback(arg,options,signal,reader=publicAudio){
+ const volume=options.djVolume||100;
+ const directRead=(...args)=>reader===publicAudio?reader(...args.slice(0,4),args[4]||0,volume):reader(...args);
  const saved=options.saved?.track||options.attachment;
  async function ordinary(track){
   if(!track||signal.aborted)return;
-  return {track,source:track.file?fileURLToPath(new URL('./'+track.file,import.meta.url)):await trackStream(track,signal,options.offset)};
+  return {track,source:track.file?fileURLToPath(new URL('./'+track.file,import.meta.url)):await trackStream(track,signal,options.offset,volume)};
  }
  if(saved?.publicLink){
   const link=saved.publicLink;
   const ext=mediaSource(link);
-  if(ext?.url)return reader(ext.site,ext.url,'',signal,options.offset);
+  if(ext?.url)return directRead(ext.site,ext.url,'',signal,options.offset);
   const data=input(link);
-  if(data?.y)return reader(/music\.youtube\.com/i.test(link)?'music':'video',data.y,'',signal,options.offset);
+  if(data?.y)return directRead(/music\.youtube\.com/i.test(link)?'music':'video',data.y,'',signal,options.offset);
   return;
  }
  if(saved)return ordinary(saved);
@@ -154,7 +156,7 @@ export async function playback(arg,options,signal,reader=publicAudio){
   if(!arg)return;
  }
  const ext=mediaSource(arg);
- if(ext?.url)return reader(ext.site,ext.url,'',signal,options.offset);
+ if(ext?.url)return directRead(ext.site,ext.url,'',signal,options.offset);
  const data=ext?{}:input(arg);
  if(!data)return;
  // Overlap extractor startup with title and Spotify lookup only when needed.
@@ -167,7 +169,7 @@ export async function playback(arg,options,signal,reader=publicAudio){
  }
  if(data.y){
   const credits=videoCredit(data.y,signal);
-  const original=await reader(/music\.youtube\.com/i.test(arg)?'music':'video',data.y,'',signal);
+  const original=await directRead(/music\.youtube\.com/i.test(arg)?'music':'video',data.y,'',signal);
   if(original||signal.aborted)return original;
   const verified=async p=>{
    const item=await p;
@@ -185,14 +187,14 @@ export async function playback(arg,options,signal,reader=publicAudio){
  const [q,who='']=title.split('·').map(x=>x.trim());
  const artist=who.split(',')[0].trim();
  const preferYT=/^(?:ytm|yt|youtube)\s+/i.test(arg);
- const sc=await firstAvailable(q,artist,reader,signal,undefined,preferYT);
+ const sc=await firstAvailable(q,artist,reader,signal,undefined,preferYT,volume);
  if(sc){
   if(data.y||ext||data.s)sc.track.alternate=true;
   if(artist){sc.track.artist=artist;sc.track.title=q}
  }
  if(sc||signal.aborted)return sc;
  if(!data.y&&!preferYT&&song?.y){
-  const yt=await reader('video',song.y,'',signal);
+  const yt=await directRead('video',song.y,'',signal);
   if(yt||signal.aborted)return yt;
  }
  const query=artist?q+' | '+artist:q;

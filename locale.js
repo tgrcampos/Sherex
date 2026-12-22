@@ -302,6 +302,14 @@ Abra uma votação de 24 horas com 2 a 10 opções|Start a 24-hour poll with 2 t
 Sorteie um prêmio com botões de participação|Run a giveaway with entry buttons|Crea un sorteo con botones de participación
 Ative a proteção contra spam e ataques coordenados|Enable anti-spam and coordinated attack protection|Activa la protección contra spam y ataques coordinados
 Use sua call atual como entrada de salas temporárias|Use your voice channel as the lobby for temporary rooms|Usa tu canal de voz como entrada para salas temporales
+Descubra quem não recebeu a palavra secreta|Find who did not receive the secret word|Descubre quién no recibió la palabra secreta
+Cante na call e vote pelo número do participante|Sing in voice chat and vote by number|Canta en la llamada y vota por número
+Ouça a melodia e escolha o título em 45 segundos|Listen and pick the title in 45 seconds|Escucha y elige el título en 45 segundos
+Receba uma zoeira sobre você|Get a playful roast|Recibe una broma sobre ti
+Vote em um dilema com três veredictos|Vote on a dilemma with three verdicts|Vota en un dilema con tres veredictos
+Veja a pontuação da sua dupla|Check your duo score|Consulta la puntuación de tu pareja
+Defina o volume das próximas músicas online de 10 a 100|Set the volume for upcoming online songs from 10 to 100|Elige el volumen de las próximas canciones en línea de 10 a 100
+Vote com 👍 ou 👎 ou escolha curta, detalhada ou exemplo|Vote 👍 or 👎 or choose curta, detalhada or exemplo|Vota 👍 o 👎 o elige curta, detalhada o exemplo
 Veja a afinidade e envie presentes com .dupla flor|See affinity and send gifts with .dupla flor|Consulta la afinidad y envía regalos con .dupla flor
 Consulte ou redefina seu estilo de resposta|Check or reset your reply style|Consulta o restablece el estilo de respuesta
 Desafie alguém no jogo da velha|Challenge someone to tic-tac-toe|Desafía a alguien al tres en raya
