@@ -1,3 +1,10 @@
+import {barge} from './call6.js';
+function finishGroup(s,live){
+ if(!live)return;
+ live.off?.();live.clear();
+ if(s.group===live)s.group=null;
+ if(!s.stop&&s.conn?.joinConfig&&!s.conn.joinConfig.selfDeaf)s.conn.rejoin({selfDeaf:true});
+}
 import {recommend} from './sources.js';
 import {nodeConfig,identifier,loadRemote,connectNode} from './lavalink.js';
 import {measure} from './release.js';
@@ -203,7 +210,7 @@ async function disconnect(s){
 }
 function end(s){
  if(s.stop)return;
- s.music?.abort();s.stop=true;s.warm?.load?.ctrl.abort();s.queue.length=0;s.capture?.abort();s.wake?.();
+ s.group?.signalCut?.();s.music?.abort();s.stop=true;s.warm?.load?.ctrl.abort();s.queue.length=0;s.capture?.abort();s.wake?.();
  s.player?.stop(true);
  s.remote?.destroy();if(s.conn&&s.conn.state.status!==V.Destroyed)s.conn.destroy();
 }
@@ -217,6 +224,12 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  if(isMi&&!room)return choices.length&&arg.startsWith('https:')?'Entre na call pra tocar o link.':searchLink(arg);
  if(!room||room.type!==ChannelType.GuildVoice)return 'Entra numa call de voz normal primeiro.';
  const id=m.guildId,running=sessions.get(id);
+ if(cmd==='resumocall'){
+  const live=running?.group;
+  if(!live||running.room!==room.id||!live.users.get(m.member.id)?.allowed())return 'Entre na conversa com .ouvir primeiro.';
+  if(!live.history.length)return 'Ainda não tenho papo suficiente pra resumir.';
+  return live.requestSummary?.(m.member.id)?'Vou resumir em voz alta.':'Aguarde o aviso de falar e tente de novo.';
+ }
  if(options.trackKey){
   if(!running?.song||running.room!==room.id||running.song.key!==options.trackKey)return 'Essa faixa já passou ou você está em outra call.';
   if(cmd==='alternar')cmd=running.paused?'continuar':'pausar';
@@ -275,7 +288,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  if(cmd==='parar'||cmd==='pular'){
   if(!running||running.room!==room.id||running.wake)return 'Nada tocando aqui.';
   if(running.music&&running.requester!==m.member.id&&room.members.some(x=>x.id===running.requester)&&!room.permissionsFor(m.member)?.has('ManageChannels'))return 'Só quem pediu ou gerencia a call pode interromper essa faixa.';
-  running.skip=true;running.music?.abort();running.capture?.abort();running.player?.stop(!!running.paused);return;
+  running.skip=true;running.group?.signalCut?.();running.music?.abort();running.capture?.abort();running.player?.stop(!!running.paused);return;
  }
  if(cmd==='sair'){
   if(!running||running.room!==room.id)return 'Não tô nessa sala.';
@@ -300,14 +313,18 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
   if(options.skipAnswer){
    if(live.host!==m.member.id&&live.current!==m.member.id)return 'Só quem perguntou ou abriu a conversa pode pular.';
    if(!live.replying||live.cut)return 'Não tem resposta tocando agora.';
-   live.cut=true;
+   live.cut=true;live.signalCut?.();
    running.player?.stop(true);
    return 'Resposta interrompida. Pode continuar a conversa.';
   }
   if(arg==='sair'){
-   if(live.host===m.member.id){running.skip=true;running.capture?.abort();running.player?.stop(true);running.group=null;return 'Sessão encerrada.'}
+   if(live.host===m.member.id){running.skip=true;live.signalCut?.();running.capture?.abort();running.player?.stop(true);running.group=null;return 'Sessão encerrada.'}
    if(!live.users.has(m.member.id))return 'Você não está em uma sessão.'
    live.leave(m.member.id);return 'Seu microfone saiu da sessão.';
+  }
+  if(options.callMode&&!arg&&live.host===m.member.id){
+   live.mode=options.callMode;
+   return 'Modo '+live.mode+' ativado para a próxima pergunta.';
   }
   if(arg)return 'A conversa já está aberta. Use .ouvir sem texto para entrar e faça sua pergunta em voz alta.';
   return live.join(m.member,options)?'Você entrou! Aguarde o aviso de falar. Use .ouvir sair para sair.':'Você já está na conversa. Uma pergunta por vez.';
@@ -352,7 +369,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    if(s.group?.host===v.id&&s.group.replying)s.player?.stop(true);
    s.group?.leave(v.id);
   }
-  if((s.speaker===v.id||s.group?.host===v.id)&&v.channelId!==room.id){s.capture?.abort();s.group=null}
+  if((s.speaker===v.id||s.group?.host===v.id)&&v.channelId!==room.id){s.group?.signalCut?.();s.capture?.abort();s.group=null}
   if(!humans())end(s);
  };
  m.client.on('voiceStateUpdate',change);
@@ -392,7 +409,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    const current=s.queue.shift();
    let {member,cmd,arg,synthesis,prepared,choices:clips,online:pool,notify,options,memberVoiceError,conversation}=current;
    current.prepared=current.synthesis=null;
-   if(cmd!=='play'&&member.voice.channelId!==room.id){if(conversation)s.group=null;continue;}
+   if(cmd!=='play'&&member.voice.channelId!==room.id){finishGroup(s,conversation);continue;}
    if(cmd!=='play'&&!conn)await local(cmd!=='ouvir');
    s.turn=(s.turn||0)+1;s.lastCommand=cmd;s.lastPart=false;
    if(cmd==='fala'&&!s.keepCall)s.stay=false;
@@ -503,7 +520,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    if(cmd==='ouvir'){
     s.capture=new AbortController();s.speaker=member.id;
     const capture=s.capture;
-    if(conversation){conversation.cut=false;conversation.replying=false;conversation.resume=false;conversation.current=conversation.initial?member.id:null;}
+    if(conversation){conversation.heardAt=0;conversation.cut=false;conversation.replying=false;conversation.resume=false;conversation.current=conversation.initial?member.id:null;}
     const valid=()=>!s.stop&&!s.skip&&!capture.signal.aborted&&(!conversation||Date.now()<conversation.until)&&options.canListen?.()!==false&&member.voice.channelId===room.id&&me.voice.channelId===room.id;
     try{
      if(conn.joinConfig.selfDeaf)conn.rejoin({selfDeaf:false});
@@ -522,20 +539,22 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      }
     }finally{
      if(speech&&valid())synthesis=startSpeech(speech,options);
-     if(!s.stop&&!conn.joinConfig.selfDeaf)conn.rejoin({selfDeaf:true});
+     if(!conversation&&!s.stop&&!conn.joinConfig.selfDeaf)conn.rejoin({selfDeaf:true});
     }
-    if(!speech||!valid()){s.group=null;if(conversation)void notify('Escuta encerrada. Use .ouvir para começar de novo.').catch(()=>{});continue;}
+    if(!speech||!valid()){finishGroup(s,conversation);if(conversation)void notify('Escuta encerrada. Use .ouvir para começar de novo.').catch(()=>{});continue;}
     await entersState(conn,V.Ready,12000);
-    if(!valid()){s.group=null;continue;}
+    if(!valid()){finishGroup(s,conversation);continue;}
     if(conversation){
      conversation.replying=true;
-     conversation.interrupt=()=>{conversation.cut=true;player.stop(true)};
+     conversation.cutWait=new Promise(resolve=>conversation.signalCut=resolve);
+     conversation.interrupt=()=>{conversation.cut=true;conversation.signalCut();player.stop(true)};
+     conversation.off=barge(conn.receiver,conversation,valid,conversation.interrupt);
     }
     void notify('🔊 '+speech).catch(()=>{});
-    if(!valid()){s.group=null;continue;}
+    if(!valid()){finishGroup(s,conversation);continue;}
    }
    let effect=cmd==='susto'?await (prepared??scare(id)):cmd==='custom'?await pickSound(env,id,[],false,arg):cmd==='meme'?await (prepared??nextMeme(id)):clips?.length?await instant(id,clips):null;
-   if(s.stop||s.skip||member.voice.channelId!==room.id)continue;
+   if(s.stop||s.skip||member.voice.channelId!==room.id){finishGroup(s,conversation);continue;}
    if(!effect&&cmd==='custom'){await notify('Este áudio saiu da coleção do servidor.');continue}
    if(!effect&&cmd==='meme'&&room.permissionsFor(member)?.has(P.UseSoundboard)&&room.permissionsFor(me)?.has(P.UseSoundboard)){
     pool.push(...await onlineSounds(m.guild));
@@ -561,10 +580,12 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    const prepare=part=>prepareSpeech(part,options);
    let next=synthesis?.first;
    for(let j=0;j<parts.length&&!conversation?.cut&&active();j++){
-    const ready=speech?await (next??prepare(parts[j])):null;
+    const pending=speech?(next??prepare(parts[j])):null;
+    const ready=conversation?await Promise.race([pending,conversation.cutWait]):await pending;
     if(!active()||conversation?.cut)break;
     if(ready?.error){
      if(conversation)conversation.resume=Date.now()<conversation.until&&!s.stop&&!s.skip;
+     if(conversation?.heardAt&&j===0)measure(id,'ouvir',conversation.heardAt,false);
      console.warn('Falha de síntese neural');
      if(notify)await notify('Não consegui gerar a voz agora.').catch(()=>{});
      else await memberVoiceError().catch(()=>{});
@@ -576,17 +597,19 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
     }
     player.play(speech||effect?.stream?createAudioResource(ready?.stream||speechStart(effect.stream),{inputType:StreamType.Raw,silencePaddingFrames:5}):createAudioResource(fileURLToPath(new URL('./'+file,import.meta.url)),{inputType:StreamType.OggOpus}));
     try{await entersState(player,A.Playing,6000)}catch(e){if(s.skip||conversation?.cut)break;if(conversation){player.stop(true);break}throw e}
+    if(conversation?.heardAt&&j===0&&active()&&!conversation.cut)measure(id,'ouvir',conversation.heardAt,true);
     if(!speech&&active())options.remember?.({cmd,arg,effect});
     if(cmd==='meme'&&active())warmUp(id);
     if(j+1<parts.length&&active())next=prepare(parts[j+1]);
     await entersState(player,A.Idle,cmd==='funk'?125000:40000);
    }
    if(conversation){
+    conversation.off?.();conversation.off=null;
     conversation.replying=false;conversation.interrupt=null;
     if(conversation.resume&&active()&&!s.queue.length&&Date.now()<conversation.until&&options.canListen?.()!==false){
      s.queue.push(current);
     }else{
-     s.group=null;conversation.users.clear();conversation.history=[];
+     finishGroup(s,conversation);
      await notify('Escuta encerrada. Use .ouvir para começar de novo.').catch(()=>{});
     }
    }
@@ -596,6 +619,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  }catch(e){
   if(!s.stop){console.warn('Voz: '+e.name);return 'Não consegui tocar o áudio. Confere as permissões da sala.';}
  }finally{
+  s.group?.off?.();s.group?.clear?.();
   m.client.off('voiceStateUpdate',change);if(s.closing)await s.closing;else end(s);sessions.delete(id);
  }
 }

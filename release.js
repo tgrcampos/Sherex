@@ -10,7 +10,7 @@ export function measure(g,type,start,ok){
 }
 export const failures=g=>(samples.get(g)||[]).map(x=>x.ok?0:1);
 export function performanceReport(g){
- return ['play','fala'].map(type=>{
+ return ['play','fala','ouvir'].map(type=>{
   const rows=(samples.get(g)||[]).filter(x=>x.type===type);
   const times=rows.filter(x=>x.ok).map(x=>x.ms).sort((a,b)=>a-b);
   return {type,count:rows.length,failed:rows.length-times.length,median:times.length?(times[Math.floor((times.length-1)/2)]+times[Math.floor(times.length/2)])/2:null};

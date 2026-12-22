@@ -365,3 +365,14 @@ main#topo{display:block;padding:0;scroll-margin:0}
 #codeOption summary{cursor:pointer;color:#c7ccff;font-weight:700;padding:12px 0}
 #codeOption{border-top:1px solid #ffffff18;padding-bottom:10px}
 #codeOption .steps{margin:12px 0}
+
+#studioNav{flex-wrap:wrap;justify-content:center}
+#mix52[data-view="3"] .scene52{background:linear-gradient(130deg,#171b30,#28284a);overflow:hidden}
+#mix52[data-view="3"] .scene52:before,#mix52[data-view="3"] .scene52:after{display:none}
+#mix52[data-view="3"] .hero52{width:100%;max-width:none;height:auto;aspect-ratio:auto;object-fit:contain;border-radius:0;box-shadow:none}
+.modes6{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.modes6 button{text-transform:capitalize;padding:8px 13px;border-radius:20px}
+.modes6 button[aria-pressed=true]{background:#83f1c4;color:#0f2130;border-color:transparent}
+.side52 .desc6{min-height:3.2em;color:#fff;margin:0}
+#mix52[data-view="3"] .cmds52 button:first-child{background:#5865f2;color:white}
+@media(max-width:720px){#mix52[data-view="3"] .scene52{min-height:0;aspect-ratio:1493/640}#studioNav{max-width:100%}}

@@ -681,7 +681,9 @@ const $ = s => document.querySelector(s);
         ['.sairresenha', 'Revogue a participação']
       ],
       'Voz': [
-        ['.ouvir', 'Inicie uma conversa de voz de até 5 minutos'],
+        ['.ouvir', 'Conversa por até 5 minutos. Experimente .ouvir gamer ou .ouvir debate'],
+        ['.podcast', 'Comece uma entrevista na call com .podcast tema'],
+        ['.resumocall', 'Ouça um resumo das perguntas e respostas da sessão'],
         ['.fala Salve, galera!', 'Leia um texto na call'],
         ['.voz', 'Voz do Sherex • .voz off revoga a autorização'],
         ['.volume 80', 'Ajuste sua voz neural de 10 a 100%'],
@@ -1394,25 +1396,48 @@ const btn52=(label,click)=>{const b=ui52('button','btn52',label);b.type='button'
 const pad52=n=>String(n).padStart(2,'0');
 const clock52=s=>Math.floor(s/60)+':'+pad52(Math.floor(s%60));
 const emote52=e=>'https://cdn.discordapp.com/emojis/'+e.id+'.webp?size=128&quality=lossless';
-let mood52='oi',icons52=[],tab52=0;
+let mood52='oi',icons52=[],tab52=3,mode6=0;
 function drawStudio(){
  const pane=$('#mix52'),nav=$('#studioNav');
  pane.querySelector('audio')?.pause();
  pane.replaceChildren();nav.replaceChildren();
  $('#studioTitle').textContent=choose('Estúdio do Sherex','Sherex Studio','Estudio de Sherex');
- const tabs=[choose('Reações','Reactions','Reacciones'),'DJ',choose('Jogos','Games','Juegos')];
+ const tabs=[choose('Reações','Reactions','Reacciones'),'DJ',choose('Jogos','Games','Juegos'),choose('Voz','Voice','Voz')];
  tabs.forEach((label,i)=>{
   const b=btn52(label,()=>{tab52=i;drawStudio();nav.children[i].focus({preventScroll:true})});
   b.setAttribute('aria-pressed',String(tab52===i));nav.append(b);
  });
  pane.dataset.view=tab52;
  const visual=ui52('div','scene52'),right=ui52('div','side52'),art=ui52('img','hero52');
- art.alt='';art.src=['/sherex-hero.png','/sherex-dj.png','/sherex-arcade.png'][tab52];
+ art.alt='';art.src=['/sherex-hero.png','/sherex-dj.png','/sherex-arcade.png','/som.png'][tab52];
  visual.append(art);pane.append(visual,right);
  const tag=ui52('small','cap52','SHEREX  /  0'+(tab52+1)),heading=ui52('h3'),details=ui52('p');
  right.append(tag,heading,details);
  const cmds=(...names)=>{const group=ui52('div','cmds52');for(const name of names)group.append(btn52(name,()=>copyCommand(name)));right.append(group)};
- if(tab52===0){
+ if(tab52===3){
+  const modes=[
+   ['resenha','Piada interna liberada. Qual foi a melhor da noite?','Inside jokes welcome. Best moment tonight?','¿Cuál fue el mejor momento de la noche?'],
+   ['inteligente','Uma resposta direta e um exemplo pra entender.','A straight answer with an example.','Una respuesta directa con un ejemplo.'],
+   ['gamer','Conta a jogada e pede uma estratégia pro time.','Describe the play for team advice.','Cuenta la jugada y pide una estrategia.'],
+   ['debate','Dois lados da questão e uma pergunta pra turma.','Two sides and one question for the group.','Dos posturas y una pregunta para el grupo.'],
+   ['narrador','Conta o lance e ouve a narração esportiva.','Describe the play for live commentary.','Cuenta la jugada para oír la narración.'],
+   ['fofoca','Invente uma novela absurda com a galera.','Invent a wild fictional story together.','Inventa una historia absurda con tus amigos.'],
+   ['podcast','Uma entrevista que segue o fio das respostas.','An interview based on your answers.','Una entrevista basada en tus respuestas.'],
+   ['silencioso','Transcreve a fala, mas só responde ao ouvir Sherex.','Transcribes speech, only answers to Sherex.','Transcribe la voz y solo responde al oír Sherex.']
+  ];
+  tag.textContent='SHEREX  /  6.0';
+  heading.textContent=choose('Qual é o clima da call?','What’s the vibe?','¿Qué ambiente quieres?');
+  details.textContent=choose('Entre com Participar. Até 5 min de contexto em grupo.','Join via Participar. Up to 5 min of group context.','Entra con Participar. Hasta 5 min de contexto compartido.');
+  const grid=ui52('div','modes6'),desc=ui52('p','desc6'),copy=btn52('',()=>copyCommand(mode6===6?'.podcast':'.ouvir '+modes[mode6][0]));
+  desc.setAttribute('aria-live','polite');
+  function pick(i){
+   mode6=i;desc.textContent=choose(...modes[i].slice(1));
+   copy.textContent=choose('Copiar ','Copy ','Copiar ')+(i===6?'.podcast':'.ouvir '+modes[i][0]);
+   Array.from(grid.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  }
+  modes.forEach(([name],i)=>grid.append(btn52(name,()=>pick(i))));
+  pick(mode6);right.append(grid,desc);cmds('.resumocall','.ouvir sair');right.lastChild.prepend(copy);
+ }else if(tab52===0){
   const face=icons52.find(x=>x.name===mood52)||icons52[0];
   if(!face){
    heading.textContent=choose('Qual é a sua vibe?','What’s your vibe?','¿Cómo estás hoy?');
@@ -1438,7 +1463,7 @@ function drawStudio(){
    select(other[Math.floor(Math.random()*other.length)]||face);
   }));
  }else if(tab52===1){
-  tag.textContent='SHEREX DJ  /  5.2';
+  tag.textContent='SHEREX DJ  /  6.0';
   heading.textContent=choose('A fila é da galera.','Your crew, your queue.','La fila es de todos.');
   details.textContent=choose('Peça uma faixa com .play, salve com .favoritar e toque sua seleção inteira com .playlist tocar.','Request a track with .play, save it with .favoritar and play your picks with .playlist tocar.','Pide un tema con .play, guárdalo con .favoritar y toca tu lista con .playlist tocar.');
   const audio=ui52('audio'),player=ui52('div','preview52'),wave=ui52('input'),time=ui52('span','','0:00');
@@ -1454,7 +1479,7 @@ function drawStudio(){
   cmds('.play ','.playlist tocar');
   const link=ui52('a','',choose('Abrir painel','Open dashboard','Abrir panel')+' ↗');link.href='#painel';right.lastChild.append(link);
  }else{
-  tag.textContent='ARCADE  /  5.2';
+  tag.textContent='ARCADE  /  6.0';
   heading.textContent=choose('Do lago ao dragão.','From pond to dragon.','Del lago al dragón.');
   details.textContent=choose('Você tem oito iscas por dia. Pesque sete espécies, junte moedas e alimente seu pet. Cada vitória também ajuda ele a evoluir.','Eight casts a day. Collect seven species, earn coins and feed your pet. Wins help it grow too.','Ocho intentos al día. Colecciona siete especies, gana monedas y alimenta a tu mascota. Cada victoria le ayuda a crecer.');
   cmds('.pescaria','.aquario','.pet','.21');

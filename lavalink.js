@@ -58,7 +58,7 @@ export async function connectNode(guild,room,signal,config=nodeConfig(),Socket,r
  Socket??=(await import('ws')).default;
  signal.throwIfAborted();
  const id=guild.id,userId=guild.members.me.id;
- const ws=new Socket(config.origin.replace(/^https:/,'wss:')+'/v4/websocket',{headers:{Authorization:config.password,'User-Id':userId,'Client-Name':'Sherex/5.2'},handshakeTimeout:2500,followRedirects:false,maxPayload:1048576});
+ const ws=new Socket(config.origin.replace(/^https:/,'wss:')+'/v4/websocket',{headers:{Authorization:config.password,'User-Id':userId,'Client-Name':'Sherex/6.0'},handshakeTimeout:2500,followRedirects:false,maxPayload:1048576});
  let adapter,session,voice,active,closed=false,joined=false;
  const lifetime=new AbortController();
  const deadline=AbortSignal.any([signal,lifetime.signal,AbortSignal.timeout(5000)]);

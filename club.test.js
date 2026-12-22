@@ -244,5 +244,5 @@ test('diretório do Discord exige a conta fundadora e responde em privado',async
  const click=id=>events.interactionCreate({isButton:()=>true,customId:'sx:servers-0',user:{id},guildId:'33',reply:async p=>out.push(p)});
  await click('2');
  assert.equal(out[0].flags,64);assert.equal(out[0].embeds,undefined);
- await click('1');assert.equal(out[1].flags,64);assert.match(out[1].embeds[0].title,/5\.2/);assert.ok(out[1].embeds[0].description);
+ await click('1');assert.equal(out[1].flags,64);assert.match(out[1].embeds[0].title,/6\.0/);assert.ok(out[1].embeds[0].description);
 });

@@ -1,4 +1,4 @@
-# Sherex 5.2 • Música com Lavalink opcional
+# Sherex 6.0 • Música com Lavalink opcional
 
 O Bot-Hosting continua executando o bot, o site e a fila. Sem configuração, o player atual toca tudo e nenhuma busca é enviada ao Lavalink.
 

@@ -112,3 +112,11 @@ Argumentos obrigatórios usam `< >` e opcionais usam `[ ]`. Veja os exemplos com
 ## Atalhos de chat
 
 Use .velha @amigo e .conecta @amigo para desafiar alguém e .placar para consultar a Arena. Na call, use .agora e .misturar. Use .help ou .comandos para abrir a ajuda, .buscar para pesquisar e .pararconversa para encerrar o papo. .desmutar equivale a .unmute e .conquista aceita o número do card. O fundador pode consultar .restaurar.
+
+## Voz 6.0
+
+- .ouvir [modo] [pergunta] • resenha, inteligente, gamer, narrador, debate, fofoca, podcast ou silencioso. Quem iniciou pode mudar o modo com .ouvir gamer, por exemplo.
+- .podcast [tema] • abre a entrevista.
+- .resumocall • pede um resumo em voz alta enquanto o Sherex aguarda uma pergunta.
+- .ouvir sair • sai e limpa o contexto. Se o anfitrião sair, encerra a sessão.
+- Pode interromper a resposta falando, exceto em silencioso. Esse modo também transcreve as perguntas dos participantes, mas só responde ao ouvir Sherex.

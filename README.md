@@ -16,6 +16,10 @@
   <a href="https://sherex-rgk.apps.bot-hosting.cloud/#jogos"><img src="./sherex-arcade.png" alt="Sherex Arcade" width="154"></a>
 </p>
 
+## Sherex 6.0 • Conversa na call
+
+Use **.ouvir gamer** para abrir uma sessão, **.podcast** para começar uma entrevista e **.resumocall** para recapitular em voz alta. Cada pessoa entra com Participar e sai com **.ouvir sair**. Até cinco minutos, uma pergunta por vez. Todos na sala ouvem as respostas. O contexto das últimas seis trocas é usado pelo grupo e limpo quando um participante sai. O bot não salva as gravações. A transcrição na nuvem inclui o modo silencioso.
+
 ## [Novidades da 5.2](https://sherex-rgk.apps.bot-hosting.cloud/#studio)
 
 Escolha a sua reação do Sherex, ouça a voz do bot e conheça o Arcade no Estúdio. O painel privado tem uma aba de DJ para quem está na mesma call e outra de desempenho. A mediana usa pedidos bem-sucedidos entre as últimas 64 tentativas de música e fala do servidor, em memória até o reinício. O tempo de preparação de músicas que já estavam na fila pode ser menor.

@@ -1,3 +1,4 @@
+import {turn as respondTurn} from './call6.js';
 import {nextSpeaker} from './voice-group.js';
 import {spokenReply} from './conversa-voz.js';
 import Opus from 'opusscript';
@@ -48,10 +49,11 @@ export async function capture(input,signal,valid,session){
 export async function answer(receiver,id,signal,notify,valid,env,mode,session){
  if(!session?.users||!valid())return;
  if(session.initial){
+  session.heardAt=Date.now();
   const q=session.initial;session.initial='';
   const profile=session.users.get(id);
   if(!profile?.allowed())return;
-  const result=await spokenReply(q,profile,env,mode);
+  const result=await respondTurn(session,id,q,(line,p)=>spokenReply(line,p,env,session.mode||mode));
   if(valid()&&profile.allowed()){session.resume=true;return result}
   return;
  }
@@ -65,12 +67,14 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
   if(!turn)return;
   session.current=turn.id;
   const active=()=>valid()&&!signal.aborted&&session.users.get(turn.id)===turn.profile&&turn.profile.allowed();
-  const pcm=await capture(turn.input,signal,active,session);
-  if(!pcm||!active())continue;
+  const pcm=turn.summary?null:await capture(turn.input,signal,active,session);
+  if((!turn.summary&&!pcm)||!active())continue;
+  session.heardAt=Date.now();
   announced=false;
   void Promise.resolve(notify('Preparando a resposta…')).catch(()=>{});
-  const text=await transcribe(pcm,env,(url,params,opts)=>request(url,params,{...opts,signal}));
+  const text=turn.summary?'resumo da call':await transcribe(pcm,env,(url,params,opts)=>request(url,params,{...opts,signal}));
   if(!active())continue;
+  if(!turn.summary&&session.mode==='silencioso'&&!/^(parar|encerrar|parar de ouvir)[.! ]*$/i.test(text)&&!/\b(?:shere[xk]|xerex|chere[xk])\b/i.test(text))continue;
   if(!text||/\d{7,}|https?:|@/i.test(text)){
    session.resume=true;
    return text?'Repete a pergunta sem dados pessoais, por favor.':'Não peguei bem. Pode repetir?';
@@ -79,8 +83,8 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
    if(turn.id===id)return;
    session.leave(turn.id);continue;
   }
-  const result=await spokenReply(text,turn.profile,env,turn.profile.mode||mode);
-  if(!active())continue;
+  const result=await respondTurn(session,turn.id,text,(line,p)=>spokenReply(line,p,env,session.mode||p.mode||mode));
+  if(!active()||!result)continue;
   session.resume=true;
   return result;
  }

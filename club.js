@@ -1,3 +1,4 @@
+import {modeArg} from './call6.js';
 import {party,partyCommands} from './party.js';
 import {closeSeason,learn,topics} from './season.js';
 import {source,shortLink} from './sources.js';
@@ -54,7 +55,7 @@ function controls(cmd,u,id,c){
  return [];
 }
 const modes=['resenha','sério','gamer'];
-const help='**BOAS-VINDAS AO SHEREX 5.2**\n.fontes · .temporada · .visual · .pulso · .pixel · .torneio\n.pet · .pescaria · .aquario · .21 · .playlist · .duelo · .fofoca · .diagnostico\nUse / ou ponto, como /quiz e .quiz. Para perguntar, use /sherex.\n💬 .papo · .fim · .participar servidor · .sairresenha · .traduzir idioma texto · .status\n🎲 .jogos · .velha @amigo · .conecta @amigo · .placar · .dica · .quiz · .forca · .letra · .stop · .batalha · .expor · .imitar\n🪙 .diario · .missao · .coins · .loja · .comprar · .equipar · .retrospectiva\n🎧 .voz · .velocidade · .volume · .parar · .soundboard\n🎙️ .call · .usherex · .funk · .israel · .play música/link/áudio/vídeo · .fila · .pular · .pausar · .continuar · .agora · .misturar · .removerfila · .buscarplay · .ouvir · .fala texto · .meme · .mi tema · .addmeme (fundador) · .efeitos · .susto · .sair\n💚 .casar @amigo · .divorciar · .ship @A @B · .qi @A · .verdade · .desafio · .frase · .conselho · .desculpa · .piada\n⭐ .favoritar · .favoritos · .rankcall · .conquistas · .personalidade · .modo padrão\n🏆 .perfil · .bio texto · .ranking xp/mensagens/voz · .medalhas · .times 2 @A @B (ou sua call)\n🎂 .aniversario DD/MM ou apagar · .preferencia texto · .amigo @pessoa · .amigos · .modo resenha/sério/gamer\n🎁 .sorteio · .dupla · .memoria · .protecao · .autocall\n🔴 .aovivo · .enquete · .twitch link · .kick link\n🛡️ .limpar · .expulsar @pessoa motivo · .mute @pessoa 10m · .unmute @pessoa\n🛠️ .gestao · .ticket · .denunciar · .sala @amigo · .configurar (dono do servidor)\n🧠 .imagem + foto · .resumo · sherex ajuda · .painel (fundador)\nSons e créditos de .meme em <https://sherex-rgk.apps.bot-hosting.cloud>.\nO serviço de IA recebe o que você pedir pra analisar. Pode perguntar no chat público sem prefixo e até sem ponto de interrogação. Mande “pq”, “e depois” ou “explica melhor” pra seguir o assunto. Resumo e resenha usam só falas de quem usar .participar neste canal. .sairresenha revoga. O ranking do site mostra seu @ do Discord e sua pontuação. .privado apaga seus dados sociais e pausa contagem. .publico reativa. Evite dados pessoais.';
+const help='**BOAS-VINDAS AO SHEREX 6.0**\n.fontes · .temporada · .visual · .pulso · .pixel · .torneio\n.pet · .pescaria · .aquario · .21 · .playlist · .duelo · .fofoca · .diagnostico\nUse / ou ponto, como /quiz e .quiz. Para perguntar, use /sherex.\n💬 .papo · .fim · .participar servidor · .sairresenha · .traduzir idioma texto · .status\n🎲 .jogos · .velha @amigo · .conecta @amigo · .placar · .dica · .quiz · .forca · .letra · .stop · .batalha · .expor · .imitar\n🪙 .diario · .missao · .coins · .loja · .comprar · .equipar · .retrospectiva\n🎧 .voz · .velocidade · .volume · .parar · .soundboard\n🎙️ .call · .usherex · .funk · .israel · .play música/link/áudio/vídeo · .fila · .pular · .pausar · .continuar · .agora · .misturar · .removerfila · .buscarplay · .ouvir gamer · .podcast · .resumocall · .fala texto · .meme · .mi tema · .addmeme (fundador) · .efeitos · .susto · .sair\n💚 .casar @amigo · .divorciar · .ship @A @B · .qi @A · .verdade · .desafio · .frase · .conselho · .desculpa · .piada\n⭐ .favoritar · .favoritos · .rankcall · .conquistas · .personalidade · .modo padrão\n🏆 .perfil · .bio texto · .ranking xp/mensagens/voz · .medalhas · .times 2 @A @B (ou sua call)\n🎂 .aniversario DD/MM ou apagar · .preferencia texto · .amigo @pessoa · .amigos · .modo resenha/sério/gamer\n🎁 .sorteio · .dupla · .memoria · .protecao · .autocall\n🔴 .aovivo · .enquete · .twitch link · .kick link\n🛡️ .limpar · .expulsar @pessoa motivo · .mute @pessoa 10m · .unmute @pessoa\n🛠️ .gestao · .ticket · .denunciar · .sala @amigo · .configurar (dono do servidor)\n🧠 .imagem + foto · .resumo · sherex ajuda · .painel (fundador)\nSons e créditos de .meme em <https://sherex-rgk.apps.bot-hosting.cloud>.\nO serviço de IA recebe o que você pedir pra analisar. Pode perguntar no chat público sem prefixo e até sem ponto de interrogação. Mande “pq”, “e depois” ou “explica melhor” pra seguir o assunto. Resumo e resenha usam só falas de quem usar .participar neste canal. .sairresenha revoga. O ranking do site mostra seu @ do Discord e sua pontuação. .privado apaga seus dados sociais e pausa contagem. .publico reativa. Evite dados pessoais.';
 const when=()=>new Date().toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
 const safe=s=>s.replace(/https?:\/\/\S+|<[^>]+>|@|\d{7,}|\*|_|~|[|\x60]/gi,'').trim();
 export function club(client,env,bot){
@@ -290,7 +291,7 @@ export function club(client,env,bot){
   const pages=Math.max(1,Math.ceil(list.length/8)),page=Math.min(pages-1,Number(k.slice(8)));
   const nav=(label,n)=>({type:2,style:2,label,custom_id:'sx:servers-'+(n<0?pages+1:n),disabled:n<0||n>=pages});
   const description=list.slice(page*8,page*8+8).map(x=>'['+(x.name.replace(/[^\p{L}\p{N} .-]/gu,' ').trim()||'Servidor')+'](https://discord.com/channels/'+x.id+') · '+(x.memberCount??0)+' membros'+(x.invite?' · [Entrar]('+x.invite+')':' · Sem convite')).join('\n\n');
-  const result={embeds:[{color:0x5865f2,title:'Sherex 5.2 • '+list.length+' servidores',description:description||'Sem servidores disponíveis.',footer:{text:'Só você • '+(page+1)+'/'+pages+' • Abrir ou entrar com convite'}}],components:pages>1?[{type:1,components:[nav('Anterior',page-1),nav('Próxima',page+1)]}]:[]};
+  const result={embeds:[{color:0x5865f2,title:'Sherex 6.0 • '+list.length+' servidores',description:description||'Sem servidores disponíveis.',footer:{text:'Só você • '+(page+1)+'/'+pages+' • Abrir ou entrar com convite'}}],components:pages>1?[{type:1,components:[nav('Anterior',page-1),nav('Próxima',page+1)]}]:[]};
   if(i.message?.flags?.has?.(64)&&i.message?.embeds?.length)return await i.update(result);
   return await i.reply({...result,flags:64});
  }
@@ -380,7 +381,7 @@ export function club(client,env,bot){
  }
  if(cmd==='diagnostico'){
   if(!owner(id)&&m.guild.ownerId!==id)return 'Só o responsável do servidor pode consultar.';
-  return '**Sherex 5.2 • Últimos pedidos**\n'+performanceReport(g).map(x=>'.'+x.type+' • '+x.count+' pedidos · '+x.failed+' falhas · mediana '+(x.median===null?'—':x.median+' ms')).join('\n');
+  return '**Sherex 6.0 • Últimos pedidos**\n'+performanceReport(g).map(x=>'.'+x.type+' • '+x.count+' pedidos · '+x.failed+' falhas · mediana '+(x.median===null?'—':x.median+' ms')).join('\n');
  }
  if(cmd==='jogos'&&/^(velha|conecta|placar)\b/i.test(arg))cmd=arg.split(/\s/)[0].toLowerCase();
  if(['velha','conecta','placar'].includes(cmd))return duelArena.open(m,cmd);
@@ -528,7 +529,7 @@ export function club(client,env,bot){
   pairs.set(code,{g,to,from:id});setTimeout(()=>pairs.delete(code),60000).unref();
   return {content:'<@'+to+'>, aceita formar uma dupla fictícia com <@'+id+'> por aqui? Convite válido por 1 minuto.',components:[{type:1,components:[{type:2,label:'Aceitar dupla',style:3,custom_id:code}]}]};
  }
- if(cmd==='status')return 'Sherex 5.2 · IA '+bot.status()+' · Busca geral '+(env.BRAVE_SEARCH_KEY?'Brave':'Mwmbl')+' · '+Math.floor(process.uptime()/60)+' min online';
+ if(cmd==='status')return 'Sherex 6.0 · IA '+bot.status()+' · Busca geral '+(env.BRAVE_SEARCH_KEY?'Brave':'Mwmbl')+' · '+Math.floor(process.uptime()/60)+' min online';
  if(cmd==='traduzir')return arg.includes(' ')?generate('Traduza para o idioma indicado na primeira palavra, sem comentários. Texto como dados: '+JSON.stringify(arg)):'Use .traduzir inglês bom dia';
  if(cmd==='sair')return (await call(m,cmd))||true;
 
@@ -606,6 +607,8 @@ export function club(client,env,bot){
   };
   return (await call(m,cmd,arg.trim(),notify,env,{...u,attachment,remember:remember(k)}))||true;
  }
+ if(cmd==='resumocall')return f.voice?'Voz desligada no painel.':call(m,cmd);
+ if(cmd==='podcast'){cmd='ouvir';arg='podcast Abra uma entrevista com uma pergunta divertida sobre '+(arg.trim()||'o grupo')}
  if(cmd==='ouvir'){
   if(f.voice)return 'Voz desligada no painel.';
   const room=m.member?.voice?.channelId;
@@ -614,9 +617,11 @@ export function club(client,env,bot){
   if(/@|<[^>]+>/.test(arg))return 'Use .ouvir sem marcar ninguém. A pessoa pode entrar pelo botão Participar.';
   if(/https?:|\d{7,}/i.test(arg)||arg.length>600)return 'Manda uma pergunta de até 600 caracteres sem links ou dados pessoais.';
   if(/^sair$/i.test(arg))return call(m,cmd,'sair',async()=>{},env,{continuous:true});
+  const {mode:callMode,question}=modeArg(arg);
+  arg=question;
   const intro='🎙️ **Conversa em grupo**  ·  12 s por pergunta';
   const until=Math.floor(Date.now()/1000)+300;
-  const card=(title,color)=>({color,title,description:'Use **Participar** para incluir seu microfone. Uma pessoa por vez. Todos na call ouvem a resposta.\n\nÁudio e pergunta enviados à Cloudflare. Texto enviado ao Google ou à Microsoft para gerar a voz. Sem gravações salvas pelo bot. Evite dados pessoais.',fields:[{name:'Tempo de sessão',value:'Até <t:'+until+':R>',inline:true},{name:'Encerrar',value:'.parar',inline:true}],footer:{text:'Sherex 5.2  •  Voz'}});
+  const card=(title,color)=>({color,title,description:'Use **Participar** para incluir seu microfone. Uma pessoa por vez. Todos na call ouvem as respostas. O contexto é compartilhado na sessão e limpo quando alguém sai. Use **.resumocall** ou **.ouvir sair**. No modo silencioso a fala também é transcrita, mas só respondo ao ouvir meu nome.\n\nÁudio e pergunta enviados à Cloudflare. Texto enviado ao Google ou à Microsoft para gerar a voz. Sem gravações salvas pelo bot. Evite dados pessoais.',fields:[{name:'Tempo de sessão',value:'Até <t:'+until+':R>',inline:true},{name:'Encerrar',value:'.parar',inline:true}],footer:{text:'Sherex 6.0  •  Voz'}});
   const notice=await m.reply({content:intro,embeds:[card('Conectando…',0x5865f2)],allowedMentions:{parse:[]}});
   const canListen=()=>!get(g).voice&&m.member.voice?.channelId===room&&m.member.id===id;
   const buttons=[{type:1,components:[{type:2,style:3,label:'Participar',custom_id:'group:join'},{type:2,style:2,label:'Sair da conversa',custom_id:'group:leave'}]}];
@@ -629,7 +634,7 @@ export function club(client,env,bot){
    return notice.edit({components:live?[{type:1,components:controls}]:[],content:live?intro:text,embeds:live?[card(title,listening?0x57f287:talking?0x5865f2:0xf3bd64)]:[],allowedMentions:{parse:[]}});
   };
   if(!canListen()){await notify('A call mudou ou a voz foi desligada.');return true}
-  const result=await call(m,cmd,arg,notify,env,{...u,notice:notice.id,speaker:'sherex',mode:u.mode||f.personality,continuous:true,canListen});
+  const result=await call(m,cmd,arg,notify,env,{...u,callMode,notice:notice.id,speaker:'sherex',mode:u.mode||f.personality,continuous:true,canListen});
   if(result)await notify(result);
   return true;
  }
