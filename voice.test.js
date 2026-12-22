@@ -352,3 +352,26 @@ test('ouvir reproduz todos os trechos mesmo com microfone aberto',async()=>{
  assert.ok(attached.length>=2);assert.ok(attached.every(n=>n===0));
  assert.equal(global.synthesized.join(' '),text);assert.equal(turns,2);
 });
+
+test('texto de reserva fica restrito ao autor e ao cartão da sessão',async()=>{
+ const guild={id:'7711',members:{me:{voice:{channelId:'2'}}}};
+ const room={id:'2',type:2,permissionsFor:()=>({has:()=>true}),members:[{user:{bot:false}}]};
+ const m={guildId:guild.id,guild,client:new EventEmitter(),member:{id:'a',voice:{channelId:'2',channel:room}}};
+ const other={...m,member:{...m.member,id:'b'}};
+ global.conn=Object.assign(new EventEmitter(),{state:{status:1},joinConfig:{selfDeaf:false},rejoin(x){this.joinConfig=x},subscribe(){},destroy(){this.state.status=2}});
+ global.player=Object.assign(new EventEmitter(),{stop(){}});
+ global.ready=Promise.resolve();global.idleGate=null;
+ global.voiceAnswer=async(receiver,id,signal,notify,valid,env,mode,session)=>{
+  session.users.get(id).fallback='resposta pessoal';
+  session.join(other.member,{});
+  return new Promise(resolve=>signal.addEventListener('abort',()=>resolve()));
+ };
+ const env={CF_ACCOUNT_ID:'x',CF_API_TOKEN:'x'},notify=async()=>{};
+ const job=call(m,'ouvir','',notify,env,{continuous:true,notice:'ok'});
+ await new Promise(setImmediate);
+ const read=(who,card)=>call(who,'ouvir','',notify,env,{joinOnly:card,readAnswer:true});
+ assert.equal(await read(m,'ok'),'resposta pessoal');
+ assert.notEqual(await read(other,'ok'),'resposta pessoal');
+ assert.notEqual(await read(m,'antigo'),'resposta pessoal');
+ await call(m,'sair');await job;
+});

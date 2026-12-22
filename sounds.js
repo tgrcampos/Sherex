@@ -92,30 +92,43 @@ export async function natural(text,options={}){
   }
  }
  if(options.preview)throw Error('prévia sem chave');
- const edge=async()=>{
+ const edgeRaw=async()=>{
  const {EdgeTTS}=await import('@andresaya/edge-tts');
  const speed=voiceRate(options);
  const {audio}=await new EdgeTTS().generate(clean,voice,{rate:(speed>0?'+':'')+speed+'%',pitch:'+0Hz',timeout:5500,signal:AbortSignal.timeout(7500)});
  if(!audio?.length||audio.length>600000)throw Error('áudio');
  try{return await formatVoice(Buffer.from(audio),{velocidade:100},'mp3')}catch{return soften(await decode(audio,26))}
  };
+ const edge=async()=>{
+  if(Date.now()<edgeAt)throw Error('HTTP 429');
+  try{return await edgeRaw()}catch(err){
+   if(Number(err.status)===429||/\b429\b/.test(err.message)){
+    edgeAt=Date.now()+15000;
+    throw Error('HTTP 429');
+   }
+   throw err;
+  }
+ };
  const choice=options.voiceTurn;
  if(choice?.engine==='edge')return edge();
- if(choice?.engine==='gemini')return geminiTTS(clean,options);
+ if(choice?.engine==='gemini'&&Date.now()>=resumeAt)return geminiTTS(clean,options).catch(err=>{
+  if(err.message==='HTTP 429')resumeAt=Date.now()+60000;
+  throw err;
+ });
  if(!process.env.GEMINI_API_KEY||Date.now()<resumeAt){
   const pcm=await edge();if(choice)choice.engine='edge';return pcm;
  }
  let timer;
  const primary=geminiTTS(clean,options).catch(err=>{
   // A slow request must not disable the next clause. Back off for explicit limits only.
-  if(err.message==='HTTP 429')resumeAt=Date.now()+300000;
+  if(err.message==='HTTP 429')resumeAt=Date.now()+60000;
   else if(/^HTTP (400|401|403|404)$/.test(err.message))resumeAt=Date.now()+30000;
   throw err;
  });
  const backup=new Promise((resolve,reject)=>{
    let started=false;
    function start(){if(!started){started=true;edge().then(resolve,reject)}}
-   timer=setTimeout(start,140);
+   if(Date.now()>=edgeAt)timer=setTimeout(start,140);
    primary.catch(start);
  });
  try{
@@ -124,7 +137,7 @@ export async function natural(text,options={}){
   return pcm;
  }finally{clearTimeout(timer)}
 }
-let resumeAt=0;
+let resumeAt=0,edgeAt=0;
 const cache=new Map();
 function storeSpeech(key,pcm){
  if(cache.size>=3&&!cache.has(key))cache.delete(cache.keys().next().value);

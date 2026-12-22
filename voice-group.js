@@ -17,7 +17,7 @@ export function group(member,options,initial){
    if(!users.delete(id))return;
    session.revision++;session.history=[];delete session.lastLine;delete session.lastAt;
    for(const p of users.values()){
-    p.history=[];delete p.shared;delete p.number;delete p.target;delete p.city;
+    p.history=[];delete p.fallback;delete p.shared;delete p.number;delete p.target;delete p.city;
    }
    if(session.next?.id===id){clearTimeout(session.next.expire);session.next.input.destroy();session.next=null}
    if(session.current===id)session.interrupt?.();

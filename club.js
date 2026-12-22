@@ -209,13 +209,13 @@ export function club(client,env,bot){
   if(f.fun||f.pause||get(key(i.guildId,i.user.id)).hidden)return i.reply({content:'Jogos pausados ou perfil privado.',flags:64}).catch(()=>{});
   return rodasLive.click(i).catch(()=>{});
  }
- if(i.isButton()&&['group:join','group:leave','group:skip'].includes(i.customId)){
+ if(i.isButton()&&['group:join','group:leave','group:skip','group:read'].includes(i.customId)){
   const g=i.guildId,room=i.member?.voice?.channelId;
   const canListen=()=>!get(g).voice&&i.member?.voice?.channelId===room&&i.member.id===i.user.id;
   const respond=content=>i.reply({content,flags:64}).catch(()=>{});
   if(!room||!canListen()||env.GUILD_ID&&g!==env.GUILD_ID)return respond('Entre na mesma call com voz ativa.');
   const u=get(key(g,i.user.id));
-  const result=await call(i,'ouvir',i.customId==='group:leave'?'sair':'',respond,env,{skipAnswer:i.customId==='group:skip',joinOnly:i.message.id,continuous:true,canListen,interests:topics(u),style:u.style,mode:u.mode||get(g).personality}).catch(()=>null);
+  const result=await call(i,'ouvir',i.customId==='group:leave'?'sair':'',respond,env,{readAnswer:i.customId==='group:read',skipAnswer:i.customId==='group:skip',joinOnly:i.message.id,continuous:true,canListen,interests:topics(u),style:u.style,mode:u.mode||get(g).personality}).catch(()=>null);
   return respond(result||'Sessão indisponível.');
  }
  if(i.isButton()&&i.customId.startsWith('dj:')){
@@ -668,11 +668,14 @@ export function club(client,env,bot){
   const notice=await m.reply({content:intro,embeds:[card('Conectando…',0x5865f2)],allowedMentions:{parse:[]}});
   const canListen=()=>!get(g).voice&&m.member.voice?.channelId===room&&m.member.id===id;
   const buttons=[{type:1,components:[{type:2,style:3,label:'Participar',custom_id:'group:join'},{type:2,style:2,label:'Sair da conversa',custom_id:'group:leave'}]}];
+  let fallback=false;
   const notify=async text=>{
+   if(text==='🎙️ Voz indisponível')fallback=true;
    const talking=text.startsWith('🔊'),listening=text.startsWith('🎙️'),thinking=text.startsWith('Preparando');
    const live=talking||listening||thinking;
-   const title=talking?'Respondendo na call':listening?'Pode falar':thinking?'Preparando a resposta…':text;
+   const title=talking?'Respondendo na call':listening?(fallback?'Pode falar • Se a voz falhou, leia sua resposta abaixo':'Pode falar'):thinking?'Preparando a resposta…':text;
    const controls=buttons[0].components.slice();
+   if(fallback)controls.push({type:2,style:1,label:'Ler minha resposta',custom_id:'group:read'});
    if(talking)controls.splice(1,0,{type:2,style:1,label:'Pular resposta',custom_id:'group:skip'});
    return notice.edit({components:live?[{type:1,components:controls}]:[],content:live?intro:text,embeds:live?[card(title,listening?0x57f287:talking?0x5865f2:0xf3bd64)]:[],allowedMentions:{parse:[]}});
   };

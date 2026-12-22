@@ -309,6 +309,10 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
  if(cmd==='ouvir'&&running?.group&&running.room===room.id&&!running.stop&&Date.now()<running.group.until){
   const live=running.group;
   if(options.joinOnly&&options.joinOnly!==live.notice)return 'Esse botão expirou. Use .ouvir.';
+  if(options.readAnswer){
+   const profile=live.users.get(m.member.id);
+   return profile?.allowed()&&profile.fallback?profile.fallback.slice(0,1900):'Não há resposta pendente para você nesta sessão.';
+  }
   if(options.skipAnswer){
    if(live.host!==m.member.id&&live.current!==m.member.id)return 'Só quem perguntou ou abriu a conversa pode pular.';
    if(!live.replying||live.cut)return 'Não tem resposta tocando agora.';
@@ -328,6 +332,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
   if(arg)return 'A conversa já está aberta. Use .ouvir sem texto para entrar e faça sua pergunta em voz alta.';
   return live.join(m.member,options)?'Você entrou! Aguarde o aviso de falar. Use .ouvir sair para sair.':'Você já está na conversa. Uma pergunta por vez.';
  }
+ if(options.readAnswer)return 'Resposta expirada.';
  if(options.joinOnly)return 'Sessão encerrada. Use .ouvir para iniciar outra.';
  if(cmd==='ouvir'&&arg==='sair')return 'Você não está em uma sessão.';
  const conversation=cmd==='ouvir'&&options.continuous?group(m.member,options,arg):null;
@@ -583,7 +588,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    for(let j=0;j<parts.length&&!conversation?.cut&&active();j++){
     const pending=speech?(next??prepare(parts[j])):null;
     let ready=conversation?await Promise.race([pending,conversation.cutWait]):await pending;
-    if(conversation&&ready?.error&&active()&&!conversation.cut){
+    if(conversation&&ready?.error&&active()&&!conversation.cut&&(!ready.error.errors?.every(e=>e.message==='HTTP 429'))&&(ready.error.message!=='HTTP 429'||options.voiceTurn.engine)){
      // Only change engines if the selected one failed.
      options.voiceTurn.engine=null;
      ready=await Promise.race([prepare(parts[j]),conversation.cutWait]);
@@ -593,7 +598,11 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      if(conversation)conversation.resume=Date.now()<conversation.until&&!s.stop&&!s.skip;
      if(conversation?.heardAt&&j===0)measure(id,'ouvir',conversation.heardAt,false);
      console.warn('Falha de síntese neural');
-     if(notify)await notify('Não consegui gerar a voz agora.').catch(()=>{});
+     if(conversation){
+      const person=conversation.users.get(conversation.current);
+      if(person?.allowed())person.fallback=speech;
+      void notify('🎙️ Voz indisponível').catch(()=>{});
+     }else if(notify)await notify('Não consegui gerar a voz agora.').catch(()=>{});
      else await memberVoiceError().catch(()=>{});
      break;
     }
