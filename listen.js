@@ -17,7 +17,8 @@ export async function transcribe(pcm,env,get=request){
  const data=await get('https://api.cloudflare.com/client/v4/accounts/'+encodeURIComponent(env.CF_ACCOUNT_ID)+'/ai/run/@cf/openai/whisper-large-v3-turbo',{},{
  method:'POST',headers:{Authorization:'Bearer '+env.CF_API_TOKEN,'Content-Type':'application/json'},
  body:JSON.stringify({audio:wav16(pcm).toString('base64'),language:'pt',vad_filter:true})});
- return data.result?.text?.trim()||'';
+ const result=data.result;
+ return result?.text?.trim()||result?.segments?.map(x=>x.text?.trim()).filter(Boolean).join(' ')||'';
 }
 
 export async function capture(input,signal,valid,session){
@@ -35,7 +36,7 @@ export async function capture(input,signal,valid,session){
    try{block=Buffer.from(decoder.decode(packet))}catch{continue}
    parts.push(block);size+=block.length;
    if(size>=384000)break;
-   clearTimeout(silence);silence=setTimeout(close,size<16000?500:390);
+   clearTimeout(silence);silence=setTimeout(close,size<24000?900:720);
   }
  }catch(e){if(e.code!=='ERR_STREAM_PREMATURE_CLOSE')throw e}
  finally{
@@ -81,9 +82,10 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
   const text=turn.summary?'resumo da call':await transcribe(pcm,env,(url,params,opts)=>request(url,params,{...opts,signal}));
   if(!active())continue;
   if(!turn.summary&&session.mode==='silencioso'&&!/^(parar|encerrar|parar de ouvir)[.! ]*$/i.test(text)&&!/\b(?:shere[xk]|xerex|chere[xk])\b/i.test(text))continue;
-  if(!text||/\d{7,}|https?:|@/i.test(text)){
+  if(!text)continue;
+  if(/\d{7,}|https?:|@/i.test(text)){
    session.resume=true;
-   return text?'Repete a pergunta sem dados pessoais, por favor.':'Não peguei bem. Pode repetir?';
+   return 'Repete a pergunta sem dados pessoais, por favor.';
   }
   if(/^(?:parar|encerrar|pode parar|parar de ouvir|fim da conversa|tchau sherex)[!. ]*$/i.test(text)){
    if(turn.id===id)return;

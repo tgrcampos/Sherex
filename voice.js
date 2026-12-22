@@ -1,4 +1,3 @@
-import {barge} from './call6.js';
 function finishGroup(s,live){
  if(!live)return;
  live.off?.();live.clear();
@@ -548,7 +547,8 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
      conversation.replying=true;
      conversation.cutWait=new Promise(resolve=>conversation.signalCut=resolve);
      conversation.interrupt=()=>{conversation.cut=true;conversation.signalCut();player.stop(true)};
-     conversation.off=barge(conn.receiver,conversation,valid,conversation.interrupt);
+     // Only the explicit skip control or a participant leaving may cut a reply.
+     // Never stop the player on Discord speaking events (open mics and echo).
     }
     void notify('🔊 '+speech).catch(()=>{});
     if(!valid()){finishGroup(s,conversation);continue;}
@@ -581,7 +581,9 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    let next=synthesis?.first;
    for(let j=0;j<parts.length&&!conversation?.cut&&active();j++){
     const pending=speech?(next??prepare(parts[j])):null;
-    const ready=conversation?await Promise.race([pending,conversation.cutWait]):await pending;
+    let ready=conversation?await Promise.race([pending,conversation.cutWait]):await pending;
+    if(conversation&&ready?.error&&active()&&!conversation.cut)
+     ready=await Promise.race([prepare(parts[j]),conversation.cutWait]);
     if(!active()||conversation?.cut)break;
     if(ready?.error){
      if(conversation)conversation.resume=Date.now()<conversation.until&&!s.stop&&!s.skip;

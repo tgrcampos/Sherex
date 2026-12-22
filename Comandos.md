@@ -119,7 +119,7 @@ Use .velha @amigo e .conecta @amigo para desafiar alguém e .placar para consult
 - .podcast [tema] • abre a entrevista.
 - .resumocall • pede um resumo em voz alta enquanto o Sherex aguarda uma pergunta.
 - .ouvir sair • sai e limpa o contexto. Se o anfitrião sair, encerra a sessão.
-- Pode interromper a resposta falando, exceto em silencioso. Esse modo também transcreve as perguntas dos participantes, mas só responde ao ouvir Sherex.
+- Use Pular resposta para interromper e aguarde Pode falar. Diga “pesquise sobre Saturno” ou “busque isso” para consultar a web. O modo silencioso também transcreve as perguntas dos participantes, mas só responde ao ouvir Sherex.
 
 ## Mais opções na 6.0
 

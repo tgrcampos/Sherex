@@ -18,7 +18,7 @@
 
 ## Sherex 6.0 • Conversa na call
 
-Use **.ouvir gamer** para abrir uma sessão, **.podcast** para começar uma entrevista e **.resumocall** para recapitular em voz alta. Cada pessoa entra com Participar e sai com **.ouvir sair**. Até cinco minutos, uma pergunta por vez. Todos na sala ouvem as respostas. O contexto das últimas seis trocas é usado pelo grupo e limpo quando um participante sai. O bot não salva as gravações. A transcrição na nuvem inclui o modo silencioso.
+Use **.ouvir gamer** para abrir uma sessão, **.podcast** para começar uma entrevista e **.resumocall** para recapitular em voz alta. Diga “pesquise sobre Saturno” para buscar na web. Para interromper, clique em Pular resposta. Cada pessoa entra com Participar e sai com **.ouvir sair**. Até cinco minutos, uma pergunta por vez. Todos na sala ouvem as respostas. O contexto das últimas seis trocas é usado pelo grupo e limpo quando um participante sai. O bot não salva as gravações. A transcrição na nuvem inclui o modo silencioso.
 
 ## [Novidades da 5.2](https://sherex-rgk.apps.bot-hosting.cloud/#studio)
 

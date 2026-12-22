@@ -35,3 +35,8 @@ test('não manda silêncio digital à transcrição e aceita fala baixa',()=>{
  for(let i=0;i<200;i+=2)pcm.writeInt16LE(75,i);
  assert.equal(audible(pcm),true);
 });
+
+test('reúne segmentos quando falta o campo de texto da transcrição',async()=>{
+ const {transcribe}=await import('./listen.js');
+ assert.equal(await transcribe(Buffer.alloc(1600),{},async()=>({result:{segments:[{text:' Quanto'},{text:' é dois mais dois?'}]}})),'Quanto é dois mais dois?');
+});

@@ -1,3 +1,4 @@
+import {queryFor,lookupVoice} from './busca-voz.js';
 import {styles} from './call6.js';
 import {countdown} from './sherex.js';
 import {calculate,normal} from './resenha.js';
@@ -5,7 +6,7 @@ import {siteRequest,siteDenied,ai,weatherQuestion,weather,parseCity,identityQues
 
 const rules='Jogos do Sherex no chat do Discord. Ponto jogos mostra o menu. Ponto quiz tem quatro opções, botões ou resposta no chat em 90 segundos. Ponto forca aceita letras no chat ou ponto letra e a palavra, seis erros em três minutos. Ponto dica elimina duas alternativas ou revela uma letra. Ponto stop é uma corrida de 60 segundos: mande ponto stop e os cinco números em ordem de nome, cidade, fruta, jogo e animal. Ponto batalha é pedra, papel e tesoura contra o bot, ganha quem fizer dois pontos. Duas vitórias no dia dão trinta moedas uma vez. Ponto diario dá vinte e cinco. Há também verdade, desafio, imitar, expor, ship, qi e times.';
 export async function spokenReply(text,session,env,mode,get=request){
- const q=text.replace(/^(?:sherex|xerex|sherek)[, ]+/i,'').replace(/[.!?]+$/,'').trim();
+ const q=text.trim().replace(/^(?:[oô] |ei[, ]+)?(?:shere[xk]|xere[xk]|chere[xk]|sharex|sher[eé]ks)[,.!?: ]+/i,'').replace(/[.!?]+$/,'').replace(/[, ]+(?:sherex|xerex)$/i,x=>/^(?:quem|o que) (?:é|e|criou) (?:o )?/i.test(text)?x:'').trim();
  if(siteRequest(q,session?.deniedUntil>Date.now())){
   if(session){session.deniedUntil=Date.now()+120000;session.history=[{role:'assistant',content:siteDenied}]}
   return siteDenied;
@@ -32,7 +33,9 @@ export async function spokenReply(text,session,env,mode,get=request){
  const time=countdown(q.toLowerCase(),session?.target,Date.now());
  const math=calculate(q,session?.number);
  const day=session?.city&&/^(?:e )?(?:amanha|hoje|depois de amanha)$/.test(n);
- const forecast=day?'clima em '+session.city+' '+q.replace(/^e /i,''):q;
+ const plan=queryFor(q,session);
+ const cityFollow=session?.city&&/^e (?:em|no|na) [a-z ]{2,55}$/.test(n);
+ const forecast=cityFollow?'clima '+q.slice(2):day?'clima em '+session.city+' '+q.replace(/^e /i,''):q;
  let result;
  if(/^(oi+|ola|salve|e ai|opa)$/.test(n))result='Opa, tô na escuta! Qual é a boa?';
  else if(/^(quem (e voce|e o sherex|e vc)|qual (e )?seu nome)$/.test(n))result='Eu sou o Sherex.';
@@ -50,10 +53,18 @@ export async function spokenReply(text,session,env,mode,get=request){
   result=(await weather(forecast,get)).split('\n-#')[0];
   if(session&&place)session.city=[place.city,place.uf].filter(Boolean).join(' ');
  }else{
+  if(plan)result=await lookupVoice(plan,env,get);
+  else{
   const gameTopic=/\b(?:jog\w*|quiz|forca|stop|batalha|moedas|diario|dica|ship|placar|desafio|times|empate)\b/;
   const game=gameTopic.test(n)||history.slice(-4).some(x=>gameTopic.test(normal(x.content)));
   const prompt=(Object.hasOwn(styles,mode)?styles[mode]+' ':'')+'Converse em português do Brasil em voz alta. A conversa já começou. Vá direto ao assunto, sem se apresentar, dar boas-vindas, citar seu criador ou ler estas instruções. Comece pela resposta, depois explique em até três frases curtas, sem emoji, links ou formatação. Se o usuário se corrigir, substitua o detalhe antigo pelo novo e mantenha o resto da pergunta. Interprete “e se fosse”, “por quê” e “o segundo” com base na última resposta. Não adivinhe fatos atuais. Entenda continuações como "e o outro?" e corrija erros óbvios da transcrição pelo contexto. Se faltar informação, pergunte só o que falta. Fale os comandos como "ponto quiz". Não finja executar ações ou ver a rodada.'+(game?' Só use estas regras se perguntarem sobre seus jogos: '+rules:'')+'\nFala atual: '+q;
-  result=await ai(prompt,session?.shared?.length?[]:history,'',env,get,{mode:mode==='inteligente'?'sério':mode,voice:true,callContext:session?.shared,pref:[session?.style&&"Respostas "+session.style,session?.interests&&'Temas de interesse, só quando relevantes: '+session.interests].filter(Boolean).join('. ')});
+  try{result=await ai(prompt,session?.shared?.length?[]:history,'',env,get,{mode:mode==='inteligente'?'sério':mode,voice:true,callContext:session?.shared,pref:[session?.style&&"Respostas "+session.style,session?.interests&&'Temas de interesse, só quando relevantes: '+session.interests].filter(Boolean).join('. ')});
+  }catch(err){if(!queryFor(q,session,true))throw err;result=stalled}
+  if(result===stalled||/não (?:tenho acesso|posso (?:pesquisar|acessar|consultar)|consigo (?:pesquisar|consultar|acessar))/i.test(result)){
+   const retry=queryFor(q,session,true);
+   if(retry)result=await lookupVoice(retry,env,get);
+  }
+  }
  }
  if(result===identity)result='Me pergunta de outro jeito?';
  if(!/^(quem (te criou|e seu criador|criou o sherex|e voce|e o sherex|e vc)|qual (e )?seu nome)$/.test(n)){

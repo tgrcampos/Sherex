@@ -331,3 +331,24 @@ test('DJ recupera áudio parado mas respeita pause, reconexão, progresso e pula
  const second=waitForAudio(s,resource,ctrl.signal,wait,()=>Date.now());
  ctrl.abort();await second;t.mock.timers.tick(12000);assert.equal(stops,1);
 });
+
+test('ouvir reproduz todos os trechos mesmo com microfone aberto',async()=>{
+ const guild={id:'8811',members:{me:{voice:{channelId:'2'}}}};
+ const room={id:'2',type:2,permissionsFor:()=>({has:()=>true}),members:[{user:{bot:false}}]};
+ const m={guildId:guild.id,guild,client:new EventEmitter(),member:{id:'a',voice:{channelId:'2',channel:room}}};
+ const speaking=new EventEmitter();
+ global.conn=Object.assign(new EventEmitter(),{receiver:{speaking,subscribe(){throw Error('captura durante resposta')}},state:{status:1},joinConfig:{selfDeaf:false},rejoin(x){this.joinConfig=x},subscribe(){},destroy(){this.state.status=2}});
+ const attached=[];
+ global.player=Object.assign(new EventEmitter(),{play(){attached.push(speaking.listenerCount('start'));speaking.emit('start','a')},stop(){}});
+ global.ready=Promise.resolve();global.idleGate=null;global.synthesized=[];
+ const text='Primeiro uma explicação curta para o pessoal da call. Agora vou completar o raciocínio com outro exemplo. E aqui está a última parte da resposta.';
+ let turns=0;
+ global.voiceAnswer=async(receiver,id,signal,notify,valid,env,mode,session)=>{
+  if(turns++)return;
+  session.resume=true;return text;
+ };
+ const job=call(m,'ouvir','',async()=>{},{CF_ACCOUNT_ID:'x',CF_API_TOKEN:'x'},{continuous:true});
+ await new Promise(setImmediate);await call(m,'sair');await job;
+ assert.ok(attached.length>=2);assert.ok(attached.every(n=>n===0));
+ assert.equal(global.synthesized.join(' '),text);assert.equal(turns,2);
+});
