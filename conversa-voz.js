@@ -38,7 +38,7 @@ export async function spokenReply(text,session,env,mode,get=request){
  const cityFollow=session?.city&&/^e (?:em|no|na) [a-z ]{2,55}$/.test(n);
  const forecast=cityFollow?'clima '+q.slice(2):day?'clima em '+session.city+' '+q.replace(/^e /i,''):q;
  let result;
- const joke=memeReply(q,history.at(-1)?.content||'',mode==='sério'||mode==='inteligente');
+ const joke=memeReply(q+(/\?\s*$/.test(text)?'?':''),history.at(-1)?.content||'',mode==='sério'||mode==='inteligente',history.at(-2)?.content||'');
  if(joke)result=joke;
  else if(/^(oi+|ola|salve|e ai|opa)$/.test(n))result='Opa, tô na escuta! Qual é a boa?';
  else if(/^(quem (e voce|e o sherex|e vc)|qual (e )?seu nome)$/.test(n))result='Eu sou o Sherex.';

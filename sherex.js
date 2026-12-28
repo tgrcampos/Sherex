@@ -163,7 +163,7 @@ export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500
       }
       const simple=normal(cmd);
       if(!m.batch){
-        const joke=memeReply(q,previous?.turns?.at(-1)?.content||'',(m.person?.mode||m.person?.serverMode)==='sério');
+        const joke=memeReply(q,previous?.turns?.at(-1)?.content||'',(m.person?.mode||m.person?.serverMode)==='sério',previous?.turns?.at(-2)?.content||'');
         if(joke)return remember(joke);
         if(/^(?:(?:que|q) horas?(?: (?:sao|e))?|qual (?:e )?(?:a hora|o horario)|hora certa)(?: agora)?(?: (?:em brasilia|ai))?$/.test(simple))
           return remember('Em Brasília agora são '+brasilia.format(clock())+'.');

@@ -21,15 +21,20 @@ export function discordLogin(client,origin,allowed,issue,request=fetch){
   return rows.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
  }
  return async(req,res,send)=>{
-  const url=new URL(req.url,origin),p=url.pathname,q=url.searchParams;
-  const key=req.headers.cookie?.match(/(?:^|; *)__Host-sherex=([\w-]{43})(?:;|$)/)?.[1];
+  const url=new URL(req.url,origin),p=url.pathname.replace(/^\/sherex(?=\/discord\/)/,''),q=url.searchParams;
+  const stateParam=q.get('state')||'';
+  const pendingName=state=>'__Host-sherex-'+state.slice(0,16);
+  const callback=p==='/discord/callback'&&/^[\w-]{43}$/.test(stateParam);
+  const cookieName=callback?pendingName(stateParam):'__Host-sherex';
+  const key=req.headers.cookie?.split(/;\s*/).find(c=>c.startsWith(cookieName+'='))?.slice(cookieName.length+1);
   for(const [id,x] of tickets)if(x.exp<=Date.now())tickets.delete(id);
   const ticket=tickets.get(key);
   function save(data){
-   tickets.delete(key);
+   if(!data?.state)tickets.delete(key);
    const id=data?random():'';
    if(data)tickets.set(id,{...data,exp:Date.now()+300000});
-   res.setHeader('Set-Cookie','__Host-sherex='+id+'; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age='+(data?300:0));
+   const name=data?.state?pendingName(data.state):'__Host-sherex';
+   res.setHeader('Set-Cookie',name+'='+id+'; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age='+(data?300:0));
   }
   function redirect(location='/#painel'){res.writeHead(303,{Location:location});res.end()}
   if(req.method==='GET'&&p==='/discord/login'){
@@ -39,9 +44,9 @@ export function discordLogin(client,origin,allowed,issue,request=fetch){
    return redirect('https://discord.com/oauth2/authorize?'+new URLSearchParams({client_id,redirect_uri,response_type:'code',scope:'identify guilds',state,code_challenge_method:'S256',code_challenge:createHash('sha256').update(verifier).digest('base64url')}));
   }
   if(req.method==='GET'&&p==='/discord/callback'){
-   if(!ticket?.state||ticket.state!==q.get('state'))return redirect('/#painel/expirado');
+   if(!callback||!ticket?.state||ticket.state!==stateParam)return redirect('/#painel/expirado');
    tickets.delete(key);
-   if(!q.get('code')){save(null);return redirect('/#painel/cancelado')}
+   if(!q.get('code')){return redirect('/#painel/cancelado')}
    try{
     const {access_token}=await api('oauth2/token',{method:'POST',body:new URLSearchParams({client_id,redirect_uri,grant_type:'authorization_code',code:q.get('code'),code_verifier:ticket.verifier})});
     if(!access_token)throw Error();
@@ -50,7 +55,7 @@ export function discordLogin(client,origin,allowed,issue,request=fetch){
     if(!me.id||!Array.isArray(groups))throw Error();
     save({user:me.id,name:me.global_name||me.username,ids:groups.map(g=>g.id)});
     return redirect('/#painel/discord');
-   }catch{save(null);return redirect('/#painel/erro')}
+   }catch{return redirect('/#painel/erro')}
   }
   if(req.method!=='POST'||req.headers.origin!==origin)return send(403);
   if(!ticket?.user)return send(401);

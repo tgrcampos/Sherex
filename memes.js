@@ -1,5 +1,18 @@
 // Frases autorais, sem baixar mídia nem armazenar conversas.
 const rows=[
+ ['Six seven|sixseven|seis sete','É uma reação absurda de vídeos de basquete que viralizou no TikTok. Costuma vir com as mãos alternando para cima e para baixo, sem significado fixo.','Já vi as duas mãos subindo e descendo daqui.','O placar virou coreografia.'],
+ ['POV|point of view','Significa ponto de vista. Na legenda de um vídeo, coloca você dentro da cena imaginada.','A câmera virou pra mim e eu esqueci a fala.','Pode começar a cena.'],
+ ['Evento canônico|evento canonico de todo mundo','Na brincadeira, é uma experiência quase inevitável que acaba ensinando alguma coisa.','Essa parte do tutorial não deixa pular.','Só depois a gente entende pra que serviu.'],
+ ['Brainrot|brain rot','É o humor repetitivo e absurdo que gruda na cabeça depois de tantos vídeos curtos.','Eu fechei o aplicativo e a piada continuou rodando.','Meu cérebro já sabe o próximo corte.'],
+ ['Flopou|flopar|flopado','Diz que algo teve bem menos atenção do que se esperava.','A estreia foi exclusiva pra quem postou.','Pelo menos não teve fila.'],
+ ['FYP|for you page','É o feed Para Você do TikTok, com vídeos recomendados para cada pessoa.','O algoritmo achou mais um assunto pra hoje.','Era só um vídeo e já virou uma sequência.'],
+ ['Lore|qual a lore','É a história por trás de uma pessoa, piada ou situação.','Essa história pede um episódio piloto.','Começa do começo que eu perdi o primeiro capítulo.'],
+ ['Rizz|rizz infinito','É o charme ou a facilidade de conquistar alguém na conversa.','Nem precisou ensaiar.','Essa conversa já veio com trilha de cinema.'],
+ ['NPC|virou npc','Em jogos é um personagem controlado pelo jogo. No meme, alguém repete uma ação ou frase como se estivesse programado.','Acho que esse diálogo entrou em repetição.','A missão secundária começou.'],
+ ['Edit de respeito|que edit','Elogio a um vídeo que combina cortes, ritmo e efeitos para destacar uma cena.','O corte encaixou no momento certo.','Essa cena merecia replay.'],
+ ['Me representou|literalmente eu','É um jeito de dizer que você se reconheceu demais numa cena.','Pegaram a cena direto da sua rotina.','Só faltou colocar seu nome nos créditos.'],
+ ['É dentro do canon|faz parte da lore','A situação já virou parte da história do grupo.','Essa já entrou no arquivo da turma.','Vamos guardar essa pro próximo capítulo.'],
+
  ['Bora Bill|bora bil','Chamado empolgado que virou bordão numa narração de futebol amador no Ceará.','Bora! Só falta o Bill sair do lobby.','O juiz já apitou e o Bill ainda tá atualizando o jogo.'],
  ['Receba|receba pai','Grito de comemoração de uma jogada ou vitória, popularizado pelo Luva de Pedreiro.','Foi de primeira ou cabe replay?','Até o narrador levantou da cadeira.'],
  ['Lá ele|la ele mil vezes','Resposta de zoeira quando uma frase permite duplo sentido.','Essa frase passou perto do VAR.','Vou deixar essa interpretação com o chat.'],
@@ -43,15 +56,19 @@ export function detect(text){
  const n=norm(text);
  if(risky.test(n))return;
  const plain=n.replace(/^(?:(?:mano|po|k+|oxe|uai|mds|sherex) )+/,'').replace(/(?: (?:k+|rsrs|mano|vei|sherex))+$/,'');
- const ask=plain.match(/^(?:o que (?:e|significa|quer dizer)|qual (?:e )?o significado (?:de|do|da)|(?:me )?explica|que meme e esse|o que significa dizer) (.+)$/);
- const value=(ask?.[1]||plain).replace(/^(?:a giria|a expressao) /,'').replace(/^(?:(?:o |a |esse |essa )?meme (?:do |da |de )?)/,'');
- const entry=keys.get(value)||keys.get(n);
+ const ask=plain.match(/^(?:oq significa|que significa|o que (?:e|significa|quer dizer)|qual (?:e )?o significado (?:de|do|da)|(?:me )?explica|que meme e esse|o que significa dizer) (.+)$/);
+ const value=(ask?.[1]||plain).replace(/ (?:no|do) (?:tik tok|tiktok|reels)$/,'').replace(/^(?:o |a )?(?:trend|meme) (?:do |da |de )?(?:tik tok|tiktok) /,'').replace(/^(?:o |a )?trend (?:do |da |de )?/,'').replace(/^(?:a giria|a expressao) /,'').replace(/^(?:(?:o |a |esse |essa )?meme (?:do |da |de )?)/,'');
+ const entry=(ask&&/^(6 7|67)$/.test(value)&&/\b(meme|trend|tiktok|tik tok)\b/.test(n)?keys.get('six seven'):keys.get(value))||keys.get(n)||(ask&&keys.get(value.replace(/^(o|a) /,'')));
  if(entry)return {entry,explain:!!ask||/\?$/.test(text.trim()),exact:true};
  const line=' '+plain+' ';
- const hint=list.find(x=>x.keys.some(k=>k.length>=5&&line.includes(' '+k+' ')));
+ const hint=list.find(x=>x.keys.some(k=>(k.length>=5||['pov','fyp','rizz','lore','npc','bait'].includes(k))&&line.includes(' '+k+' ')));
  if(hint)return {entry:hint,exact:false};
 }
-export function memeReply(text,previous='',serious=false){
+export function memeReply(text,previous='',serious=false,priorText=''){
+ if(/^(?:o que isso significa|o que significa isso|qual a referencia|que meme e esse|explica esse meme|nao entendi a referencia|qual e a piada|qual a piada|que trend e essa)$/.test(norm(text))){
+  const prior=detect(priorText);
+  if(prior?.exact)return prior.entry.meaning;
+ }
  const match=detect(text);
  if(!match?.exact)return;
  const {entry,explain}=match;
@@ -66,7 +83,7 @@ export function memeHint(text){
 }
 export function memeGuide(term){
  if(!term)return '**Memes do Sherex • '+list.length+'**\n'+list.map(x=>x.name).join(' · ')+'\nUse .memes bora bill para entender ou .meme para tocar um som.';
- const entry=keys.get(norm(term));
+ const entry=keys.get(norm(term))||detect('explica o meme '+term)?.entry;
  if(entry)return '**'+entry.name+'**\n'+entry.meaning+'\nExemplo • '+entry.lines[0];
  const options=list.filter(x=>x.keys.some(k=>k.includes(norm(term)))).slice(0,5);
  return options.length?'Tente .memes com um destes nomes • '+options.map(x=>x.name).join(', '):'Ainda não reconheci. Use .web meme seguido do nome para pesquisar.';

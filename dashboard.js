@@ -106,7 +106,7 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
       res.setHeader('Cache-Control','public, max-age=3600');
       return media(req,res,images.get(req.url),req.url.endsWith('.png')?'image/png':'image/jpeg');
     }
-    if(req.url==='/')return send(200,file('./painel.html'),'text/html; charset=utf-8');
+    if(/^\/(?:sherex\/?)?(?:\?.*)?$/.test(req.url))return send(200,file('./painel.html'),'text/html; charset=utf-8');
     if(req.url==='/sky.css')return send(200,file('./sky.css'),'text/css; charset=utf-8');
     if(req.url==='/locale.js')return send(200,file('./locale.js'),'text/javascript; charset=utf-8');
     if(req.url==='/app.js')return send(200,'const slashIndex='+JSON.stringify(slashIndex)+';\n'+file('./tabuleiro.js').toString('utf8').replace('export function tabuleiro','function tabuleiro')+'\n'+file('./web.js').toString('utf8').replace('/* GUIA_DO_SHEREX */',()=>file('./guia.js').toString('utf8').replace('export const guide','const guide').trim()),'text/javascript; charset=utf-8');

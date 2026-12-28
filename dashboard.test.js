@@ -19,6 +19,11 @@ test('acesso exclusivo, código único, controles e encerramento',async t=>{
  assert.throws(()=>d.issue('g','c','x'));
  await new Promise(done=>d.server.listen(0,'127.0.0.1',done));t.after(()=>d.server.close());
  const base='http://127.0.0.1:'+d.server.address().port;
+ for(const path of ['/sherex','/sherex/','/sherex?src=rgk','/']){
+  const response=await fetch(base+path);
+  assert.equal(response.status,200);
+  assert.match(await response.text(),/id="discordSign"/);
+ }
  const req=(url,key,origin='https://sherex-rgk.apps.bot-hosting.cloud')=>fetch(base+url,{method:'POST',headers:{origin,authorization:'Bearer '+key}});
  const code=d.issue('g','c','k').match(/[0-9a-f]{20}/)[0];
  assert.equal((await req('/set/auto/1',code)).status,401);

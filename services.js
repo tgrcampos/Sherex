@@ -10,7 +10,7 @@ export function commandContext(text){
  if(!relevant.length)return '';
  return 'Comandos reais para consultar somente se a pergunta for sobre o bot. Não simule que executou comandos. '+relevant.map(({d})=>'/'+d.name+' '+d.options.map(o=>o.required?'<'+o.name+'>':'['+o.name+']').join(' ')+' — '+d.description).join(' | ');
 }
-import {regionalHint,chatAnswer} from './resenha.js';
+import {chatAnswer} from './resenha.js';
 export {autoQuestion} from './resenha.js';
 export async function request(url,params={},options={}) {
   const target=new URL(url);
@@ -195,9 +195,8 @@ export async function ai(q,history,nick,env,get=request,person) {
   if(siteRequest(person?.voice?q.split("Fala atual: ").at(-1):q))return siteDenied;
   const model=env.CF_MODEL||'@cf/mistralai/mistral-small-3.1-24b-instruct';
   const serious=person?.mode==='sério';
-  const hint=serious?'':regionalHint(q,history,person);
   const style=serious?'Responda de forma objetiva e séria, sem zoeira.':
-    'Se alguém disser que você entendeu errado, use a correção e refaça só a parte afetada. Em grupo não misture preferências, opiniões e perguntas de pessoas diferentes. Não invente piadas internas. Perceba sarcasmo, duplo sentido e mudanças de assunto. Se alguém desabafar ou pedir ajuda séria, responda com cuidado e sem piadas. Se errar, corrija sem enrolar. No papo leve, faça humor com um detalhe específico da conversa e varie o ritmo. Seu jeito de falar é resenha de amigos na call. Em papo leve, use uma gíria brasileira de forma natural. Inspiração de hoje: '+hint+'. Não imite sotaque, não presuma a origem da pessoa. Evite repetir aberturas e piadas. Exemplo de explicação: "Mano, o eco é teu som batendo numa superfície e voltando. Até a parede entrou na call kkk". Exemplo ao retomar o papo: "É que o busão atrasou, uai. Se começar agora o goleiro ainda tá no ponto 😂". Não copie as frases.'+(person?.mode==='gamer'?' Use referências de jogos e gírias gamer.':'');
+    'Se alguém disser que você entendeu errado, use a correção e refaça só a parte afetada. Em grupo não misture preferências, opiniões e perguntas de pessoas diferentes. Não invente piadas internas. Perceba sarcasmo, duplo sentido e mudanças de assunto. Se alguém desabafar ou pedir ajuda séria, responda com cuidado e sem piadas. Se errar, corrija sem enrolar. Acompanhe o tom do autor. Uma gíria brasileira é opcional, só se encaixar naturalmente. Português informal simples é suficiente. Evite bordões repetidos, risadas automáticas e imitar sotaques. Use humor quando a situação pedir. Diferencie a legenda de um vídeo de um relato real. Se não reconhecer a referência, peça uma pista sobre a cena ou a legenda. Não invente a origem de uma trend nem afirme que assistiu ao vídeo.'+(person?.mode==='gamer'?' Use termos de jogos quando úteis, sem forçar gírias gamer.':'');
   const lines=[];
   const current=person?.currentLines||[person?.voice?q.split('Fala atual: ').at(-1):q];
   lines.push(...[...new Set(current.map(memeHint).filter(Boolean))].slice(0,3));
@@ -208,7 +207,7 @@ export async function ai(q,history,nick,env,get=request,person) {
   lines.push((lines.length?'Mensagem atual: ':'')+q);
   if(person?.chat){
     lines.push('Escreva só a mensagem que vai para o chat, sem nomes inventados nem rótulos como “pessoa 2” ou “atual”. Fale direto com a turma.'+
-      (serious?'':' No papo leve, escreva como áudio curto de amigo, com uma expressão informal de verdade ('+hint+' ou outra que encaixe) e humor ligado à situação. Até na pergunta de escola, explique de um jeito simples, sem palestra. Em tema sério ou ao escrever código, tradução ou texto sob encomenda, priorize o formato e deixe a brincadeira de lado.'));
+      (serious?'':' Responda de maneira natural e clara. Em pedidos práticos, comece pela solução.'));
   }
   const question=q.split('Fala atual: ').at(-1);
   const botTopic=/(?:^|\s)[./][a-z]|\b(?:sherex|usherex|bot|comandos?|discord|call|servidor|painel|playlist|twitch|kick|spotify|fila|musicas?|meme|jogos?|jogar|quiz|moedas|xp|ranking|sorteio|avisos?|lives?|ouvir|microfone|voz|favoritos|conquistas)\b/i;

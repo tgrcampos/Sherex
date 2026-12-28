@@ -66,7 +66,8 @@ test('usa pergunta anterior, acompanha correção, respeita resposta citada e tr
 test('gírias variam sem caricatura e preservam modos personalizados',async()=>{
  const {ask,payloads}=setup();
  for(const mode of ['resenha','gamer','sério'])await ask('sherex beleza aí?',{person:{mode}});
- assert.match(payloads[0][0].content,/gíria brasileira/);
+ assert.match(payloads[0][0].content,/gíria brasileira é opcional/);
+ assert.doesNotMatch(JSON.stringify(payloads[0]),/Inspiração de hoje|expressão informal de verdade/);
  assert.match(payloads[0][0].content,/sem piadas/);
  assert.match(payloads[1][0].content,/gírias gamer/);
  assert.doesNotMatch(payloads[2][0].content,/Inspiração de hoje/);

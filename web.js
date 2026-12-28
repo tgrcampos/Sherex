@@ -1459,7 +1459,10 @@ async function discordPanel(){
  if(!location.hash.startsWith('#painel/'))return;
  history.replaceState(null,'',location.pathname+'#painel');
  if(mode!=='discord'){
-  setMsg(mode==='cancelado'?'Login cancelado.':'Não consegui conectar. Tente entrar com Discord de novo.',true);return;
+  const msg=mode==='expirado'?'A sessão expirou. Clique em Entrar com Discord e conclua nesta aba em até 5 minutos.':mode==='cancelado'?'Login cancelado.':'Não consegui conectar. Tente entrar com Discord de novo.';
+  setMsg(msg,true);
+  $('#discordSign')?.focus({preventScroll:true});
+  return;
  }
  const pick=$('#discordPick'),access=$('#discordAccess'),server=$('#discordServer'),room=$('#discordChannel'),open=$('#discordOpen');
  const reset=()=>{pick.hidden=true;access.hidden=false;server.replaceChildren();room.replaceChildren();$('#discordName').textContent='';open.onclick=server.onchange=null};

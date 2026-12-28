@@ -52,3 +52,17 @@ test('sincroniza só opções antigas',async()=>{
  await register({application:{commands:{fetch:async()=>live,edit:async id=>changes.push(id)}}});
  assert.deepEqual(changes.sort(),['ajuda','jogos']);
 });
+
+test('referências do TikTok e contexto sem trocar contas por meme',async()=>{
+ assert.match(memeReply('O que significa POV no TikTok?'),/ponto de vista/);
+ assert.match(memeReply('explica a trend do six seven'),/basquete/);
+ assert.match(memeReply('o que significa o meme 6-7?'),/TikTok/);
+ assert.equal(memeReply('6-7'),undefined);
+ assert.equal(memeReply('67'),undefined);
+ assert.equal(memeReply('meu vídeo flopou, como melhorar?'),undefined);
+ assert.match(memeHint('POV: você entrou atrasado'),/ponto de vista/);
+ const s={};
+ await spokenReply('evento canônico',s,{},'resenha',assert.fail);
+ assert.match(await spokenReply('qual a referência?',s,{},'resenha',assert.fail),/inevitável/);
+ assert.equal(memeReply('qual a referência?','','','Qual o clima em Recife?'),undefined);
+});
