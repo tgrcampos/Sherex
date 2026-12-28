@@ -48,6 +48,14 @@ for(const [i,word] of tens.entries()){
 const spokenNumber=/\b(?:vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa)(?: e (?:uma?|dois|duas|tres|quatro|cinco|seis|sete|oito|nove))?\b|\b[a-z]+\b/g;
 export function calculate(text,prior){
  let s=stripIntro(text).replace(/^(?:quanto (?:e|da|fica|vale|sao)|calcula|calcule|faz a conta|qnt (?:e|da))\s+/,'').replace(/(\d)%\s*(de|do) /,'$1 % $2 ');
+ if(Number.isFinite(prior)){
+  const scale=s.match(/^(?:e |agora )?(?:quanto (?:e|da|fica) )?(?:o |a )?(dobro|triplo|metade|terca parte|quadrado)(?: (?:disso|desse valor|do resultado|de tudo isso))?$/);
+  if(scale){
+   const value=({dobro:prior*2,triplo:prior*3,metade:prior/2,'terca parte':prior/3,quadrado:prior**2})[scale[1]];
+   if(!Number.isFinite(value)||Math.abs(value)>Number.MAX_SAFE_INTEGER)return;
+   return {value,text:value.toLocaleString('pt-BR',{maximumFractionDigits:10})};
+  }
+ }
  if(/\b(?:mais|menos|vezes|dividido|multiplicado|por cento)\b|[+*×÷]/.test(s)){
   s=s.replace(spokenNumber,word=>spoken.get(word)??word);
  }

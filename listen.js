@@ -1,5 +1,5 @@
 import {turn as respondTurn} from './call6.js';
-import {nextSpeaker} from './voice-group.js';
+import {nextSpeaker,overlaps} from './voice-group.js';
 import {spokenReply} from './conversa-voz.js';
 import Opus from 'opusscript';
 import {request} from './services.js';
@@ -55,9 +55,9 @@ export async function capture(input,signal,valid,session){
    if(rms>=Math.max(24,Math.min(140,peak*.055))){
     lastVoice=size;
     clearTimeout(silence);
-    silence=setTimeout(close,size<24000?820:620);
+    silence=setTimeout(close,lastVoice<24000?820:620);
    }
-   if(size>=384000||size-lastVoice>=(lastVoice?19840:32000))break;
+   if(size>=384000||size-lastVoice>=(lastVoice?(lastVoice<24000?26240:19840):32000))break;
   }
  }catch(e){if(e.code!=='ERR_STREAM_PREMATURE_CLOSE')throw e}
  finally{
@@ -90,14 +90,28 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
  let announced=false;
  while(valid()&&!signal.aborted&&Date.now()<session.until){
   session.current=null;
-  const ready=nextSpeaker(receiver,session,signal,valid);
-  if(!announced)void Promise.resolve().then(()=>valid()&&!signal.aborted&&notify('🎙️ Pode falar! Uma pessoa por vez. Para entrar, use .ouvir ou clique em Participar.')).catch(()=>{});
-  announced=true;
+  const queued=session.waiting?.size;
+  const ready=nextSpeaker(receiver,session,signal,valid,first=>overlaps(receiver,session,signal,valid,first,capture));
+  if(!announced&&!queued)void Promise.resolve().then(()=>valid()&&!signal.aborted&&notify('🎙️ Pode falar! Respondo em ordem. Para entrar, use .ouvir ou clique em Participar.')).catch(()=>{});
+  announced=!queued;
   const turn=await ready;
   if(!turn)return;
   session.current=turn.id;
   const active=()=>valid()&&!signal.aborted&&session.users.get(turn.id)===turn.profile&&turn.profile.allowed();
-  const pcm=turn.summary?null:await capture(turn.input,signal,active,session);
+  let pcm;
+  try{
+   if(turn.pcm){
+    session.interrupt=turn.cancel;
+    signal.addEventListener('abort',turn.cancel,{once:true});
+    pcm=await turn.pcm;
+   }else if(!turn.summary)pcm=await capture(turn.input,signal,active,session);
+  }finally{
+   turn.detach?.();
+   if(turn.cancel){
+    signal.removeEventListener('abort',turn.cancel);
+    turn.cancel();session.interrupt=null;
+   }
+  }
   if((!turn.summary&&(!pcm||!audible(pcm)))||!active())continue;
   session.heardAt=Date.now();
   announced=false;

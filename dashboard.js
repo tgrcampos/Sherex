@@ -10,6 +10,7 @@ import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 const origin='https://sherex-rgk.apps.bot-hosting.cloud';
+const panelOrigins=new Set([origin,'https://rgkteam.com.br','https://www.rgkteam.com.br']);
 export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts,report=()=>[],release={}){
  const keys=new Map();
  const trend=[];
@@ -112,7 +113,7 @@ export function dashboard(client,env,get,put,owner,bot,ranking=()=>[],liveAlerts
     const match=req.url.match(/^\/som\/([1-9]|1[0-2])$/);
     if(match)return media(req,res,'meme'+match[1]+'.ogg','audio/ogg');
    }
-   if(req.method!=='POST'||req.headers.origin!==origin)return send(403);
+   if(req.method!=='POST'||!panelOrigins.has(req.headers.origin))return send(403);
    const key=req.headers.authorization||'',s=keys.get(key);
    if(!s||s.exp<=Date.now()){keys.delete(key);return send(401)}
    if(req.url==='/logout'&&!s.once){keys.delete(key);return send(204)}

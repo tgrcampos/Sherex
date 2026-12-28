@@ -23,7 +23,8 @@ test('acesso exclusivo, código único, controles e encerramento',async t=>{
  const code=d.issue('g','c','k').match(/[0-9a-f]{20}/)[0];
  assert.equal((await req('/set/auto/1',code)).status,401);
  assert.equal((await req('/login',code,'https://example.org')).status,403);
- const {token}=await (await req('/login',code)).json();assert.ok(token);
+ assert.equal((await req('/login',code,'https://rgkteam.com.br.example.org')).status,403);
+ const {token}=await (await req('/login',code,'https://rgkteam.com.br')).json();assert.ok(token);
  assert.equal((await req('/login',code)).status,401);
  for(const k of ['auto','bday','pause','voice','fun','talk','notices','management'])for(const n of [1,0]){
  const json=await (await req('/set/'+k+'/'+n,token)).json();assert.equal(json.state[k],!!n);

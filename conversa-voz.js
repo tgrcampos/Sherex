@@ -7,7 +7,7 @@ import {siteRequest,siteDenied,ai,weatherQuestion,weather,parseCity,identityQues
 
 const rules='Jogos do Sherex no chat do Discord. Ponto jogos mostra o menu. Ponto quiz tem quatro opções, botões ou resposta no chat em 90 segundos. Ponto forca aceita letras no chat ou ponto letra e a palavra, seis erros em três minutos. Ponto dica elimina duas alternativas ou revela uma letra. Ponto stop é uma corrida de 60 segundos: mande ponto stop e os cinco números em ordem de nome, cidade, fruta, jogo e animal. Ponto batalha é pedra, papel e tesoura contra o bot, ganha quem fizer dois pontos. Duas vitórias no dia dão trinta moedas uma vez. Ponto diario dá vinte e cinco. Há também verdade, desafio, imitar, expor, ship, qi e times.';
 export async function spokenReply(text,session,env,mode,get=request){
- const q=text.trim().replace(/^(?:[oô] |ei[, ]+)?(?:shere[xk]|xere[xk]|chere[xk]|sharex|sher[eé]ks)[,.!?: ]+/i,'').replace(/[.!?]+$/,'').replace(/[, ]+(?:sherex|xerex)$/i,x=>/^(?:quem|o que) (?:é|e|criou) (?:o )?/i.test(text)?x:'').trim();
+ const q=text.trim().replace(/^(?:[aã]h+|hum+|hmm+|ahn+)[, ]+(?=(?:qual|quanto|onde|quem|como|que|o que|sherex|pesquisa)\b)/i,'').replace(/^(?:[oô] |ei[, ]+)?(?:shere[xk]|xere[xk]|chere[xk]|sharex|sher[eé]ks)[,.!?: ]+/i,'').replace(/[.!?]+$/,'').replace(/[, ]+(?:sherex|xerex)$/i,x=>/^(?:quem|o que) (?:é|e|criou) (?:o )?/i.test(text)?x:'').trim();
  if(siteRequest(q,session?.deniedUntil>Date.now())){
   if(session){session.deniedUntil=Date.now()+120000;session.history=[{role:'assistant',content:siteDenied}]}
   return siteDenied;
@@ -15,7 +15,8 @@ export async function spokenReply(text,session,env,mode,get=request){
  if(session)delete session.deniedUntil;
  const n=normal(q),history=session?.history||[];
  const last=session?.shared?.at(-1);
- if(/^(repete|repete por favor|fala de novo|pode repetir|repita)$/.test(n)&&last)return last.a;
+ const previous=last?.resposta||last?.a||(!session?.shared&&history.at(-1)?.content);
+ if(/^(repete|repete por favor|fala de novo|pode repetir|repita|repete pra mim)$/.test(n))return previous||'Ainda não respondi nada nesta conversa. Manda a pergunta.';
  if(/^(qual (foi|era) a (minha )?ultima pergunta|o que eu perguntei)$/.test(n)){
   const own=session?.shared?.findLast(x=>x.autor==='atual');
   return own?'Você perguntou '+own.fala:'Não tenho outra pergunta sua nesta conversa.';
@@ -30,7 +31,6 @@ export async function spokenReply(text,session,env,mode,get=request){
   const day=normal(last.fala).match(/depois de amanha|amanha|hoje/)?.[0]||'';
   if(!/^(hoje|amanha|depois de amanha)$/.test(city))return spokenReply('clima em '+city+' '+day,session,env,mode,get);
  }
- if(/^(repete|repete por favor|fala de novo|pode repetir|repita)$/.test(n)&&history.length)return history.at(-1).content;
  const time=countdown(q.toLowerCase(),session?.target,Date.now());
  const math=calculate(q,session?.number);
  const day=session?.city&&/^(?:e )?(?:amanha|hoje|depois de amanha)$/.test(n);
@@ -54,7 +54,7 @@ export async function spokenReply(text,session,env,mode,get=request){
  else if(weatherQuestion(forecast)){
   const place=parseCity(forecast);
   result=(await weather(forecast,get)).split('\n-#')[0];
-  if(session&&place)session.city=[place.city,place.uf].filter(Boolean).join(' ');
+  if(session)session.city=place?.city?[place.city,place.uf].filter(Boolean).join(' '):undefined;
  }else{
   if(plan)result=await lookupVoice(plan,env,get);
   else{
@@ -77,6 +77,7 @@ export async function spokenReply(text,session,env,mode,get=request){
  if(result===stalled)result='Não consegui fechar essa. Me dá mais uma pista?';
  const clean=result.replace(/https?:\/\/\S+|<[^>]+>|\d{7,}|[^\p{L}\p{N} .,!?:%°+−-]/gu,' ').replace(/\s+/g,' ').trim();
  if(session&&clean){
+  if(!weatherQuestion(forecast))delete session.city;
   session.target=time;
   session.number=math?.value;
   session.history=[...history,{role:'user',content:text},{role:'assistant',content:clean}].slice(-12);

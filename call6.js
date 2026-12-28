@@ -20,9 +20,10 @@ export function context(s,id){
 export function relevant(prior,text){
  const n=text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[?!.,:]/g,' ').trim().replace(/^(?:sherex|xerex|sherek)\s+/,'');
  const own=prior.filter(x=>x.autor==='atual');
- if(/^(?:repete|repita|fala de novo|e ai|o que (?:ele|ela|a galera)|resume|resuma|resumo|o que voces|e voces|o que foi dito)\b/.test(n))return prior.slice(-3);
- if(/^(?:pesquisa|pesquise|busca|busque|procura|procure|web)\b/.test(n))return own.slice(-1);
- if(/^(?:e |mas |nao |na verdade|corrigindo|por que|porque|como assim|mais |menos |vezes |dividido |amanha|hoje|o segundo|a segunda|me explica melhor|explica melhor|continua|sim$|nao$|de manha|de tarde|de noite|o que eu|qual foi a minha|qual era a minha)/.test(n)||/\b(?:ele|ela|isso|disso|desse|dele|dela|dessa|anterior|outro|outra|mesmo|tambem|aquela|aquele)\b/.test(n))
+ if(/^(?:repete|repita|fala de novo|pode repetir|repete pra mim)\b/.test(n))return own.length?own.slice(-1):prior.slice(-1);
+ if(/^(?:e ai|o que (?:ele|ela|a galera)|resume|resuma|resumo|o que voces|e voces|o que foi dito)\b/.test(n))return prior.slice(-3);
+ if(/^(?:pesquisa|pesquise|busca|busque|procura|procure|web|confirma|verifica|checa)\b/.test(n))return own.slice(-1);
+ if(/^(?:e |mas |nao |na verdade|corrigindo|por que|porque|como assim|mais |menos |vezes |dividido |amanha|hoje|o segundo|a segunda|me explica melhor|explica melhor|continua|da um exemplo|simplifica|tem certeza|e se|quanto da o dobro|quanto e a metade|qual dos dois|qual das duas|me da um exemplo|nao entendi|sim$|nao$|de manha|de tarde|de noite|o que eu|qual foi a minha|qual era a minha)/.test(n)||/\b(?:ele|ela|isso|disso|desse|dele|dela|dessa|anterior|outro|outra|mesmo|tambem|aquela|aquele)\b/.test(n))
   return own.length?own.slice(-3):prior.slice(-1);
  if(/^(?:quem|quanto|quantos|qual|quais|quando|onde|como|o que|clima|previsao|me fala sobre|muda de assunto)\b/.test(n))return [];
  return own.slice(-2);
@@ -35,7 +36,8 @@ export async function turn(s,id,text,reply){
  if(summary&&!prior.length)return 'Ainda não tenho papo suficiente pra resumir.';
  const q=summary?'Resuma em até três frases o que o grupo perguntou e as decisões tomadas nesta sessão, sem atribuir nomes.':text;
  p.shared=summary?prior:relevant(prior,text);
- if(!p.shared.length&&!summary&&!/^(?:a?manha|tarde|noite|hoje|amanhã|\d|[+*/-])/i.test(text)){delete p.number;delete p.target}
+ if(!summary&&!p.shared.some(row=>row.autor==='atual'))delete p.city;
+ if(!p.shared.length&&!summary&&!/^(?:(?:o |a )?(?:dobro|metade|triplo|quadrado|terca parte)|a?manha|tarde|noite|hoje|amanhã|\d|[+*/-])/i.test(text)){delete p.number;delete p.target}
  let result;
  try{result=await reply(q,p)}finally{delete p.shared}
  if(!result||s.users.get(id)!==p||!p.allowed()||s.revision!==revision)return;

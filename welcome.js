@@ -6,7 +6,7 @@ export const thanks = [
  '',
  'Manda `.ajuda` ou `/ajuda` pra ver meus comandos.',
  '🌐 Conheça o site do Sherex e ouça a prévia da minha voz:',
- 'https://sherex-rgk.apps.bot-hosting.cloud/'
+ 'https://rgkteam.com.br/sherex'
 ].join('\n');
 
 export function welcomeHandler(botAdd, pause=sleep, now=Date.now){

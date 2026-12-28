@@ -321,7 +321,7 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    return 'Resposta interrompida. Pode continuar a conversa.';
   }
   if(arg==='sair'){
-   if(live.host===m.member.id){running.skip=true;live.signalCut?.();running.capture?.abort();running.player?.stop(true);running.group=null;return 'Sessão encerrada.'}
+   if(live.host===m.member.id){running.skip=true;live.signalCut?.();running.capture?.abort();running.player?.stop(true);live.clear();running.group=null;return 'Sessão encerrada.'}
    if(!live.users.has(m.member.id))return 'Você não está em uma sessão.'
    live.leave(m.member.id);return 'Seu microfone saiu da sessão.';
   }

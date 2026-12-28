@@ -14,7 +14,7 @@ test('agradece uma vez para quem adicionou o Sherex e repete numa nova instalaç
  const {guild,event,sent,welcome,requests}=mock();
  await Promise.all([welcome(guild),welcome(guild)]);
  assert.equal(sent.length,1);assert.equal(sent[0].content,thanks);
- assert.match(thanks,/https:\/\/sherex-rgk\.apps\.bot-hosting\.cloud\//);
+ assert.match(thanks,/https:\/\/rgkteam\.com\.br\/sherex/);
  assert.deepEqual(requests,[{type:28,limit:10}]);
  guild.joinedTimestamp+=3000;event.createdTimestamp+=3000;event.id='124';
  await welcome(guild);assert.equal(sent.length,2);

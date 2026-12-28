@@ -827,7 +827,10 @@ const $ = s => document.querySelector(s);
     function connectServers(){
       if(document.hidden||feed||!window.EventSource)return;
       feed=new EventSource('/servidores');
-      feed.onmessage=e=>{live=true;showServers(JSON.parse(e.data))};
+      feed.onmessage=e=>{
+       if(!/^\d+$/.test(e.data))return;
+       live=true;showServers(Number(e.data));
+      };
       feed.onerror=()=>{live=false};
     }
     document.addEventListener('visibilitychange',()=>{
@@ -836,6 +839,7 @@ const $ = s => document.querySelector(s);
     });
     connectServers();
     async function health() {
+      if(document.hidden)return;
       const box = $('#health');
       try {
         const res = await fetch('/status', { signal: AbortSignal.timeout(7000) });
@@ -1453,7 +1457,7 @@ function practice52(right){
 async function discordPanel(){
  const [,mode]=location.hash.split('/');
  if(!location.hash.startsWith('#painel/'))return;
- history.replaceState(null,'','/#painel');
+ history.replaceState(null,'',location.pathname+'#painel');
  if(mode!=='discord'){
   setMsg(mode==='cancelado'?'Login cancelado.':'Não consegui conectar. Tente entrar com Discord de novo.',true);return;
  }
