@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import {EventEmitter} from 'node:events';
 const mock={
- './sounds.js':'export async function speak(text){global.synthesized.push(text);return 99}',
+ './sounds.js':'export async function speak(text){global.synthesized.push(text);if(global.failOnce){global.failOnce=false;throw Error("HTTP 503")}return 99}',
  'discord.js':'export const ChannelType={GuildVoice:2},PermissionFlagsBits={};',
  '@discordjs/voice':`export const VoiceConnectionStatus={Ready:1,Destroyed:2,Disconnected:3},AudioPlayerStatus={Playing:4,Idle:5},StreamType={};
  export const joinVoiceChannel=()=>global.conn,createAudioPlayer=()=>global.player,createAudioResource=x=>x;
@@ -374,4 +374,20 @@ test('texto de reserva fica restrito ao autor e ao cartão da sessão',async()=>
  assert.notEqual(await read(other,'ok'),'resposta pessoal');
  assert.notEqual(await read(m,'antigo'),'resposta pessoal');
  await call(m,'sair');await job;
+});
+
+test('fala recupera erro temporário sem tocar o trecho duas vezes',async()=>{
+ const client=new EventEmitter(),guild={id:'retry',members:{me:{voice:{channelId:'2'}}}};
+ const room={id:'2',type:2,permissionsFor:()=>({has:()=>true}),members:[{user:{bot:false}}]};
+ const m={guildId:guild.id,guild,client,member:{voice:{channelId:'2',channel:room}}};
+ global.ready=Promise.resolve();
+ global.conn=Object.assign(new EventEmitter(),{state:{status:1},subscribe(){},destroy(){this.state.status=2}});
+ const played=[];
+ global.player=Object.assign(new EventEmitter(),{play(data){played.push(data)},stop(){}});
+ global.synthesized=[];global.failOnce=true;
+ const done=call(m,'fala','Oi!');
+ await new Promise(setImmediate);
+ assert.deepEqual(global.synthesized,['Oi!','Oi!']);
+ assert.deepEqual(played,[99]);
+ await call(m,'sair');await done;
 });

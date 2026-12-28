@@ -588,16 +588,20 @@ export async function call(m,cmd='call',arg='',notify,env=process.env,options={}
    for(let j=0;j<parts.length&&!conversation?.cut&&active();j++){
     const pending=speech?(next??prepare(parts[j])):null;
     let ready=conversation?await Promise.race([pending,conversation.cutWait]):await pending;
-    if(conversation&&ready?.error&&active()&&!conversation.cut&&(!ready.error.errors?.every(e=>e.message==='HTTP 429'))&&(ready.error.message!=='HTTP 429'||options.voiceTurn.engine)){
-     // Only change engines if the selected one failed.
-     options.voiceTurn.engine=null;
-     ready=await Promise.race([prepare(parts[j]),conversation.cutWait]);
+    const problems=ready?.error?.errors||[ready?.error];
+    const limited=problems.every(e=>e?.message==='HTTP 429');
+    if(ready?.error&&active()&&!conversation?.cut&&(!limited||options.voiceTurn?.engine)){
+     // Retry only the unplayed part, preserving the opening audio padding.
+     if(options.voiceTurn)options.voiceTurn.engine=null;
+     const retry=prepareSpeech(parts[j],options,j===0);
+     ready=conversation?await Promise.race([retry,conversation.cutWait]):await retry;
     }
     if(!active()||conversation?.cut)break;
     if(ready?.error){
      if(conversation)conversation.resume=Date.now()<conversation.until&&!s.stop&&!s.skip;
      if(conversation?.heardAt&&j===0)measure(id,'ouvir',conversation.heardAt,false);
-     console.warn('Falha de síntese neural');
+     const codes=(ready.error.errors||[ready.error]).map(e=>/^HTTP \d{3}$/.test(e?.message)?e.message:e?.name==='TimeoutError'?'timeout':'síntese');
+     console.warn('Falha de voz',cmd,j+1,parts.length,codes.join('/'));
      if(conversation){
       const person=conversation.users.get(conversation.current);
       if(person?.allowed())person.fallback=speech;
