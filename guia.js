@@ -40,6 +40,7 @@ export const guide = {
         ['.playlist','Liste músicas favoritas'],
         ['.playlist tocar','Toque as favoritas em sequência na sua call'],
         ['.fontes','Veja as plataformas de música e vídeo compatíveis'],
+        ['.play 2', 'Responda à sua mensagem para tocar o segundo áudio ou vídeo. Com um arquivo, basta .play'],
         ['.play Blinding Lights', 'Busque por nome ou anexe áudio e vídeo de até 45 MB'],
         ['.play Mds | Kawe','Combine o título com o nome do artista'],
         ['.play youtube (título) (canal)','Tente o áudio de um vídeo na call ou cole o link'],

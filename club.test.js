@@ -5,7 +5,7 @@ import {mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 registerHooks({resolve(name,ctx,next){
- if(name==='./voice.js')return {url:'data:text/javascript,export async function call(m,cmd,arg,notify,env,options){if(cmd==="ouvir"){if(!options.continuous||!options.canListen())throw Error();await notify("Pode falar")}}',shortCircuit:true};
+ if(name==='./voice.js')return {url:'data:text/javascript,export async function call(m,cmd,arg,notify,env,options){if(cmd==="play")return options.attachment?.name;if(cmd==="ouvir"){if(!options.continuous||!options.canListen())throw Error();await notify("Pode falar")}}',shortCircuit:true};
  return next(name,ctx);
 }});
 const {club}=await import('./club.js');
@@ -263,4 +263,14 @@ test('ajuda e memes no chat',async()=>{
  assert.match(await cmd('.memes bora bill'),/Ceará/);
  assert.match(await cmd('.ajuda pley'),/ajuda play/);
  assert.match(await cmd('.limpar --help'),/quantidade_ou_tudo/);
+});
+
+test('play por resposta usa só mídia própria encaminhada pelo dispatcher',async()=>{
+ const files=new Map(['foto.png','um.mp3','dois.mov'].map((name,i)=>[i,{name,size:124,url:'https://cdn.discordapp.com/attachments/44/11/'+name}]));
+ const play=(content,media)=>bot.handle({content,type:19,guildId:'53',channelId:'44',reference:{channelId:'44'},member:{voice:{channelId:'55'}},author:user('2'),attachments:new Map(),mentions:{users:new Map()},channel:{},guild:{members:{}}},false,false,false,media);
+ assert.match(await play('.play'),/mensagem sua/);
+ assert.match(await play('.play',files),/2 arquivos/);
+ assert.equal(await play('.play 2',files),'dois.mov');
+ assert.equal(await play('.play',new Map([[1,files.get(1)]])),'um.mp3');
+ assert.match(await play('.play 3',files),/1 a 2/);
 });

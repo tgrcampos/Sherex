@@ -319,6 +319,7 @@ Alinhe quatro peças para vencer|Connect four pieces to win|Alinea cuatro fichas
 Veja os dez melhores da Arena|See the Arena top ten|Consulta los diez mejores de la Arena
 Veja a faixa atual e a próxima|See current and next tracks|Consulta la pista actual y la siguiente
 Embaralhe as músicas da fila|Shuffle queued tracks|Mezcla las canciones en cola
+Responda à sua mensagem para tocar o segundo áudio ou vídeo. Com um arquivo, basta .play|Reply to your own message to play the second audio or video. For a single file, use .play|Responde a tu mensaje para reproducir el segundo audio o video. Para un archivo, usa .play
 Busque por nome ou anexe áudio e vídeo de até 45 MB|Search by name or attach audio or video up to 45 MB|Busca por nombre o adjunta audio o video de hasta 45 MB
 Combine o título com o nome do artista|Enter the title and artist|Combina el título y el artista
 Tente o áudio de um vídeo na call ou cole o link|Try a video's audio in the call or paste a link|Prueba el audio de un video o pega el enlace

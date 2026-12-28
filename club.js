@@ -348,7 +348,7 @@ export function club(client,env,bot){
   if(sources.some(uid=>{const u=get(key(g,uid));return u.hidden||!(u.joinAll||u.join?.includes(c))}))return;
   recent.set(chan,[...list,{bot:true,id,owners:sources,time:Date.now(),text:safe(text).slice(0,500)}].slice(-32));
  }
- async function handle(m,replyToBot,restricted=false,channelActive=false){
+ async function handle(m,replyToBot,restricted=false,channelActive=false,ownMedia){
  settle(m.guildId);
  const g=m.guildId,c=m.channelId,id=m.author.id,k=key(g,id),u=get(k),f=get(g),raw=m.content.trim();
  let [,cmd='',arg='']=raw.match(/^\.([^\s]+)(?:\s+([\s\S]*))?$/)||[];
@@ -632,11 +632,16 @@ export function club(client,env,bot){
   return {content:'🎙️ O Sherex usa Google ou Microsoft para gerar voz com o texto do .fala. Autorize em até 1 minuto. Para revogar depois, use .voz off.',components:[{type:1,components:[{type:2,style:1,label:'Autorizar o Sherex',custom_id:code+':sherex'}]}]};
  }
  if(cmd==='play'&&!f.voice){
-  const file=m.attachments?.values().next().value;
+  const fromReply=!m.attachments?.size&&m.type===19&&m.reference?.channelId===c&&/^\d*$/.test(arg);
+  const files=fromReply?[...(ownMedia?.values()||[])].filter(a=>/\.(mp3|m4a|wav|ogg|flac|opus|mp4|webm|mov)$/i.test(a.name)):[...(m.attachments?.values()||[])];
+  if(fromReply&&!files.length)return 'Responda a uma mensagem sua neste canal com áudio ou vídeo, ou envie o arquivo junto do .play.';
+  if(fromReply&&!arg&&files.length>1)return 'Encontrei '+files.length+' arquivos. Responda com .play 1, .play 2 ou o número do arquivo na ordem da mensagem.';
+  const file=files[fromReply&&arg?Number(arg)-1:0];
+  if(fromReply&&!file)return 'Escolha um arquivo de 1 a '+files.length+'.';
   if(!m.member?.voice?.channelId)return file||source(arg)||shortLink(arg)?'Entre na call primeiro.':musicSearch(arg,undefined,env);
   if(file&&(!/\.(mp3|m4a|wav|ogg|flac|opus|mp4|webm|mov)$/i.test(file.name)||file.size>45000000||!/^https:\/\/cdn\.discordapp\.com\/attachments\//.test(file.url)))return 'Anexe um áudio ou vídeo MP4, MOV ou WebM de até 45 MB.';
   const attachment=file?{attachment:file.url,name:file.name.replace(/[@<>*_~\x60\r\n]/g,' ').slice(-100)}:undefined;
-  if(!file&&!arg)return 'Só o nome já serve! Exemplo: .play Blinding Lights';
+  if(!file&&!arg)return 'Use .play com o nome, anexe um arquivo ou responda com .play a um áudio seu neste canal.';
   let pendingCard;
   const notify=async (content,trackKey)=>{
    const msg={content,allowedMentions:{parse:[]}};

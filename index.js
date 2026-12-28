@@ -49,17 +49,18 @@ async function dispatch(m){
   if (env.GUILD_ID && env.GUILD_ID !== m.guildId) return;
   try {
     if(social.guard(m))return;
-    let replyToBot=false,replyText;
+    let replyToBot=false,replyText,ownMedia;
     if(m.reference?.messageId && m.reference.channelId===m.channelId && m.type===19) {
       const ref=m.channel.messages.cache.get(m.reference.messageId) || await m.fetchReference().catch(()=>null);
       replyToBot=ref?.author?.id===client.user.id;
+      if(ref?.author?.id===m.author.id&&ref.channelId===m.channelId&&/^\.play(?:\s+\d+)?$/i.test(m.content.trim()))ownMedia=ref.attachments;
       if(replyToBot&&Date.now()-ref.createdTimestamp<1800000)replyText=ref.content;
     }
     const raw=m.content.trim(),action=addressed(raw,client.user.id)??raw;
     if(/^\.(?:privado|sairresenha)$/i.test(raw))bot.forget(m.guildId+':'+m.author.id);
     const restricted=m.channel.isThread?.()||!m.channel.permissionsFor(m.guild.roles.everyone)?.has('ViewChannel')||/ticket|privad|suporte|den[uú]ncia/i.test(m.channel.name);
     if(/^(?:\.(?:fim|privado|sairresenha|pararconversa|papo off)|fim|parar conversa|encerrar papo|esquecer|esquece meu nome|limpar conversa)[.!?]*$/i.test(action))roomChat.cancel(m);
-    const extra=await social.handle(m,replyToBot,restricted,roomChat.live(m)).catch(e=>{
+    const extra=await social.handle(m,replyToBot,restricted,roomChat.live(m),ownMedia).catch(e=>{
       console.warn('Clube: '+e.name+' '+(e.status||''));
       return m.content.startsWith('.')?'Não rolou agora, tenta de novo daqui a pouco.':undefined;
     });
