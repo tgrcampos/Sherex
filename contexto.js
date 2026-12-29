@@ -19,6 +19,10 @@ export function analisar(current,history,person={}){
   if(matches?.length)history=matches.flatMap(x=>x.turn);
  }
  const hints=[];
+ if(person.coletivo||person.batch){
+  hints.push('Responda ao grupo uma única vez. Leia até a última fala antes de concluir. Junte informações complementares, use a última correção e descarte o que já resolveram. Sem chamada nominal, sem listar cada pessoa. Dê uma solução prática ou a única pergunta que falta. Exemplo: se uma pessoa só pode depois das 20h e outra precisa sair às 21h, proponha o intervalo das 20h às 21h. Não trate a proposta como acordo.');
+  if(person.espontaneo)hints.push('Se a turma já respondeu, resolveu ou só está reagindo, devolva apenas PULAR. Só intervenha quando houver dúvida pendente ou contribuição concreta.');
+ }
  const foco=person.quote?'Priorize a mensagem citada, mesmo que o último assunto seja outro.':
  reset?'Comece este assunto do zero.':grupo.test(n)?'Separe as propostas de cada pessoa. Diferencie sugestão, discordância e decisão confirmada. Se não decidiram, não declare consenso.':'';
  if(foco)hints.push(foco);

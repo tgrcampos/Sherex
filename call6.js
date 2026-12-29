@@ -14,9 +14,21 @@ export function modeArg(raw=''){
  return Object.hasOwn(styles,name)?{mode:name,question:m[2]||''}:{question:raw.trim()};
 }
 export function context(s,id){
- return s.history.filter(row=>s.users.get(row.id)?.allowed()).slice(-6).map(row=>({
+ return s.history.filter(row=>s.users.get(row.id)?.allowed()&&(!row.sources||row.sources.every(uid=>s.users.get(uid)?.allowed()))).slice(-6).map(row=>({
   autor:row.id===id?'atual':'voz '+row.slot,fala:row.q,resposta:row.a
  }));
+}
+export async function together(s,rows,reply){
+ const revision=s.revision;
+ const live=()=>s.revision===revision&&rows.every(x=>s.users.get(x.id)===x.profile&&x.profile.allowed());
+ if(!live())return;
+ const current=rows.map(x=>({autor:'voz '+x.profile.slot,fala:x.text}));
+ const result=await reply(current,context(s,null));
+ if(!live())return;
+ const sources=rows.map(x=>x.id);
+ const records=rows.map((x,i)=>({id:x.id,slot:x.profile.slot,q:x.text.slice(0,420),a:i===rows.length-1?(result||'').slice(0,420):'',sources}));
+ s.history=[...s.history,...records].slice(-8);
+ return result;
 }
 export function relevant(prior,text){
  const n=text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[?!.,:]/g,' ').trim().replace(/^(?:sherex|xerex|sherek)\s+/,'');

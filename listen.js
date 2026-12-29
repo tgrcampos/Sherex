@@ -1,6 +1,7 @@
-import {turn as respondTurn} from './call6.js';
+import {turn as respondTurn,together} from './call6.js';
+import {shareable} from './resenha.js';
 import {nextSpeaker,overlaps} from './voice-group.js';
-import {spokenReply} from './conversa-voz.js';
+import {spokenReply,respostaColetiva} from './conversa-voz.js';
 import Opus from 'opusscript';
 import {request} from './services.js';
 
@@ -92,7 +93,7 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
   session.current=null;
   const queued=session.waiting?.size;
   const ready=nextSpeaker(receiver,session,signal,valid,first=>overlaps(receiver,session,signal,valid,first,capture));
-  if(!announced&&!queued)void Promise.resolve().then(()=>valid()&&!signal.aborted&&notify('🎙️ Pode falar! Respondo em ordem. Para entrar, use .ouvir ou clique em Participar.')).catch(()=>{});
+  if(!announced&&!queued)void Promise.resolve().then(()=>valid()&&!signal.aborted&&notify('🎙️ Pode falar! Vou juntar as falas simultâneas. Para entrar, use .ouvir ou clique em Participar.')).catch(()=>{});
   announced=!queued;
   const turn=await ready;
   if(!turn)return;
@@ -132,7 +133,32 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
   const normalized=text.toLowerCase().replace(/[.!?, ]+/g,' ').trim();
   if(session.lastAt>session.heardAt-2400&&normalized.length>14&&session.lastLine===normalized)continue;
   if(/^(?:hum+|aham+|uhum+|hmm+|ah+|eh+|hã+|obrigado por assistir|legendas pela comunidade amara org)$/.test(normalized))continue;
-  const result=await respondTurn(session,turn.id,text,(line,p)=>spokenReply(line,p,env,session.mode||p.mode||mode));
+  const revision=session.revision;
+  const extras=!turn.summary&&shareable(text)?[...session.waiting.values()]:[];
+  let encerrar=false;
+  const others=await Promise.all(extras.map(async item=>{
+   const live=()=>active()&&Date.now()<session.until&&session.waiting.get(item.id)===item&&session.users.get(item.id)===item.profile&&item.profile.allowed();
+   try{
+    const audio=await item.pcm;
+    if(!live()||!audio||!audible(audio))return;
+    const line=await transcribe(prepareInput(audio),env,(url,params,opts)=>request(url,params,{...opts,signal}));
+    if(!live()||!line||!shareable(line)||/^(?:hum+|aham+|uhum+|hmm+|ah+|eh+|obrigado por assistir)[.! ]*$/i.test(line))return;
+    if(/^(?:parar|encerrar|pode parar|parar de ouvir|fim da conversa|tchau sherex)[!. ]*$/i.test(line)){
+     if(item.id===id)encerrar=true;
+     else session.leave(item.id);
+     return;
+    }
+    if(session.mode==='silencioso'&&!/\b(?:shere[xk]|xerex|chere[xk])\b/i.test(line))return;
+    return {id:item.id,profile:item.profile,text:line};
+   }catch{return}
+   finally{item.cancel()}
+  }));
+  if(encerrar)return;
+  if(!active()||revision!==session.revision||Date.now()>=session.until)continue;
+  const rows=[{id:turn.id,profile:turn.profile,text},...others.filter(Boolean)];
+  const result=rows.length>1
+   ?await together(session,rows,(lines,prior)=>respostaColetiva(lines,prior,env,session.mode||mode))
+   :await respondTurn(session,turn.id,text,(line,p)=>spokenReply(line,p,env,session.mode||p.mode||mode));
   session.thinkMs=Date.now()-session.heardAt-session.sttMs;
   if(!active()||!result)continue;
   session.lastLine=result.toLowerCase().replace(/[.!?, ]+/g,' ').trim();

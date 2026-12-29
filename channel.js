@@ -1,10 +1,10 @@
 import {localClock} from './sherex.js';
-import {autoQuestion,weatherQuestion,addressed} from './services.js';
-import {shareable,calculate} from './resenha.js';
+import {autoQuestion,weatherQuestion,addressed,stalled} from './services.js';
+import {shareable,calculate,normal} from './resenha.js';
 import {messages} from './parts.js';
 
 const ttl=180000;
-export function channelTalk({bot,social,clock=Date.now,wait=260}){
+export function channelTalk({bot,social,clock=Date.now,wait=1500}){
  const channels=new Map();
  const key=m=>m.guildId+':'+m.channelId;
  const live=m=>channels.get(key(m))?.until>clock();
@@ -22,9 +22,8 @@ export function channelTalk({bot,social,clock=Date.now,wait=260}){
   if(s.running||!s.queue.length)return;
   clearTimeout(s.timer);
   const now=clock();
-  // Preserve the group window when several members are active.
-  const solo=s.queue.length===1&&s.speakers.size<=1;
-  const due=Math.min(s.queue.at(-1).at+(solo?Math.min(wait,150):wait),s.queue[0].at+720);
+  // Aguarde uma pausa, sem deixar um canal movimentado adiar a resposta para sempre.
+  const due=Math.min(s.queue.at(-1).at+wait,s.queue[0].at+5000);
   s.timer=setTimeout(()=>flush(s),Math.max(0,due-now));
  }
  async function flush(s){
@@ -43,22 +42,28 @@ export function channelTalk({bot,social,clock=Date.now,wait=260}){
     return {autor:x.user===input.user?'atual':labels.get(x.user),fala:addressed(x.text,x.id)??x.text};
    });
    const joint=batch.length>1, many=batch.some(x=>x.autor!=='atual');
-   const args={...input,replyToBot:true,person:{...input.person,group}};
+   const coletivo=many||group.some(x=>!['Sherex','atual'].includes(x.autor));
+   const chamado=items.some(x=>x.chamado);
+   const pedido=items.some(x=>x.pergunta);
+   const complemento=batch.some(x=>/^(?:e |mas |nao |corrigindo|na verdade|continua|outra|mais uma|explica|compara|resume|analisa|manda|de manha|de tarde|de noite|a segunda|o segundo|me da |entao )/.test(normal(x.fala)));
+   const pendente=group.at(-1)?.autor==='Sherex'&&/\?\s*$/.test(group.at(-1).fala);
+   if(coletivo&&!chamado&&!pedido&&!complemento&&!pendente)return;
+   const base=coletivo?{mode:input.person?.serverMode}:input.person;
+   const args={...input,replyToBot:true,person:{...base,group,coletivo,espontaneo:coletivo&&!chamado}};
    if(joint){
     args.batch=batch;
     args.multi=many;
-    if(many)args.person={group,mode:input.person?.serverMode};
     args.text='Falas novas em ordem, para uma resposta em conjunto: '+JSON.stringify(batch);
    }
    const text=await bot.handle(args);
-   if(!text||items.some(x=>!allowed(x)))return;
+   if(!text||(args.person.espontaneo&&text===stalled)||/^\s*PULAR[.!]?\s*$/i.test(text)||items.some(x=>!allowed(x)))return;
    // Only the speaker who said goodbye leaves the conversation.
    for(const [i,x] of items.entries()){
     if(/^(?:xau|tchau|flw|falou|fui)\b/i.test(batch[i].fala))s.speakers.delete(x.input.user);
     else s.speakers.set(x.input.user,clock()+ttl);
    }
    s.until=Math.max(0,...s.speakers.values());
-   if(joint){
+   if(joint||coletivo){
     for(const content of messages(text)){
      if(items.some(x=>!allowed(x)))return;
      await m.channel.send({content,allowedMentions:{parse:[]}});
@@ -81,16 +86,16 @@ export function channelTalk({bot,social,clock=Date.now,wait=260}){
   let s=channels.get(k);
   const current=bot.active(input.guild,input.user,input.channel)||s?.speakers.get(input.user)>clock();
   if(!direct&&!current&&(!live(m)||!social.participant(m)))return false;
-  if(!direct&&/^(?:massa|top|legal|show|ok|kk+|blz|boa|entendi|daora|brabo)[.! ]*$/i.test(raw))return true;
+  if(!direct&&/^(?:massa|top|legal|show|ok|kk+|rsrs+|blz|boa|entendi|daora|brabo|vlw|valeu|tmj|fechou|beleza|concordo)[.! ]*$/i.test(raw))return true;
   if(!s){
    s={guild:input.guild,until:0,queue:[],processing:[],speakers:new Map()};channels.set(k,s);
   }
-  if(s.queue.length>=48)return false;
+  if(s.queue.length>=48)return true;
   if(direct)s.until=clock()+ttl;
   if(direct||current)s.speakers.set(input.user,clock()+ttl);
   const last=s.queue.at(-1);
   if(last&&last.input.user===input.user&&last.input.text===input.text)return true;
-  s.queue.push({m,input,deliver,direct:direct||current,at:clock()});
+  s.queue.push({m,input,deliver,direct:direct||current,chamado:spoken!==undefined||input.replyToBot,pergunta:autoQuestion(raw),at:clock()});
   schedule(s);
   return true;
  }

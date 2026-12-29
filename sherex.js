@@ -225,6 +225,7 @@ export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500
       // Never copy another member's words into long-lived personal memory.
       function remember(result,extra={}){
         if(pending.get(slot)!==task)return;
+        if(details.espontaneo&&/^PULAR[.!]?$/i.test(result))return;
         if(containsSiteCode(result))return siteDenied;
         if(!open||m.multi||result===stalled||result===identity)return result;
         if(history.size>=500&&!history.has(slot))history.delete(history.keys().next().value);
@@ -263,9 +264,9 @@ export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500
       if(m.batch){
         if(m.batch.some(x=>identityQuestion(x.fala)))return identity;
         if(!hasAI||clock()<retry)return stalled;
-        const past=m.multi?[]:previous?.turns||[];
+        const past=m.multi||details.coletivo?[]:previous?.turns||[];
         try{
-          return remember(await ai(q,past,m.multi?null:nick,env,get,details));
+          return remember(await ai(q,past,m.multi||details.coletivo?null:nick,env,get,details));
         }catch(err){
           if(err.quota)retry=clock()+300000;
           return stalled;
@@ -303,7 +304,7 @@ export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500
       }
       if(!hasAI||clock()<retry)return await backup();
       let result;
-      try { result=await ai(q,past,nick,env,get,details); }
+      try { result=await ai(q,details.coletivo?[]:past,details.coletivo?null:nick,env,get,details); }
       catch(err){
         if(err.status===429&&err.quota)retry=Math.min(clock()+300000,(Math.floor(clock()/86400000)+1)*86400000);
         if(pending.get(slot)!==task)return;
