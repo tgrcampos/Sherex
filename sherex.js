@@ -224,7 +224,7 @@ export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500
       const localText=m.batch?m.batch.map(x=>x.fala).join('\n'):q;
       // Never copy another member's words into long-lived personal memory.
       function remember(result,extra={}){
-        if(pending.get(slot)!==task)return;
+        if(pending.get(slot)!==task||m.obsoleta?.())return;
         if(details.espontaneo&&/^PULAR[.!]?$/i.test(result))return;
         if(containsSiteCode(result))return siteDenied;
         if(!open||m.multi||result===stalled||result===identity)return result;

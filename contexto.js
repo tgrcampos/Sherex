@@ -19,6 +19,12 @@ export function analisar(current,history,person={}){
   if(matches?.length)history=matches.flatMap(x=>x.turn);
  }
  const hints=[];
+ if(person.chat&&/\b(?:resume|resuma|resumo|recapitula|ficou (?:decidido|combinado)|qual foi a conclusao)\b/.test(n)){
+  hints.push('Resuma apenas as falas disponíveis em poucas linhas. Comece pelo que ficou decidido, depois o que falta acertar. Se houve apenas sugestões, deixe isso claro. Não invente concordância, nomes, horários ou votos. Se não há conversa suficiente, peça o trecho a resumir.');
+ }
+ if(person.chat&&current.length>1){
+  hints.push('Leia mensagens quebradas como uma frase quando forem do mesmo autor. Use complementos como “até 300 reais” ou “só no celular” como restrições da pergunta em aberto. Se alguém corrigir o próprio dado, use o novo. Se pessoas discordarem, não tome a fala mais recente como fato automaticamente.');
+ }
  if(person.coletivo||person.batch){
   hints.push('Responda ao grupo uma única vez. Leia até a última fala antes de concluir. Junte informações complementares, use a última correção e descarte o que já resolveram. Sem chamada nominal, sem listar cada pessoa. Dê uma solução prática ou a única pergunta que falta. Exemplo: se uma pessoa só pode depois das 20h e outra precisa sair às 21h, proponha o intervalo das 20h às 21h. Não trate a proposta como acordo.');
   if(person.espontaneo)hints.push('Se a turma já respondeu, resolveu ou só está reagindo, devolva apenas PULAR. Só intervenha quando houver dúvida pendente ou contribuição concreta.');
