@@ -1,3 +1,4 @@
+import {falasRelevantes} from './contexto.js';
 export const styles={
  resenha:'Use humor brasileiro curto e espontâneo. Se houver gancho, brinque com um detalhe anterior, sem piada forçada.',
  inteligente:'Dê a resposta exata primeiro. Explique a razão com um exemplo curto. Se não souber, diga o que falta.',
@@ -19,6 +20,8 @@ export function context(s,id){
 }
 export function relevant(prior,text){
  const n=text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[?!.,:]/g,' ').trim().replace(/^(?:sherex|xerex|sherek)\s+/,'');
+ const foco=falasRelevantes(prior,n);
+ if(foco)return foco;
  const own=prior.filter(x=>x.autor==='atual');
  if(/^(?:repete|repita|fala de novo|pode repetir|repete pra mim)\b/.test(n))return own.length?own.slice(-1):prior.slice(-1);
  if(/^(?:e ai|o que (?:ele|ela|a galera)|resume|resuma|resumo|o que voces|e voces|o que foi dito)\b/.test(n))return prior.slice(-3);

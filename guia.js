@@ -109,7 +109,8 @@ export const guide = {
         ['.batalha', 'Pedra, papel ou tesoura. Vence quem fizer dois pontos'],
         ['.expor', 'Receba uma fofoca fictícia'],
         ['.imitar bom dia', 'Mude o estilo da frase'],
-        ...['piada', 'verdade', 'desafio', 'frase', 'conselho', 'desculpa'].map(x => ['.' + x, 'Sorteie uma opção de resenha'])
+        ['.piada [tema]', 'Sorteie sem repetir. Use .piada temas ou .piada gamer'],
+        ...['verdade', 'desafio', 'frase', 'conselho', 'desculpa'].map(x => ['.' + x, 'Sorteie uma opção de resenha'])
       ],
       'Perfil': [
         ['.conquista 1','Mostre uma conquista'],

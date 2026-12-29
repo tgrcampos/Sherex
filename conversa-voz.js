@@ -1,3 +1,4 @@
+import {pedidoPiada} from './piadas.js';
 import {memeReply} from './memes.js';
 import {queryFor,lookupVoice} from './busca-voz.js';
 import {styles} from './call6.js';
@@ -39,8 +40,10 @@ export async function spokenReply(text,session,env,mode,get=request){
  const forecast=cityFollow?'clima '+q.slice(2):day?'clima em '+session.city+' '+q.replace(/^e /i,''):q;
  let result;
  const joke=memeReply(q+(/\?\s*$/.test(text)?'?':''),history.at(-1)?.content||'',mode==='sério'||mode==='inteligente',history.at(-2)?.content||'');
+ const humor=pedidoPiada(q,session?.temaPiada,session||'voz');
  const local=localClock(q,Date.now(),session?.clockPlace);
- if(local)result=local.text;
+ if(humor)result=humor.text;
+ else if(local)result=local.text;
  else if(joke)result=joke;
  else if(/^(oi+|ola|salve|e ai|opa)$/.test(n))result='Opa, tô na escuta! Qual é a boa?';
  else if(/^(quem (e voce|e o sherex|e vc)|qual (e )?seu nome)$/.test(n))result='Eu sou o Sherex.';
@@ -80,6 +83,7 @@ export async function spokenReply(text,session,env,mode,get=request){
  const clean=result.replace(/https?:\/\/\S+|<[^>]+>|\d{7,}|[^\p{L}\p{N} .,!?:%°+−-]/gu,' ').replace(/\s+/g,' ').trim();
  if(session&&clean){
   if(!weatherQuestion(forecast))delete session.city;
+  session.temaPiada=humor?.tema;
   session.clockPlace=local?.clockPlace;
   session.target=local?undefined:time;
   session.number=math?.value;

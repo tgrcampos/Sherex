@@ -1,3 +1,5 @@
+import {pedidoPiada} from './piadas.js';
+import {novoAssunto} from './contexto.js';
 import {memeReply} from './memes.js';
 import {calculate,casualFallback,shareable,normal} from './resenha.js';
 import {siteRequest,siteDenied,containsSiteCode,autoQuestion,weatherQuestion,stalled,addressed,identity,identityQuestion,ai,web,weather,wiki,request,parseCity} from './services.js';
@@ -210,6 +212,7 @@ export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500
     busy.add(slot);const task={};pending.set(slot,task);
     try {
       sweep();
+      if(open&&!m.batch&&novoAssunto.test(normal(q)))history.delete(slot);
       const previous=open?history.get(slot):undefined;
       const group=m.person?.group||[];
       // Only quote the bot if the answer is still in this member's or the authorized channel's memory.
@@ -232,6 +235,12 @@ export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500
       }
       const simple=normal(cmd);
       if(!m.batch){
+        if(/^(?:o que eu perguntei|qual (?:foi|era) (?:a )?minha ultima pergunta)[?!.]*$/.test(simple)){
+          const last=previous?.turns?.findLast(x=>x.role==='user');
+          return last?'Você perguntou “'+last.content.slice(0,450)+'”':'Não tenho uma pergunta anterior sua neste canal.';
+        }
+        const humor=pedidoPiada(q,previous?.temaPiada,m.guild);
+        if(humor)return remember(humor.text,{temaPiada:humor.tema});
         const local=localClock(q,clock(),previous?.clockPlace);
         if(local)return remember(local.text,local.clockPlace?{clockPlace:local.clockPlace}:{});
         const joke=memeReply(q,previous?.turns?.at(-1)?.content||'',(m.person?.mode||m.person?.serverMode)==='sério',previous?.turns?.at(-2)?.content||'');

@@ -1,0 +1,38 @@
+import {normal} from './resenha.js';
+export const novoAssunto=/^(?:mudando de assunto|muda de assunto|outro assunto|outra coisa|esquece (?:isso|o assunto anterior)|nova pergunta)\b/;
+const grupo=/\b(?:todo mundo|a galera|cada um|voces|os dois|as duas|dos dois|das duas|ambos|ambas|o grupo|a turma|a gente decidiu|o que ficou combinado|quem (?:disse|falou|sugeriu|preferiu)|(?:compara|compare|junta|resuma|resume) (?:as |os )?(?:ideias|opcoes|propostas|sugestoes|opinioes))\b/;
+export function falasRelevantes(prior,n){
+ if(novoAssunto.test(n))return [];
+ if(grupo.test(n))return prior.slice(-6);
+ if(/^(?:voltando (?:ao?|pra|para)|sobre (?:o|a) |retomando )/.test(n)){
+  const terms=n.match(/[a-z0-9]{3,}/g)?.filter(w=>!['voltando','pra','para','sobre','retomando','aquele','aquela','assunto','como','qual','isso','que'].includes(w));
+  const matches=prior.filter(x=>terms?.some(w=>normal(x.fala).split(/\W+/).includes(w)));
+  if(matches.length)return matches.slice(-3);
+ }
+}
+export function analisar(current,history,person={}){
+ const n=normal(current.join(' '));
+ const reset=current.length===1&&novoAssunto.test(n);
+ if(!reset&&current.length===1&&/^(?:voltando |sobre |retomando )/.test(n)){
+  const pairs=history.flatMap((row,i)=>row.role==='user'&&history[i+1]?.role==='assistant'?[{fala:row.content,turn:history.slice(i,i+2)}]:[]);
+  const matches=falasRelevantes(pairs,n);
+  if(matches?.length)history=matches.flatMap(x=>x.turn);
+ }
+ const hints=[];
+ const foco=person.quote?'Priorize a mensagem citada, mesmo que o último assunto seja outro.':
+ reset?'Comece este assunto do zero.':grupo.test(n)?'Separe as propostas de cada pessoa. Diferencie sugestão, discordância e decisão confirmada. Se não decidiram, não declare consenso.':'';
+ if(foco)hints.push(foco);
+ if(/\b(?:analisa|analise|avalia|avalie|diagnostico|erro|falha|travando|nao funciona|por que|porque|pq)\b/.test(n))
+  hints.push('Distinga o que foi observado de hipóteses. Dê a causa mais provável e como conferir quando couber. Exemplo: se só a call trava, teste outra call antes de culpar a internet.');
+ if(/\b(?:compar\w*|vale (?:a pena|mais)|melhor|pior|escolh\w*|vantagens|diferenca|qual dos|qual das)\b/.test(n))
+  hints.push('Compare pelas prioridades e restrições informadas. Dê uma escolha justificada e quando a alternativa faz mais sentido. Não invente preços nem especificações.');
+ if(/\b(?:na verdade|corrigindo|voce errou|errou|tem certeza|quis dizer|nao foi isso)\b/.test(n))
+  hints.push('Reavalie a resposta. Corrija o dado afetado e recalcule as consequências. Confira afirmações factuais antes de concordar por educação.');
+ if(/\b(?:explica|explique|exemplo|nao entendi|como assim|simplifica|passo a passo)\b/.test(n))
+  hints.push('Use um exemplo concreto diferente do anterior e linguagem simples. Se pediram etapas, dê uma ação por etapa.');
+ if(current.length>1||(n.match(/\?+/g)||[]).length>1)
+  hints.push('Confira se respondeu cada pergunta, na ordem, sem repetir as perguntas.');
+ if(/^(?:e |entao |mas |qual del|a segunda|o segundo|a primeira|o primeiro|como assim|mais barato|faz menor|continua|e se |por que\b|pq\b)/.test(n))
+  hints.push('Resolva referências pelo contexto. Exemplo: depois de duas opções, “a segunda” retoma a opção 2. Preserve restrições como orçamento e prazo. Se não houver referente, peça uma pista.');
+ return {reset,history:reset?[]:history,hints:hints.join(' '),temperature:person.mode==='sério'?0.3:hints.length?0.38:0.62};
+}

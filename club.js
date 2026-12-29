@@ -1,3 +1,4 @@
+import {contar,todas} from './piadas.js';
 import {helpFor} from './ajuda.js';
 import {memeGuide} from './memes.js';
 import {rodas} from './rodas.js';
@@ -33,7 +34,7 @@ function drawJoke(guild,cmd){
  return all[i];
 }
 const jokes={
- piada:['Meu duo disse “confia” e pulou da ponte. Confiei. Agora a gente tá assistindo o resto da partida.','O cara abriu o microfone pra falar “silêncio” e trouxe a feira inteira de domingo pra call.','Meu PC roda tudo, mano. O ventilador, o relógio e, se eu insistir, até o jogo.','Pedi uma call tranquila. Entrou um mano com o microfone dentro da air fryer.','Falei “só mais uma” ontem. Hoje o porteiro já me deu bom dia duas vezes.','Meu squad é muito unido. Um erra o caminho e os outros três vão buscar. Aí se perdem quatro.','Fui jogar no modo história. A história é que eu perdi o tutorial.','Meu amigo disse que ia carregar o time. Tá lá até agora em 99%.'],
+ piada:todas,
  desculpa:['Minha mira tá em home office e hoje caiu a internet dela.','O gato deitou no W. Eu também não queria avançar.','Tava guardando a ult pra próxima temporada.','O roteador pediu férias e eu respeitei.','Meu mouse entrou em modo avião.','Fui buscar água e entrei numa missão secundária.','O Windows escolheu esse momento pra atualizar.'],
  verdade:['Qual foi a maior mentira que você já contou depois de errar um tiro?','Qual áudio você já mandou no chat errado?','Quem aqui mais promete que já tá entrando e vai tomar banho?','Qual foi sua maior vergonha em call?','Que jogo você defende mesmo passando raiva?','Qual era seu nick mais duvidoso?'],
  desafio:['Vende o último item que você pegou como se fosse propaganda de TV.','Faz a previsão do tempo do mapa que vocês tão jogando.','Explica a derrota como técnico em coletiva.','Narra a próxima rodada como final de Copa.','Imita um NPC por 10 segundos.','Explica seu jogo favorito sem falar o nome.'],
@@ -709,7 +710,7 @@ export function club(client,env,bot){
  const users=[...m.mentions.users.values()].filter(x=>!x.bot);
  if(['ship','qi','times',...Object.keys(jokes)].includes(cmd)){
  if(f.fun)return 'Jogos pausados.';
- if(Object.hasOwn(jokes,cmd))return gameReply(m,cmd,drawJoke(m.guildId,cmd));
+ if(Object.hasOwn(jokes,cmd))return gameReply(m,cmd,cmd==='piada'?contar(m.guildId,arg).text:drawJoke(m.guildId,cmd));
  if(cmd==='times'){
  const group=users.length?users:[...(m.member?.voice.channel?.members.values()||[])].map(x=>x.user).filter(x=>!x.bot);
  const n=Number(arg.match(/^\d+/)?.[0]||2);
