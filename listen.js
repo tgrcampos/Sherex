@@ -1,5 +1,6 @@
 import {turn as respondTurn,together} from './call6.js';
 import {shareable} from './resenha.js';
+import {pauta} from './reuniao.js';
 import {nextSpeaker,overlaps} from './voice-group.js';
 import {spokenReply,respostaColetiva} from './conversa-voz.js';
 import Opus from 'opusscript';
@@ -115,8 +116,8 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
   }
   if((!turn.summary&&(!pcm||!audible(pcm)))||!active())continue;
   session.heardAt=Date.now();
-  announced=false;
-  void Promise.resolve(notify('Preparando a resposta…')).catch(()=>{});
+  announced=session.mode==='reuniao';
+  if(!announced)void Promise.resolve(notify('Preparando a resposta…')).catch(()=>{});
   const text=turn.summary?'resumo da call':await transcribe(prepareInput(pcm),env,(url,params,opts)=>request(url,params,{...opts,signal}));
   session.sttMs=Date.now()-session.heardAt;
   if(!active())continue;
@@ -156,7 +157,11 @@ export async function answer(receiver,id,signal,notify,valid,env,mode,session){
   if(encerrar)return;
   if(!active()||revision!==session.revision||Date.now()>=session.until)continue;
   const rows=[{id:turn.id,profile:turn.profile,text},...others.filter(Boolean)];
-  const result=rows.length>1
+  const reuniao=pauta(session,rows,turn.summary);
+  if(reuniao===null)continue;
+  const result=reuniao
+   ?await respondTurn(session,reuniao.id,reuniao.text,(line,p)=>spokenReply(line,p,env,'reuniao'),reuniao.tipo)
+   :rows.length>1
    ?await together(session,rows,(lines,prior)=>respostaColetiva(lines,prior,env,session.mode||mode))
    :await respondTurn(session,turn.id,text,(line,p)=>spokenReply(line,p,env,session.mode||p.mode||mode));
   session.thinkMs=Date.now()-session.heardAt-session.sttMs;

@@ -22,11 +22,11 @@ export const guide = {
         ['.imagem descreva a cena', 'Anexe uma imagem de até 2 MB'],
         ['.participar', 'Autorize a resenha neste canal'],
         ['.participar servidor', 'Autorize resenhas e resumos nos canais públicos'],
-        ['.resumo', 'Resuma o papo autorizado do canal'],
+        ['.resumo', 'Resuma até 24 falas autorizadas dos últimos 30 minutos. Use .resumo decisoes ou .resumo pendencias'],
         ['.sairresenha', 'Revogue a participação']
       ],
       'Voz': [
-        ['.ouvir', 'Conversa por até 5 minutos. Experimente .ouvir gamer ou .ouvir debate'],
+        ['.ouvir', 'Conversa por até 5 minutos. Use .ouvir reuniao e diga “Sherex, o que ficou decidido?”'],
         ['.podcast', 'Comece uma entrevista na call com .podcast tema'],
         ['.resumocall', 'Ouça um resumo das perguntas e respostas da sessão'],
         ['.fala Salve, galera!', 'Leia um texto na call'],

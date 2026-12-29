@@ -41,7 +41,7 @@ export function arena(get,put,stats){
     components.push(row([button('Encerrar sem pontos','encerrar',4)]));
    }
   }
-  return {embeds:[{title:names[m.kind],thumbnail:{url:'https://sherex-rgk.apps.bot-hosting.cloud/sherex-arcade.png'},description,color,author:{name:'SHEREX   /   ARENA  1 × 1'},footer:{text:'Sherex 6.0   •   .placar para ver o ranking'}}],components,allowedMentions:{parse:[]}};
+  return {embeds:[{title:names[m.kind],thumbnail:{url:'https://sherex-rgk.apps.bot-hosting.cloud/sherex-arcade.png'},description,color,author:{name:'SHEREX   /   ARENA  1 × 1'},footer:{text:'Sherex 6.1   •   .placar para ver o ranking'}}],components,allowedMentions:{parse:[]}};
  }
  function open(m,kind){
   const g=m.guildId,me=m.author.id;

@@ -1238,25 +1238,54 @@ const btn52=(label,click)=>{const b=ui52('button','btn52',label);b.type='button'
 const pad52=n=>String(n).padStart(2,'0');
 const clock52=s=>Math.floor(s/60)+':'+pad52(Math.floor(s%60));
 const emote52=e=>'https://cdn.discordapp.com/emojis/'+e.id+'.webp?size=128&quality=lossless';
-let mood52='oi',icons52=[],tab52=3,mode6=0;
+let mood52='oi',icons52=[],tab52=4,mode6=0,foco61=0;
 function drawStudio(){
  const pane=$('#mix52'),nav=$('#studioNav');
  pane.querySelector('audio')?.pause();
  pane.replaceChildren();nav.replaceChildren();
  $('#studioTitle').textContent=choose('Estúdio do Sherex','Sherex Studio','Estudio de Sherex');
- const tabs=[choose('Reações','Reactions','Reacciones'),'DJ',choose('Jogos','Games','Juegos'),choose('Voz','Voice','Voz')];
+ const tabs=[choose('Reações','Reactions','Reacciones'),'DJ',choose('Jogos','Games','Juegos'),choose('Voz','Voice','Voz'),'Chat'];
  tabs.forEach((label,i)=>{
   const b=btn52(label,()=>{tab52=i;drawStudio();nav.children[i].focus({preventScroll:true})});
   b.setAttribute('aria-pressed',String(tab52===i));nav.append(b);
  });
  pane.dataset.view=tab52;
  const visual=ui52('div','scene52'),right=ui52('div','side52'),art=ui52('img','hero52');
- art.alt='';art.src=['/sherex-hero.png','/sherex-dj.png','/sherex-arcade.png','/som.png'][tab52];
+ art.alt='';art.src=['/sherex-hero.png','/sherex-dj.png','/sherex-arcade.png','/som.png','/sherex-hero.png'][tab52];
  visual.append(art);pane.append(visual,right);
  const tag=ui52('small','cap52','SHEREX  /  0'+(tab52+1)),heading=ui52('h3'),details=ui52('p');
  right.append(tag,heading,details);
  const cmds=(...names)=>{const group=ui52('div','cmds52');for(const name of names)group.append(btn52(name,()=>copyCommand(name)));right.append(group)};
- if(tab52===3){
+ if(tab52===4){
+  tag.textContent='SHEREX  /  6.1';
+  heading.textContent=choose('Perdeu o papo?','Missed the chat?','¿Te perdiste la charla?');
+  details.textContent=choose('Ative .participar no canal. O Sherex resume até 24 falas autorizadas dos últimos 30 minutos.','Use .participar in the channel. Sherex summarizes up to 24 opted-in messages from the last 30 minutes.','Activa .participar en el canal. Sherex resume hasta 24 mensajes autorizados de los últimos 30 minutos.');
+  const demo=ui52('div','chat61'),panel=ui52('div','tabs61'),answer=ui52('p','answer61');
+  demo.append(ui52('small','cap52',choose('EXEMPLO  /  # partida','DEMO  /  # match','EJEMPLO  /  # partida')));
+  for(const [name,text] of [
+   ['Lia',choose('Bora jogar às 20h?','Play at 8 pm?','¿Jugamos a las 20?')],
+   ['Gui',choose('Hoje só depois das 21h.','Only after 9 tonight.','Hoy solo después de las 21.')],
+   ['Lia',choose('Fechado, 21h30! Quem cria a sala?','9:30 it is! Who’s hosting?','¡Listo, 21:30! ¿Quién crea la sala?')]
+  ]){
+   const line=ui52('div','line61');
+   line.append(ui52('b','',name),ui52('span','',text));demo.append(line);
+  }
+  answer.setAttribute('aria-live','polite');
+  demo.append(ui52('b','bot61','✦ Sherex'),answer);visual.replaceChildren(demo);
+  const choices=[
+   [choose('Resumo','Summary','Resumen'),'.resumo',choose('Partida às 21h30. Ainda falta escolher quem cria a sala.','Game at 9:30 pm. The host is still undecided.','Partida a las 21:30. Falta elegir quién crea la sala.')],
+   [choose('Decisões','Decisions','Decisiones'),'.resumo decisoes',choose('A partida ficou para as 21h30.','Game time is set for 9:30 pm.','La partida quedó para las 21:30.')],
+   [choose('Pendências','Open items','Pendientes'),'.resumo pendencias',choose('Quem vai criar a sala?','Who will host the game?','¿Quién va a crear la sala?')]
+  ];
+  const copy=btn52('',()=>copyCommand(choices[foco61][1]));
+  function pickChat(i){
+   foco61=i;answer.textContent=choices[i][2];
+   copy.textContent=choose('Copiar ','Copy ','Copiar ')+choices[i][1];
+   Array.from(panel.children).forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
+  }
+  choices.forEach(([label],i)=>panel.append(btn52(label,()=>pickChat(i))));
+  pickChat(foco61);right.append(panel);cmds('.participar','.ouvir reuniao');right.lastChild.prepend(copy);
+ }else if(tab52===3){
   const modes=[
    ['resenha','Piada interna liberada. Qual foi a melhor da noite?','Inside jokes welcome. Best moment tonight?','¿Cuál fue el mejor momento de la noche?'],
    ['inteligente','Uma resposta direta e um exemplo pra entender.','A straight answer with an example.','Una respuesta directa con un ejemplo.'],
@@ -1265,9 +1294,10 @@ function drawStudio(){
    ['narrador','Conta o lance e ouve a narração esportiva.','Describe the play for live commentary.','Cuenta la jugada para oír la narración.'],
    ['fofoca','Invente uma novela absurda com a galera.','Invent a wild fictional story together.','Inventa una historia absurda con tus amigos.'],
    ['podcast','Uma entrevista que segue o fio das respostas.','An interview based on your answers.','Una entrevista basada en tus respuestas.'],
-   ['silencioso','Transcreve a fala, mas só responde ao ouvir Sherex.','Transcribes speech, only answers to Sherex.','Transcribe la voz y solo responde al oír Sherex.']
+   ['silencioso','Transcreve a fala, mas só responde ao ouvir Sherex.','Transcribes speech, only answers to Sherex.','Transcribe la voz y solo responde al oír Sherex.'],
+   ['reuniao','Só fala quando chamado. Experimente “Sherex, o que ficou decidido?”','Speaks when called. Ask “Sherex, what did we decide?”','Habla cuando lo llaman. Pregunta «Sherex, ¿qué decidimos?»']
   ];
-  tag.textContent='SHEREX  /  6.0';
+  tag.textContent='SHEREX  /  6.1';
   heading.textContent=choose('Qual é o clima da call?','What’s the vibe?','¿Qué ambiente quieres?');
   details.textContent=choose('Entre com Participar. Até 5 min de contexto em grupo.','Join via Participar. Up to 5 min of group context.','Entra con Participar. Hasta 5 min de contexto compartido.');
   const grid=ui52('div','modes6'),desc=ui52('p','desc6'),copy=btn52('',()=>copyCommand(mode6===6?'.podcast':'.ouvir '+modes[mode6][0]));
@@ -1305,7 +1335,7 @@ function drawStudio(){
    select(other[Math.floor(Math.random()*other.length)]||face);
   }));
  }else if(tab52===1){
-  tag.textContent='SHEREX DJ  /  6.0';
+  tag.textContent='SHEREX DJ  /  6.1';
   heading.textContent=choose('A fila é da galera.','Your crew, your queue.','La fila es de todos.');
   details.textContent=choose('Peça uma faixa com .play, salve com .favoritar e toque sua seleção inteira com .playlist tocar.','Request a track with .play, save it with .favoritar and play your picks with .playlist tocar.','Pide un tema con .play, guárdalo con .favoritar y toca tu lista con .playlist tocar.');
   const audio=ui52('audio'),player=ui52('div','preview52'),wave=ui52('input'),time=ui52('span','','0:00');
@@ -1321,7 +1351,7 @@ function drawStudio(){
   cmds('.play ','.playlist tocar');
   const link=ui52('a','',choose('Abrir painel','Open dashboard','Abrir panel')+' ↗');link.href='#painel';right.lastChild.append(link);
  }else{
-  tag.textContent='ARCADE  /  6.0';
+  tag.textContent='ARCADE  /  6.1';
   heading.textContent=choose('Do lago ao dragão.','From pond to dragon.','Del lago al dragón.');
   details.textContent=choose('Você tem oito iscas por dia. Pesque sete espécies, junte moedas e alimente seu pet. Cada vitória também ajuda ele a evoluir.','Eight casts a day. Collect seven species, earn coins and feed your pet. Wins help it grow too.','Ocho intentos al día. Colecciona siete especies, gana monedas y alimenta a tu mascota. Cada victoria le ayuda a crecer.');
   cmds('.impostor','.karaoke','.adivinhemusica','.pescaria','.aquario','.pet','.21');

@@ -5,8 +5,8 @@ import {PassThrough} from 'node:stream';
 import {group,nextSpeaker} from './voice-group.js';
 import {modeArg,styles,context,turn,barge} from './call6.js';
 const session=()=>group({id:'a'},{callMode:'gamer'},'');
-test('oito modos e perguntas livres',()=>{
- assert.equal(Object.keys(styles).length,8);
+test('nove modos e perguntas livres',()=>{
+ assert.equal(Object.keys(styles).length,9);
  for(const mode of Object.keys(styles))assert.deepEqual(modeArg(mode.toUpperCase()+' teste'),{mode,question:'teste'});
  assert.deepEqual(modeArg('qual a boa?'),{question:'qual a boa?'});
  assert.equal(modeArg('constructor').mode,undefined);

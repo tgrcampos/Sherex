@@ -16,9 +16,15 @@
   <a href="https://sherex-rgk.apps.bot-hosting.cloud/#jogos"><img src="./sherex-arcade.png" alt="Sherex Arcade" width="154"></a>
 </p>
 
-## Sherex 6.0 • Conversa na call
+## Sherex 6.1 • Conversa em grupo
 
-Use **.ouvir gamer** para abrir uma sessão, **.podcast** para começar uma entrevista e **.resumocall** para recapitular em voz alta. Diga “pesquise sobre Saturno” para buscar na web. Para interromper, clique em Pular resposta. Cada pessoa entra com Participar e sai com **.ouvir sair**. Até cinco minutos, uma pergunta por vez. Todos na sala ouvem as respostas. O contexto das últimas seis trocas é usado pelo grupo e limpo quando um participante sai. O bot não salva as gravações. A transcrição na nuvem inclui o modo silencioso.
+No canal público, use **.participar** e peça **.resumo**, **.resumo decisoes** ou **.resumo pendencias**. O comando considera até 24 mensagens autorizadas dos últimos 30 minutos. Em **/resumo**, escolha o foco pelo menu. Use **.sairresenha** para sair.
+
+Entre na call e digite **.ouvir reuniao**. Cada participante precisa entrar pelo botão Participar ou pelo comando. O Sherex transcreve na nuvem e aguarda o chamado. Diga “Sherex, o que ficou decidido?” ou “Sherex, o que falta?”. O contexto da reunião usa até 20 falas recentes e é apagado quando alguém sai. A sessão dura até cinco minutos.
+
+### Outros modos de voz
+
+Use **.ouvir gamer** para abrir uma sessão, **.podcast** para começar uma entrevista e **.resumocall** para recapitular em voz alta. Diga “pesquise sobre Saturno” para buscar na web. Para interromper, clique em Pular resposta. Cada pessoa entra com Participar e sai com **.ouvir sair**. Até cinco minutos, com até três falas simultâneas. Todos na sala ouvem as respostas. Nesses modos, o contexto das últimas seis trocas é usado pelo grupo e limpo quando um participante sai. O bot não salva as gravações. A transcrição na nuvem inclui o modo silencioso.
 
 ## [Novidades da 5.2](https://sherex-rgk.apps.bot-hosting.cloud/#studio)
 

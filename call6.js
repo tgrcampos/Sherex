@@ -1,5 +1,7 @@
 import {falasRelevantes} from './contexto.js';
+import {resumo} from './reuniao.js';
 export const styles={
+ reuniao:'Facilite a reunião. Separe as decisões do que está em aberto. Não invente consenso.',
  resenha:'Use humor brasileiro curto e espontâneo. Se houver gancho, brinque com um detalhe anterior, sem piada forçada.',
  inteligente:'Dê a resposta exata primeiro. Explique a razão com um exemplo curto. Se não souber, diga o que falta.',
  gamer:'Fale como alguém do time. Sugira uma jogada concreta. Não alegue ver a partida.',
@@ -10,11 +12,11 @@ export const styles={
  podcast:'Conduza uma entrevista informal, retomando um detalhe da resposta anterior e fazendo só uma pergunta nova.'
 };
 export function modeArg(raw=''){
- const m=raw.trim().match(/^(\S+)(?:\s+(.+))?$/s),name=m?.[1].toLowerCase();
+ const m=raw.trim().match(/^(\S+)(?:\s+(.+))?$/s),name=m?.[1].toLowerCase().replace('reunião','reuniao');
  return Object.hasOwn(styles,name)?{mode:name,question:m[2]||''}:{question:raw.trim()};
 }
 export function context(s,id){
- return s.history.filter(row=>s.users.get(row.id)?.allowed()&&(!row.sources||row.sources.every(uid=>s.users.get(uid)?.allowed()))).slice(-6).map(row=>({
+ return s.history.filter(row=>s.users.get(row.id)?.allowed()&&(!row.sources||row.sources.every(uid=>s.users.get(uid)?.allowed()))).slice(s.mode==='reuniao'?-20:-6).map(row=>({
   autor:row.id===id?'atual':'voz '+row.slot,fala:row.q,resposta:row.a
  }));
 }
@@ -43,25 +45,25 @@ export function relevant(prior,text){
  if(/^(?:quem|quanto|quantos|qual|quais|quando|onde|como|o que|clima|previsao|me fala sobre|muda de assunto)\b/.test(n))return [];
  return own.slice(-2);
 }
-export async function turn(s,id,text,reply){
+export async function turn(s,id,text,reply,tipo){
  const p=s.users.get(id);
  if(!p?.allowed())return;
  const prior=context(s,id),revision=s.revision;
  const summary=/^(?:resuma|resume|resumo)(?: a| da)? (?:call|conversa)[.!?]*$/i.test(text);
  if(summary&&!prior.length)return 'Ainda não tenho papo suficiente pra resumir.';
- const q=summary?'Resuma em até três frases o que o grupo perguntou e as decisões tomadas nesta sessão, sem atribuir nomes.':text;
- p.shared=summary?prior:relevant(prior,text);
+ const q=summary?'Resuma em até três frases sem atribuir nomes. '+resumo(tipo):text;
+ p.shared=summary||s.mode==='reuniao'?prior:relevant(prior,text);
  if(!summary&&!p.shared.some(row=>row.autor==='atual'))delete p.city;
  if(!p.shared.length&&!summary&&!/^(?:(?:o |a )?(?:dobro|metade|triplo|quadrado|terca parte)|a?manha|tarde|noite|hoje|amanhã|\d|[+*/-])/i.test(text)){delete p.number;delete p.target}
  let result;
  try{result=await reply(q,p)}finally{delete p.shared}
  if(!result||s.users.get(id)!==p||!p.allowed()||s.revision!==revision)return;
- if(!summary)s.history=[...s.history,{id,slot:p.slot,q:text.slice(0,420),a:result.slice(0,420)}].slice(-8);
+ if(!summary)s.history=[...s.history,{id,slot:p.slot,q:text.slice(0,420),a:result.slice(0,420)}].slice(s.mode==='reuniao'?-20:-8);
  return result;
 }
 // Preserve the first packets during a sustained interruption. Ignore short clicks.
 export function barge(receiver,s,valid,cut){
- if(!receiver?.speaking||s.mode==='silencioso')return ()=>{};
+ if(!receiver?.speaking||s.mode==='silencioso'||s.mode==='reuniao')return ()=>{};
  let candidate;
  const drop=()=>{
   if(!candidate)return;
