@@ -18,6 +18,75 @@ const help=[
 ].join('\n');
 
 const brasilia=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
+// Hora civil. Usa as regras do ICU/IANA e uma única leitura do relógio.
+const zones=[
+ ['America/Cuiaba','Mato Grosso|MT','Cuiabá','Várzea Grande','Sinop','Rondonópolis'],
+ ['America/Campo_Grande','Mato Grosso do Sul|MS','Campo Grande','Dourados'],
+ ['America/Rio_Branco','Acre|AC','Rio Branco','Cruzeiro do Sul'],
+ ['America/Eirunepe','Eirunepé','Tabatinga','Benjamin Constant','Atalaia do Norte'],
+ ['America/Manaus','Manaus'],
+ ['America/Porto_Velho','Rondônia|RO','Porto Velho'],
+ ['America/Boa_Vista','Roraima|RR','Boa Vista'],
+ ['America/Noronha','Fernando de Noronha|Noronha'],
+ ['America/Sao_Paulo','Brasília|DF|Distrito Federal|BSB','São Paulo|SP','Rio de Janeiro|RJ','Minas Gerais|MG','Belo Horizonte|BH','Goiás|GO','Goiânia','Paraná|PR','Curitiba','Santa Catarina|SC','Florianópolis','Rio Grande do Sul|RS','Porto Alegre','Espírito Santo|ES','Vitória'],
+ ['America/Bahia','Bahia|BA','Salvador'],
+ ['America/Fortaleza','Ceará|CE','Fortaleza','Piauí|PI','Teresina','Maranhão|MA','São Luís','Paraíba|PB','João Pessoa','Rio Grande do Norte|RN','Natal'],
+ ['America/Recife','Recife','Pernambuco|PE'],
+ ['America/Maceio','Alagoas|AL','Maceió','Sergipe|SE','Aracaju'],
+ ['America/Belem','Belém','Pará|PA','Amapá|AP','Macapá'],
+ ['America/Araguaina','Tocantins|TO','Palmas']
+];
+const places=new Map();
+for(const [zone,...names] of zones){
+ const fmt=new Intl.DateTimeFormat('pt-BR',{timeZone:zone,hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
+ for(const name of names)for(const alias of name.split('|'))places.set(normal(alias),{name:name.split('|')[0],fmt});
+}
+const locationPattern=new RegExp('\\b(?:'+[...places.keys(),'amazonas','am'].sort((a,b)=>b.length-a.length).join('|')+')\\b','g');
+const minutesOf=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
+const hhmm=n=>new Date(n*60000).toISOString().slice(11,16);
+export function localClock(text,now=Date.now(),prior){
+ const q=normal(text).replace(/[?!.,]+/g,' ').replace(/\s+/g,' ').trim();
+ const follow=prior&&/^(?:e |mas |nao |quis dizer |na verdade |corrigindo |no |em |na |la |tem certeza|isso mesmo)/.test(q);
+ if(/^(?:que|q) horas?(?: sao| e)?(?: agora)?$/.test(q))return {text:'Em Brasília agora são '+brasilia.format(now)+'.',clockPlace:'brasilia'};
+ const asks=/\b(?:(?:que|q) horas?(?: (?:sao|e|em|no|na|ai|agora))?|qual (?:e )?(?:a hora|o horario)|fuso(?:s)?(?: horario)?|diferenca (?:de |do )?(?:hora|horario)|horario (?:agora|atual|em|no|na)|horas? de diferenca)\b/.test(q);
+ const claim=/\b(?:(?:\d{1,2}|uma?|duas?) ?(?:h|horas?) (?:a (?:mais|menos)|atrasad[oa]s?|adiantad[oa]s?|atras|na frente)|(?:ja |agora )(?:e |sao )?\d{1,2}(?:h|:| horas?)|(?:atrasad[oa]|adiantad[oa]) (?:uma?|\d+) ?(?:hora|h))/.test(q);
+ const overview=/^(?:e )?(?:os )?(?:demais|outros|todos os) estados(?: do brasil)?$/.test(q);
+ if(!asks&&!claim&&!follow)return;
+ if(overview&&!prior)return;
+ if(/\b(?:clima|temperatura|chuva|jogo|onibus|voo|partida|abre|fecha|comeca|termina|amanha|ontem|daqui a|faltam?|duracao|evento|filme|vai passar|nasce|poe|remedio|reuniao)\b/.test(q))return;
+ if(/(?:todos os estados|demais estados|outros estados|fusos (?:do|no) brasil|quantos fusos)/.test(q))return {text:'O Brasil tem quatro fusos. Em relação a Brasília, Noronha fica 1h à frente, MT, MS, RO, RR e a maior parte do Amazonas ficam 1h atrás. O Acre e parte do oeste do Amazonas ficam 2h atrás. As demais capitais seguem Brasília.'};
+ const found=[];
+ for(const hit of q.matchAll(locationPattern)){
+  const key=hit[0];
+  if(key==='para'&&!(text.match(/\bpará/iu)||/(?:no|do) para$/.test(q)))continue;
+  if(key.length===2&&!new RegExp('\\b'+key.toUpperCase()+'\\b').test(text)&&!/(?:em|no|na|do|de|da|e) $/.test(q.slice(0,hit.index))&&key!=='mt'&&key!=='ms')continue;
+  if(key==='to'&&!/\bTO\b/.test(text)&&q.slice(hit.index+2).trim())continue;
+  const place=places.get(key);
+  if(!place){if(!/\b(manaus|tabatinga|eirunepe|benjamin constant|atalaia do norte)\b/.test(q))return {text:'Qual cidade do Amazonas? Manaus fica 1h atrás de Brasília e Tabatinga, 2h.'};continue}
+  if(!found.includes(place))found.push(place);
+ }
+ if(!found.length&&follow&&/^(?:tem certeza|isso mesmo|e la|mas la|e agora)$/.test(q)&&places.has(prior))found.push(places.get(prior));
+ if(!found.length||(!claim&&/\b(?:que|q) horas? (?:vai|ele|voce|vc|eu|ela|o|a|foi|chega|sai|joga|passa|tem|da|pra)\b/.test(q)))return;
+ if(follow&&!asks&&!claim&&!/^(?:tem certeza|isso mesmo|e agora|e la)$/.test(q)&&!/^(?:e |mas |nao |quis dizer |na verdade |corrigindo |no |na |em |la |ai |agora |mesmo |entao |o |a )*$/.test(q.replace(locationPattern,'').trim()+' '))return;
+ const base=places.get('brasilia');
+ const [a,b=base]=found,delta=(x,y)=>((minutesOf(x.fmt.format(now))-minutesOf(y.fmt.format(now))+2160)%1440)-720;
+ const ref=q.match(/\b(\d{1,2})(?:[:h](\d{2})?| horas?)\b/);
+ const clockPlace=normal(a.name);
+ if(ref&&!claim&&found.length===2&&!/atras|adiant|diferenca/.test(q)){
+  const hour=+ref[1],minute=+(ref[2]||0);
+  if(hour>23||minute>59)return {text:'Confere o horário e manda no formato 07:30.'};
+  const [source,target]=q.indexOf('que horas')>=0&&q.indexOf('que horas')<ref.index&&q.split('que horas')[1].split(/\b(?:quando|se)\b/)[0].match(locationPattern)?[b,a]:[a,b];
+  const from=hour*60+minute,to=from+delta(target,source);
+  return {text:source.name+' às '+hhmm(from)+' equivale a '+hhmm(to)+' em '+target.name+(to<0?' no dia anterior':to>=1440?' no dia seguinte':'')+'.',clockPlace:normal(target.name)};
+ }
+ if(ref&&!claim&&!/atras|adiant|diferenca/.test(q))return;
+ const line=found.map(x=>x.name+': '+x.fmt.format(now)).join('. ');
+ if(found.length>2||a===b)return {text:line+'.',clockPlace};
+ const diff=delta(a,b);
+ const relation=diff?Math.abs(diff)/60+'h '+(diff<0?'atrás de ':'à frente de ')+b.name:'no mesmo horário de '+b.name;
+ return {text:line+(found.length===1&&diff?'. '+b.name+': '+b.fmt.format(now):'')+'. '+a.name+' fica '+relation+'.',clockPlace};
+}
+
 export function countdown(cmd,prior,now){
  const clean=cmd.normalize('NFD').replace(/\p{M}/gu,'');
  const span=clean.trim().match(/^(?:(?:quanto tempo|quantas horas|quantos minutos)(?: (?:tem|da|sao|vai|passam|se passaram))? )?(?:entre |das? |de )?(\d{1,2})(?::|h)(\d{2})? (?:ate|a|as|e|para|pra)(?: as)? (\d{1,2})(?::|h)(\d{2})?(?: (?:da|do) (?:dia seguinte|madrugada))?(?: (?:da|sao|tem) (?:quanto tempo|quantas horas|quantos minutos))?$/);
@@ -163,10 +232,12 @@ export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500
       }
       const simple=normal(cmd);
       if(!m.batch){
+        const local=localClock(q,clock(),previous?.clockPlace);
+        if(local)return remember(local.text,local.clockPlace?{clockPlace:local.clockPlace}:{});
         const joke=memeReply(q,previous?.turns?.at(-1)?.content||'',(m.person?.mode||m.person?.serverMode)==='sério',previous?.turns?.at(-2)?.content||'');
         if(joke)return remember(joke);
         if(/^(?:(?:que|q) horas?(?: (?:sao|e))?|qual (?:e )?(?:a hora|o horario)|hora certa)(?: agora)?(?: (?:em brasilia|ai))?$/.test(simple))
-          return remember('Em Brasília agora são '+brasilia.format(clock())+'.');
+          return remember('Em Brasília agora são '+brasilia.format(clock())+'.',{clockPlace:'brasilia'});
         const date=simple.match(/^(?:que dia(?: da semana)? (?:e |vai ser )?(hoje|amanha)|qual (?:e )?a data(?: de hoje)?|hoje e (?:que dia|dia quanto)|que dia e)$/);
         if(date){
           const next=date[1]==='amanha';

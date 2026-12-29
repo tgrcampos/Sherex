@@ -1,3 +1,4 @@
+import {localClock} from './sherex.js';
 import {autoQuestion,weatherQuestion,addressed} from './services.js';
 import {shareable,calculate} from './resenha.js';
 import {messages} from './parts.js';
@@ -75,7 +76,7 @@ export function channelTalk({bot,social,clock=Date.now,wait=260}){
   const q=spoken??raw;
   if(input.restricted||input.disabled||input.privateProfile||!raw||input.attachment||input.otherReply||!shareable(q))return false;
   if(/^(?:fim|papo|conversar|parar conversa|encerrar papo|esquecer|esquece|me chama de|meu nome|limpar conversa|meu apelido|qual (?:é )?meu nome|web|buscar|pesquis\w*|wiki)\b/i.test(q))return false;
-  if(weatherQuestion(q)||calculate(q)||/^(?:quem (?:te criou|criou (?:o )?sherex|[eé] (?:o )?sherex)|que horas s[aã]o)[!?. ]*$/i.test(q))return false;
+  if(localClock(q,clock(),'brasilia')||weatherQuestion(q)||calculate(q)||/^(?:quem (?:te criou|criou (?:o )?sherex|[eé] (?:o )?sherex)|que horas s[aã]o)[!?. ]*$/i.test(q))return false;
   const k=key(m);
   let s=channels.get(k);
   const current=bot.active(input.guild,input.user,input.channel)||s?.speakers.get(input.user)>clock();
