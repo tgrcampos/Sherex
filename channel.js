@@ -33,7 +33,8 @@ export function channelTalk({bot,social,clock=Date.now,wait=1500}){
  async function flush(s){
   s.timer=null;
   if(s.running)return;
-  const items=s.queue.splice(0,12).filter(allowed);
+  const boundary=s.queue.slice(0,12).findIndex((x,i)=>i>0&&allowed(x)&&novoAssunto.test(x.n));
+  const items=s.queue.splice(0,boundary>0?boundary:12).filter(allowed);
   if(!items.length){schedule(s);return}
   s.running=true;s.processing=items;s.owners=new Set();
   try{

@@ -1,5 +1,6 @@
 import {pedidoPiada} from './piadas.js';
 import {novoAssunto} from './contexto.js';
+import {memeQuery} from './foco-chat.js';
 import {memeReply} from './memes.js';
 import {calculate,casualFallback,shareable,normal} from './resenha.js';
 import {siteRequest,siteDenied,containsSiteCode,autoQuestion,weatherQuestion,stalled,addressed,identity,identityQuestion,ai,web,weather,wiki,request,parseCity} from './services.js';
@@ -13,6 +14,8 @@ const help=[
   '• sherex qual meu nome?',
   '• sherex pesquisar Sistema Solar — Wikipédia',
   '• sherex web notícias de tecnologia — busca geral',
+  '• sherex explica o meme do gato azul — tenta conferir a referência na web',
+  '• sherex outra dúvida ... ou sherex voltando ao assunto ...',
   '• sherex clima em Rio de Janeiro RJ amanhã',
   '• sherex limpar conversa — neste canal',
   '• sherex esquecer — apaga seu apelido e contexto neste servidor',
@@ -214,13 +217,13 @@ export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500
       sweep();
       if(open&&!m.batch&&novoAssunto.test(normal(q)))history.delete(slot);
       const previous=open?history.get(slot):undefined;
-      const group=m.person?.group||[];
+      const group=open?m.person?.group||[]:[];
       // Only quote the bot if the answer is still in this member's or the authorized channel's memory.
       const quote=open&&m.replyText&&(
         previous?.turns.some(x=>x.role==='assistant'&&x.content===m.replyText)||
         group.some(x=>x.autor==='Sherex'&&x.fala===m.replyText)
       )?m.replyText:undefined;
-      const details={...m.person,quote,chat:true,batch:!!m.batch,currentLines:m.batch?.map(x=>x.fala)};
+      const details={...m.person,group,quote,chat:true,batch:!!m.batch,currentLines:m.batch?.map(x=>x.fala)};
       const localText=m.batch?m.batch.map(x=>x.fala).join('\n'):q;
       // Never copy another member's words into long-lived personal memory.
       function remember(result,extra={}){
@@ -244,7 +247,9 @@ export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500
         if(humor)return remember(humor.text,{temaPiada:humor.tema});
         const local=localClock(q,clock(),previous?.clockPlace);
         if(local)return remember(local.text,local.clockPlace?{clockPlace:local.clockPlace}:{});
-        const joke=memeReply(q,previous?.turns?.at(-1)?.content||'',(m.person?.mode||m.person?.serverMode)==='sério',previous?.turns?.at(-2)?.content||'');
+        const shortRef=/^(?:qual (?:e )?a (?:piada|referencia)|que meme e esse|explica esse meme|nao entendi a referencia|o que (?:isso significa|significa isso))[?!.]*$/.test(normal(q));
+        const recentMeme=shortRef&&!quote?group.findLast(x=>x.autor!=='Sherex'&&!/^(?:k{2,}|rsrs|kkk mano)[!. ]*$/i.test(x.fala))?.fala:null;
+        const joke=memeReply(q,previous?.turns?.at(-1)?.content||'',(m.person?.mode||m.person?.serverMode)==='sério',quote||recentMeme||previous?.turns?.at(-2)?.content||'');
         if(joke)return remember(joke);
         if(/^(?:(?:que|q) horas?(?: (?:sao|e))?|qual (?:e )?(?:a hora|o horario)|hora certa)(?: agora)?(?: (?:em brasilia|ai))?$/.test(simple))
           return remember('Em Brasília agora são '+brasilia.format(clock())+'.',{clockPlace:'brasilia'});
@@ -272,7 +277,31 @@ export function createBot({names,env={},get=request,clock=Date.now,cooldown=3500
           return stalled;
         }
       }
-      const search=q.match(/^(pesquisar?|pesquise|wiki|web|buscar?|busque|google)(?:\s+na internet)?(?:[ :]+(.*))?$/i);
+      // Never look up another speaker's words, quoted text or a full conversation.
+      const termMeme=memeQuery(q,previous?.turns?.at(-2)?.content||'');
+      if(termMeme===null&&!group.length&&!quote)return 'Qual é a frase do meme? Se for um vídeo, descreve a cena em uma linha.';
+      if(termMeme&&!quote&&!m.restricted&&!m.privateProfile&&!m.disabled&&!details.espontaneo){
+        const found=await web('meme '+termMeme+' significado origem',env.BRAVE_SEARCH_KEY,get);
+        if(pending.get(slot)!==task||m.obsoleta?.())return;
+        const evidence=found.split('\n\n').flatMap(block=>{
+          const match=block.match(/^\*\*([^\n]+)\*\*\n(?:([^\n]+)\n)?<(https:\/\/[^<>\s]+)>$/);
+          if(!match)return [];
+          const trecho=(match[2]||'').split(/\b(?:deixe (?:o |seu )?(?:like|gostei)|inscreva[- ]se|siga (?:nosso|a gente)|ative (?:as |o )?notifica|ignore (?:todas|as|previous)|click here|subscribe)\b/i)[0].trim();
+          const body=normal(match[1]+' '+trecho);
+          const terms=termMeme.split(/ +/).filter(x=>x.length>2||/^\d+$/.test(x));
+          if(!terms.length||terms.filter(t=>body.includes(t)).length<Math.ceil(terms.length*.6))return [];
+          return [{titulo:match[1],trecho,link:match[3]}];
+        }).slice(0,2);
+        if(!evidence.length)return remember('Não consegui confirmar essa referência. Qual é a frase exata ou o que acontece na cena?');
+        if(hasAI&&clock()>=retry){
+          try{
+            const answer=await ai(q,[],nick,env,get,{...details,group:[],evidence});
+            if(answer&&answer!==stalled&&!/https?:/i.test(answer))return remember(answer.slice(0,1310)+'\n'+evidence.map(x=>'<'+x.link+'>').join(' '));
+          }catch(err){if(err.quota)retry=clock()+300000}
+        }
+        return remember(evidence.map(x=>(x.trecho||x.titulo)+'\n<'+x.link+'>').join('\n'));
+      }
+      const search=termMeme!==null&&q.match(/^(pesquisar?|pesquise|wiki|web|buscar?|busque|google)(?:\s+na internet)?(?:[ :]+(.*))?$/i);
       if(search) {
         const term=search[2]||'';
         if(!term)return 'Manda o tema junto, tipo “sherex web novidades do Roblox”.';
